@@ -2,7 +2,7 @@
   "expo": {
     "name": "ConsultaJá24h",
     "slug": "consultaja24h",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "icon": "./icon-1024.png",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -44,7 +44,19 @@
         }
       ],
       "expo-document-picker",
-      "./plugins/with-rn-firebase-android.js"
+      "./plugins/with-rn-firebase-android.js",
+      [
+        "react-native-fbsdk-next",
+        {
+          "appID": "936397675417976",
+          "clientToken": "472209f9684b705527bf641977c34e0b",
+          "displayName": "ConsultaJá24h",
+          "scheme": "fb936397675417976",
+          "isAutoInitEnabled": true,
+          "autoLogAppEventsEnabled": true,
+          "advertiserIDCollectionEnabled": false
+        }
+      ]
     ],
     "extra": {
       "eas": {

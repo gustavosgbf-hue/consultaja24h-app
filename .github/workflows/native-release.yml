@@ -1,0 +1,63 @@
+name: Native Release (iOS + Android)
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Plataforma
+        required: true
+        type: choice
+        options: [all, ios, android]
+        default: all
+  push:
+    branches: [main]
+    paths:
+      - '.deploy/native.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Resolver plataforma
+        id: req
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            P="${{ inputs.platform }}"
+          else
+            P=$(node -e "process.stdout.write(String(require('./.deploy/native.json').platform||'all'))")
+          fi
+          echo "platform=$P" >> "$GITHUB_OUTPUT"
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # Mesmo codigo que roda hoje via OTA (sem scripts de patch)
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Verificar Expo
+        run: npx eas-cli@latest whoami
+
+      - name: Build iOS + envio para App Store Connect
+        if: ${{ steps.req.outputs.platform == 'all' || steps.req.outputs.platform == 'ios' }}
+        run: npx eas-cli@latest build --platform ios --profile production --non-interactive --no-wait --auto-submit
+
+      - name: Build Android (AAB)
+        if: ${{ steps.req.outputs.platform == 'all' || steps.req.outputs.platform == 'android' }}
+        run: npx eas-cli@latest build --platform android --profile production --non-interactive --no-wait
