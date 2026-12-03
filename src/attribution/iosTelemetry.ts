@@ -50,37 +50,61 @@ export async function trackIosEvent(eventName: IosTelemetryEvent, atendimentoId?
 }
 
 const ASA_URL = 'https://triagem-api.onrender.com/api/tracking/ios-attribution';
-const ASA_SENT_KEY = 'consultaja_ios_asa_sent_v1';
+const ASA_DONE_KEY = 'consultaja_ios_asa_done_v2';
+const ASA_ATTEMPTS_KEY = 'consultaja_ios_asa_attempts_v2';
+const ASA_MAX_ATTEMPTS = 8;
+const ASA_TIMEOUT_MS = 10000;
 let asaPromise: Promise<void> | null = null;
 
+async function postWithTimeout(url: string, body: unknown): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ASA_TIMEOUT_MS);
+  try {
+    return await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-ConsultaJa-Platform': 'ios' },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
- * Envia uma única vez o token do Apple Ads (AdServices). O backend troca o
- * token pela campanha/palavra-chave e liga ao install_id, que já é ligado ao
- * atendimento pelo evento ios_consulta_started. Falhas nunca afetam o app.
+ * Envia o token do Apple Ads (AdServices) até o backend confirmar que a Apple
+ * respondeu (com ou sem atribuição). Sem token, sem rede, pendente na Apple ou
+ * token inválido: tenta de novo na próxima abertura, com token novo, até
+ * ASA_MAX_ATTEMPTS. O backend é idempotente por install_id. Falhas nunca
+ * afetam o app.
  */
 export function reportAppleAdsAttribution(): Promise<void> {
   if (Platform.OS !== 'ios') return Promise.resolve();
   if (!asaPromise) {
     asaPromise = (async () => {
       try {
-        const sent = await SecureStore.getItemAsync(ASA_SENT_KEY).catch(() => null);
-        if (sent) return;
+        const done = await SecureStore.getItemAsync(ASA_DONE_KEY).catch(() => null);
+        if (done) return;
+        const attempts = Number((await SecureStore.getItemAsync(ASA_ATTEMPTS_KEY).catch(() => null)) || 0);
+        if (attempts >= ASA_MAX_ATTEMPTS) return;
+        await SecureStore.setItemAsync(ASA_ATTEMPTS_KEY, String(attempts + 1));
+
         const { getAppleAdsAttributionToken } = await import('../../modules/expo-asa-attribution');
         const token = await getAppleAdsAttributionToken();
         const installId = await getInstallId();
-        const response = await fetch(ASA_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-ConsultaJa-Platform': 'ios' },
-          body: JSON.stringify({
-            install_id: installId,
-            token: token || undefined,
-            sem_token: !token,
-            captured_at: new Date().toISOString(),
-          }),
+        const response = await postWithTimeout(ASA_URL, {
+          install_id: installId,
+          token: token || undefined,
+          attempt: attempts + 1,
+          captured_at: new Date().toISOString(),
         });
-        if (response.ok) await SecureStore.setItemAsync(ASA_SENT_KEY, new Date().toISOString());
+        if (!response.ok) return;
+        const result = (await response.json().catch(() => null)) as { resolved?: boolean } | null;
+        if (result?.resolved === true) {
+          await SecureStore.setItemAsync(ASA_DONE_KEY, new Date().toISOString());
+        }
       } catch {
-        // Sem rede ou sem suporte: tenta de novo na próxima abertura.
+        // Sem rede, timeout ou sem suporte: tenta de novo na próxima abertura.
       }
     })();
   }
