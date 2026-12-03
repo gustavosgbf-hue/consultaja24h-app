@@ -48,3 +48,41 @@ export async function trackIosEvent(eventName: IosTelemetryEvent, atendimentoId?
     // Tracking failures must never affect opening, login, consultation or payment.
   }
 }
+
+const ASA_URL = 'https://triagem-api.onrender.com/api/tracking/ios-attribution';
+const ASA_SENT_KEY = 'consultaja_ios_asa_sent_v1';
+let asaPromise: Promise<void> | null = null;
+
+/**
+ * Envia uma única vez o token do Apple Ads (AdServices). O backend troca o
+ * token pela campanha/palavra-chave e liga ao install_id, que já é ligado ao
+ * atendimento pelo evento ios_consulta_started. Falhas nunca afetam o app.
+ */
+export function reportAppleAdsAttribution(): Promise<void> {
+  if (Platform.OS !== 'ios') return Promise.resolve();
+  if (!asaPromise) {
+    asaPromise = (async () => {
+      try {
+        const sent = await SecureStore.getItemAsync(ASA_SENT_KEY).catch(() => null);
+        if (sent) return;
+        const { getAppleAdsAttributionToken } = await import('../../modules/expo-asa-attribution');
+        const token = await getAppleAdsAttributionToken();
+        const installId = await getInstallId();
+        const response = await fetch(ASA_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-ConsultaJa-Platform': 'ios' },
+          body: JSON.stringify({
+            install_id: installId,
+            token: token || undefined,
+            sem_token: !token,
+            captured_at: new Date().toISOString(),
+          }),
+        });
+        if (response.ok) await SecureStore.setItemAsync(ASA_SENT_KEY, new Date().toISOString());
+      } catch {
+        // Sem rede ou sem suporte: tenta de novo na próxima abertura.
+      }
+    })();
+  }
+  return asaPromise;
+}
