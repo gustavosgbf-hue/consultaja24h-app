@@ -48,3 +48,65 @@ export async function trackIosEvent(eventName: IosTelemetryEvent, atendimentoId?
     // Tracking failures must never affect opening, login, consultation or payment.
   }
 }
+
+const ASA_URL = 'https://triagem-api.onrender.com/api/tracking/ios-attribution';
+const ASA_DONE_KEY = 'consultaja_ios_asa_done_v2';
+const ASA_ATTEMPTS_KEY = 'consultaja_ios_asa_attempts_v2';
+const ASA_MAX_ATTEMPTS = 8;
+const ASA_TIMEOUT_MS = 10000;
+let asaPromise: Promise<void> | null = null;
+
+async function postWithTimeout(url: string, body: unknown): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ASA_TIMEOUT_MS);
+  try {
+    return await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-ConsultaJa-Platform': 'ios' },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Envia o token do Apple Ads (AdServices) até o backend confirmar que a Apple
+ * respondeu (com ou sem atribuição). Sem token, sem rede, pendente na Apple ou
+ * token inválido: tenta de novo na próxima abertura, com token novo, até
+ * ASA_MAX_ATTEMPTS. O backend é idempotente por install_id. Falhas nunca
+ * afetam o app.
+ */
+export function reportAppleAdsAttribution(): Promise<void> {
+  if (Platform.OS !== 'ios') return Promise.resolve();
+  if (!asaPromise) {
+    asaPromise = (async () => {
+      try {
+        const done = await SecureStore.getItemAsync(ASA_DONE_KEY).catch(() => null);
+        if (done) return;
+        const attempts = Number((await SecureStore.getItemAsync(ASA_ATTEMPTS_KEY).catch(() => null)) || 0);
+        if (attempts >= ASA_MAX_ATTEMPTS) return;
+        await SecureStore.setItemAsync(ASA_ATTEMPTS_KEY, String(attempts + 1));
+
+        const { getAppleAdsAttributionToken } = await import('../../modules/expo-asa-attribution');
+        const token = await getAppleAdsAttributionToken();
+        const installId = await getInstallId();
+        const response = await postWithTimeout(ASA_URL, {
+          install_id: installId,
+          token: token || undefined,
+          attempt: attempts + 1,
+          captured_at: new Date().toISOString(),
+        });
+        if (!response.ok) return;
+        const result = (await response.json().catch(() => null)) as { resolved?: boolean } | null;
+        if (result?.resolved === true) {
+          await SecureStore.setItemAsync(ASA_DONE_KEY, new Date().toISOString());
+        }
+      } catch {
+        // Sem rede, timeout ou sem suporte: tenta de novo na próxima abertura.
+      }
+    })();
+  }
+  return asaPromise;
+}

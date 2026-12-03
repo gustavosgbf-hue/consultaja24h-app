@@ -25,7 +25,7 @@ import AtendimentoEmAndamentoCard from './components/AtendimentoEmAndamentoCard'
 import { observarToquesEmPush, registrarPushDoPaciente } from './notifications/push';
 import { emitPushNavigation } from './navigation/pushNavigation';
 import { initializeAndroidAttribution } from './attribution/installAttribution';
-import { trackIosEvent } from './attribution/iosTelemetry';
+import { reportAppleAdsAttribution, trackIosEvent } from './attribution/iosTelemetry';
 import { tentarAvaliacaoAposEncerramento } from './storeReview';
 
 function AtendimentoAtualAnimado({ atendimento, onVoltar, onAtualizado }: {
@@ -73,6 +73,7 @@ export default function AppRoot() {
       // O tracking nunca pode impedir a abertura nem o atendimento no app.
     });
     void trackIosEvent('ios_first_open');
+    void reportAppleAdsAttribution();
   }, []);
 
   useEffect(() => {
