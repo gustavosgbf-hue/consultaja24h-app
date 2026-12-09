@@ -15,6 +15,7 @@ import {
   SafeAreaView,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -161,14 +162,13 @@ function mascararEmail(email?: string | null) {
 function mascararCpf(cpf?: string | null) {
   const n = digits(cpf);
   if (n.length !== 11) return cpf || 'Não informado';
-  return formatarCpf(n);
+  return `${n.slice(0, 3)}.•••.•••-${n.slice(9)}`;
 }
 
 function mascararTelefone(tel?: string | null) {
   const n = digits(tel).slice(-11);
   if (n.length < 10) return tel || 'Não informado';
-  const f = formatarTelefone(n);
-  return f.replace(/\d(?=\d{4})/g, '•');
+  return `(${n.slice(0, 2)}) ${'•'.repeat(n.length - 6)}-${n.slice(-4)}`;
 }
 
 function jaPerguntouSobreDocumento(history: TriageMessage[]) {
@@ -1003,53 +1003,54 @@ function Perfil({ paciente, onVoltar, onSair }: { paciente: Paciente; onVoltar: 
           <Text style={styles.profileHint}>Dados usados para identificar você nos seus atendimentos.</Text>
         </View>
 
+        <Text style={styles.profileSection}>Seus dados</Text>
         <View style={styles.profileCard}>
           <InfoRow label="Celular" value={mascararTelefone(paciente.tel)} />
           <InfoRow label="CPF" value={mascararCpf(paciente.cpf)} />
           <InfoRow label="E-mail" value={mascararEmail(paciente.email)} last />
         </View>
 
-        <Pressable onPress={abrirSuporte} style={({ pressed }) => [styles.supportButton, pressed && { opacity: 0.82 }]} accessibilityRole="button" accessibilityLabel="Falar com o suporte">
-          <View style={styles.supportIcon}>
-            <View style={styles.supportBubble}>
-              <View style={styles.supportBubbleDot} />
-              <View style={styles.supportBubbleDot} />
-              <View style={styles.supportBubbleDot} />
+        <Text style={styles.profileSection}>Ajuda e preferências</Text>
+        <View style={styles.profileList}>
+          <Pressable onPress={abrirSuporte} style={({ pressed }) => [styles.profileRow, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Falar com o suporte">
+            <View style={{ flex: 1 }}>
+              <Text style={styles.profileRowTitle}>Suporte</Text>
+              <Text style={styles.profileRowText}>Fale com a equipe da ConsultaJá24h</Text>
             </View>
+            <Text style={styles.supportArrow}>›</Text>
+          </Pressable>
+          <View style={styles.profileRowDivider} />
+          <View style={styles.profileRow}>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <Text style={styles.profileRowTitle}>Novidades e ofertas</Text>
+              <Text style={styles.profileRowText}>Notificações promocionais opcionais. Avisos do atendimento continuam ativos.</Text>
+            </View>
+            <Switch
+              value={marketing === true}
+              disabled={!marketingReady}
+              onValueChange={() => void alterarMarketing()}
+              trackColor={{ false: themeColor('#cfd9d4', '#2a3a35'), true: '#16c783' }}
+              accessibilityLabel="Receber notificações promocionais"
+            />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.supportTitle}>Suporte</Text>
-            <Text style={styles.supportText}>Fale com a equipe da ConsultaJá24h</Text>
-          </View>
-          <Text style={styles.supportArrow}>›</Text>
-        </Pressable>
-
-        <View style={styles.profileNotice}>
-          <Text style={styles.profileNoticeTitle}>Privacidade</Text>
-          <Text style={styles.profileNoticeText}>Seus dados clínicos e documentos são vinculados ao paciente, não ao titular do cartão usado no pagamento.</Text>
-        </View>
-
-        <View style={styles.profileNotice}>
-          <Text style={styles.profileNoticeTitle}>Notificações promocionais</Text>
-          <Text style={styles.profileNoticeText}>Receba novidades, ofertas e lembretes sobre os serviços da ConsultaJá24h por push. A escolha é opcional e pode ser alterada aqui a qualquer momento. Não afeta notificações de atendimento.</Text>
-          <Pressable disabled={!marketingReady} onPress={() => void alterarMarketing()} style={styles.reviewButton} accessibilityRole="button">
-            <Text style={styles.reviewButtonText}>{marketing === true ? 'Desativar notificações promocionais' : 'Quero receber notificações promocionais'}</Text>
+          <View style={styles.profileRowDivider} />
+          <Pressable onPress={() => { void abrirAvaliacaoNaLoja().catch(() => Alert.alert('Avaliar aplicativo', 'Não foi possível abrir a loja neste momento.')); }} style={({ pressed }) => [styles.profileRow, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Avaliar nosso aplicativo">
+            <View style={{ flex: 1 }}>
+              <Text style={styles.profileRowTitle}>Avaliar o aplicativo</Text>
+              <Text style={styles.profileRowText}>Sua avaliação ajuda outros pacientes</Text>
+            </View>
+            <Text style={styles.supportArrow}>›</Text>
           </Pressable>
         </View>
-        <Pressable
-          onPress={confirmarExclusaoConta}
-          disabled={excluindoConta}
-          style={[styles.logoutButton, { marginTop: 10, borderColor: 'rgba(239,68,68,.28)' }, excluindoConta && { opacity: 0.55 }]}
-          accessibilityRole="button"
-          accessibilityLabel="Excluir minha conta"
-        >
-          <Text style={[styles.logoutButtonText, { color: '#f87171' }]}>{excluindoConta ? 'Enviando solicitação...' : 'Excluir minha conta'}</Text>
-        </Pressable>
 
-        <Pressable onPress={() => { void abrirAvaliacaoNaLoja().catch(() => Alert.alert('Avaliar aplicativo', 'Não foi possível abrir a loja neste momento.')); }} style={styles.reviewButton} accessibilityRole="button" accessibilityLabel="Avaliar nosso aplicativo">
-          <Text style={styles.reviewButtonText}>Avaliar nosso aplicativo</Text>
+        <Text style={styles.profileFootnote}>Seus dados clínicos e documentos ficam vinculados ao paciente, não ao titular do cartão usado no pagamento.</Text>
+
+        <Pressable onPress={onSair} style={({ pressed }) => [styles.profileLogout, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+          <Text style={styles.profileLogoutText}>Sair da conta</Text>
         </Pressable>
-        <Pressable onPress={onSair} style={styles.logoutButton}><Text style={styles.logoutButtonText}>Sair da conta</Text></Pressable>
+        <Pressable onPress={confirmarExclusaoConta} disabled={excluindoConta} style={styles.profileDelete} accessibilityRole="button" accessibilityLabel="Excluir minha conta">
+          <Text style={styles.profileDeleteText}>{excluindoConta ? 'Enviando solicitação...' : 'Excluir minha conta'}</Text>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
     </Animated.View>
@@ -2096,7 +2097,7 @@ const styles = StyleSheet.create({
   profileName: { color: themeColor('#14201d', '#fff'), fontSize: 22, fontWeight: '800', marginTop: 13, textAlign: 'center' },
   profileHint: { color: themeColor('#66736e', '#8a97a6'), fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 5, maxWidth: 290 },
   profileCard: { backgroundColor: themeColor('#e9f0ec', '#0b1715'), borderRadius: 18, paddingHorizontal: 17 },
-  infoRow: { paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: themeColor('#dce6e1', '#1d342f') },
+  infoRow: { paddingVertical: 15, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: themeColor('#d3ddd8', '#1f302b') },
   infoLabel: { color: themeColor('#66736e', '#71807b'), fontSize: 11, fontWeight: '800', letterSpacing: .6, textTransform: 'uppercase' },
   infoValue: { color: themeColor('#14201d', '#fff'), fontSize: 15, fontWeight: '700', marginTop: 5 },
   supportButton: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, borderRadius: 18, paddingHorizontal: 15, marginTop: 14, backgroundColor: themeColor('#e9f0ec', '#0d1916') },
@@ -2106,6 +2107,17 @@ const styles = StyleSheet.create({
   supportTitle: { color: themeColor('#14201d', '#eef5f1'), fontSize: 14.5, fontWeight: '800' },
   supportText: { color: themeColor('#66736e', '#8a97a6'), fontSize: 11.5, marginTop: 3 },
   supportArrow: { color: themeColor('#7b8b84', '#6f8179'), fontSize: 24, marginTop: -1 },
+  profileSection: { color: themeColor('#66736e', '#7f8e88'), fontSize: 11, fontWeight: '800', letterSpacing: .7, textTransform: 'uppercase', marginTop: 22, marginBottom: 8, marginLeft: 4 },
+  profileList: { backgroundColor: themeColor('#e9f0ec', '#0d1916'), borderRadius: 18, paddingHorizontal: 16 },
+  profileRow: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingVertical: 12 },
+  profileRowDivider: { height: StyleSheet.hairlineWidth, backgroundColor: themeColor('#d3ddd8', '#1f302b') },
+  profileRowTitle: { color: themeColor('#14201d', '#eef5f1'), fontSize: 15, fontWeight: '800' },
+  profileRowText: { color: themeColor('#66736e', '#8a97a6'), fontSize: 12, lineHeight: 17, marginTop: 3 },
+  profileFootnote: { color: themeColor('#7a8783', '#6f7d78'), fontSize: 11.5, lineHeight: 17, marginTop: 14, marginHorizontal: 6 },
+  profileLogout: { borderRadius: 15, minHeight: 52, alignItems: 'center', justifyContent: 'center', marginTop: 26, backgroundColor: themeColor('#e9f0ec', '#0d1916') },
+  profileLogoutText: { color: themeColor('#14201d', '#eef5f1'), fontSize: 14.5, fontWeight: '800' },
+  profileDelete: { alignItems: 'center', paddingVertical: 18, marginBottom: 12 },
+  profileDeleteText: { color: themeColor('#c2413b', '#f0898f'), fontSize: 13, fontWeight: '700' },
   profileNotice: { backgroundColor: themeColor('#eef7f1', '#10201d'), borderRadius: 16, padding: 16, marginTop: 14 },
   profileNoticeTitle: { color: themeColor('#0b8f61', '#78f25f'), fontWeight: '800', fontSize: 13 },
   profileNoticeText: { color: themeColor('#5f6c67', '#a9b5b0'), lineHeight: 19, fontSize: 12.5, marginTop: 6 },
