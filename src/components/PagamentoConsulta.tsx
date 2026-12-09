@@ -264,7 +264,7 @@ export default function PagamentoConsulta({
     }
 
     setLoading(true);
-    setStatus('Processando cartão com a Efí…');
+    setStatus('Processando cartão…');
     try {
       const id = await garantirAtendimento();
       if (pagamentoConcluidoRef.current) return;
@@ -289,7 +289,7 @@ export default function PagamentoConsulta({
       }
       if (resposta.ok && resposta.status === 'waiting') {
         setCartaoPendente(true);
-        setStatus('Cartão recebido · aguardando confirmação da Efí…');
+        setStatus('Cartão recebido · aguardando confirmação…');
         return;
       }
       throw new Error('O pagamento não foi aprovado.');
@@ -448,6 +448,10 @@ export default function PagamentoConsulta({
 
       {!pixCode && !cartaoPendente ? (
         <>
+          <View style={styles.priceRow}>
+            <Text style={styles.priceLabel}>Consulta médica online</Text>
+            <Text style={styles.priceValue}>{formatarValor(valor)}</Text>
+          </View>
           <View style={styles.tabs}>
             <Pressable onPress={() => setMetodo('pix')} style={[styles.tab, metodo === 'pix' && styles.tabActive]}>
               <Text style={[styles.tabText, metodo === 'pix' && styles.tabTextActive]}>PIX</Text>
@@ -547,7 +551,7 @@ export default function PagamentoConsulta({
         <View style={styles.cardWaiting}>
           <View style={styles.waitingIcon}><Text style={styles.waitingIconText}>✓</Text></View>
           <Text style={styles.waitingTitle}>Cartão enviado para análise</Text>
-          <Text style={styles.waitingText}>{cartaoMask ? `Cartão ${cartaoMask}. ` : ''}A Efí está concluindo a confirmação. Esta tela avança automaticamente quando o pagamento for aprovado.</Text>
+          <Text style={styles.waitingText}>{cartaoMask ? `Cartão ${cartaoMask}. ` : ''}Estamos concluindo a confirmação. Esta tela avança automaticamente quando o pagamento for aprovado.</Text>
           <View style={styles.statusRow}><ActivityIndicator size="small" color="#16c783" /><Text style={styles.statusText}>{status || 'Aguardando confirmação da Stripe…'}</Text></View>
           <Pressable onPress={verificarAgora} style={styles.verifyButton}><Text style={styles.verifyText}>Verificar agora</Text></Pressable>
         </View>
@@ -565,6 +569,9 @@ const styles = StyleSheet.create({
   patientLabel: { color: '#18724f', fontSize: 10, fontWeight: '900', letterSpacing: .8 },
   patientName: { color: '#14201d', fontSize: 17, fontWeight: '800', marginTop: 6 },
   patientHint: { color: '#66736e', fontSize: 12, lineHeight: 17, marginTop: 5 },
+  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#0f211c', borderWidth: 1, borderColor: '#285746', borderRadius: 15, paddingHorizontal: 16, paddingVertical: 13, marginBottom: 12 },
+  priceLabel: { color: '#d6dfdb', fontSize: 13.5, fontWeight: '700' },
+  priceValue: { color: '#fff', fontSize: 20, fontWeight: '900' },
   tabs: { flexDirection: 'row', gap: 9, marginBottom: 10 },
   tab: { flex: 1, borderRadius: 15, borderWidth: 1, borderColor: '#1d342f', backgroundColor: '#0b1715', paddingVertical: 12, alignItems: 'center' },
   tabActive: { borderColor: '#16c783', backgroundColor: '#0f211c' },
