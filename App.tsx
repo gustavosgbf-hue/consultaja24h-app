@@ -515,7 +515,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
                 <Text style={styles.inputLabel}>Número de celular</Text>
                 <View style={styles.phoneRow}>
                   <View style={styles.countryBox}><Text style={styles.countryText}>+55</Text></View>
-                  <TextInput value={telefone} onChangeText={(valor) => setTelefone(formatarTelefone(valor))} placeholder="(98) 99999-9999" placeholderTextColor="#94a09c" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" style={[styles.input, styles.phoneInput]} maxLength={15} />
+                  <TextInput value={telefone} onChangeText={(valor) => setTelefone(formatarTelefone(valor))} placeholder="(98) 99999-9999" placeholderTextColor="#9e9b96" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" style={[styles.input, styles.phoneInput]} maxLength={15} />
                 </View>
                 <PrimaryButton label="Continuar" loading={loading} onPress={continuarComTelefone} />
                 <Text style={styles.privacyText}>Seu celular é usado para localizar o cadastro do paciente. Dados do pagador não são usados como identidade clínica.</Text>
@@ -530,9 +530,9 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
               <Text style={styles.cardTitle}>Confirme seus dados</Text>
               <Text style={styles.cardSubtitle}>Para vincular este celular com segurança, informe seu CPF e um e-mail para receber o código de acesso.</Text>
               <Text style={styles.inputLabel}>CPF do paciente</Text>
-              <TextInput value={cpf} onChangeText={(valor) => setCpf(formatarCpf(valor))} placeholder="000.000.000-00" placeholderTextColor="#94a09c" keyboardType="number-pad" style={styles.input} maxLength={14} />
+              <TextInput value={cpf} onChangeText={(valor) => setCpf(formatarCpf(valor))} placeholder="000.000.000-00" placeholderTextColor="#9e9b96" keyboardType="number-pad" style={styles.input} maxLength={14} />
               <Text style={styles.inputLabel}>E-mail do paciente</Text>
-              <TextInput value={email} onChangeText={setEmail} placeholder="voce@email.com" placeholderTextColor="#94a09c" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" style={styles.input} />
+              <TextInput value={email} onChangeText={setEmail} placeholder="voce@email.com" placeholderTextColor="#9e9b96" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" style={styles.input} />
               <PrimaryButton label="Enviar código" loading={loading} onPress={enviarDadosPrimeiroAcesso} />
               <Pressable onPress={voltarTelefone} style={styles.singleSecondary}><Text style={styles.secondaryActionText}>Alterar número</Text></Pressable>
             </View>
@@ -544,7 +544,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
               <Text style={styles.cardTitle}>Digite o código</Text>
               <Text style={styles.cardSubtitle}>Enviamos um código de 6 dígitos para {emailMascarado}.</Text>
               <Text style={styles.inputLabel}>Código de acesso</Text>
-              <TextInput value={codigo} onChangeText={(valor) => setCodigo(digits(valor).slice(0, 6))} placeholder="000000" placeholderTextColor="#aeb8b4" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" style={[styles.input, styles.codeInput]} maxLength={6} />
+              <TextInput value={codigo} onChangeText={(valor) => setCodigo(digits(valor).slice(0, 6))} placeholder="000000" placeholderTextColor="#b6b4b0" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" style={[styles.input, styles.codeInput]} maxLength={6} />
               <PrimaryButton label="Entrar" loading={loading} onPress={confirmarCodigo} />
               <View style={styles.secondaryActions}>
                 <Pressable onPress={reenviarCodigo} disabled={loading}><Text style={styles.secondaryActionText}>Reenviar código</Text></Pressable>
@@ -563,15 +563,15 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       <SafeAreaView style={styles.safe}>
         <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 24, gap: 15 }}>
           <View style={{ width: 58, height: 58, borderRadius: 29, justifyContent: 'center', alignItems: 'center', backgroundColor: '#103f2d' }}>
-            <Text style={{ color: '#78f25f', fontSize: 31, fontWeight: '800' }}>✓</Text>
+            <Text style={{ color: '#5fd4a4', fontSize: 31, fontWeight: '700' }}>✓</Text>
           </View>
-          <Text style={{ fontSize: 29, fontWeight: '800', color: themeColor('#14201d', '#f1f7f3') }}>Atendimento finalizado</Text>
-          <Text style={{ color: themeColor('#66736e', '#a2b1ab'), fontSize: 15, lineHeight: 23 }}>Obrigado por utilizar a ConsultaJá24h. Você pode consultar seu histórico e os documentos disponíveis a qualquer momento.</Text>
-          <Pressable onPress={() => { onFecharConclusao?.(); setTela('documentos'); void carregarHome(); }} style={{ backgroundColor: '#16c783', paddingVertical: 16, borderRadius: 14, alignItems: 'center', marginTop: 18 }} accessibilityRole="button">
-            <Text style={{ color: '#07100f', fontWeight: '800' }}>Ver meus documentos</Text>
+          <Text style={{ fontSize: 29, fontWeight: '700', color: themeColor('#1b1a19', '#f4f4f4') }}>Atendimento finalizado</Text>
+          <Text style={{ color: themeColor('#716e68', '#adaba6'), fontSize: 15, lineHeight: 23 }}>Obrigado por utilizar a ConsultaJá24h. Você pode consultar seu histórico e os documentos disponíveis a qualquer momento.</Text>
+          <Pressable onPress={() => { onFecharConclusao?.(); setTela('documentos'); void carregarHome(); }} style={{ backgroundColor: '#12a875', paddingVertical: 16, borderRadius: 14, alignItems: 'center', marginTop: 18 }} accessibilityRole="button">
+            <Text style={{ color: '#ffffff', fontWeight: '700' }}>Ver meus documentos</Text>
           </Pressable>
           <Pressable onPress={() => { onFecharConclusao?.(); setTela('home'); void carregarHome(); }} style={{ paddingVertical: 15, alignItems: 'center' }} accessibilityRole="button">
-            <Text style={{ color: themeColor('#14201d', '#d6e6dc'), fontWeight: '700' }}>Voltar ao início</Text>
+            <Text style={{ color: themeColor('#1b1a19', '#dfdedd'), fontWeight: '700' }}>Voltar ao início</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -685,7 +685,7 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
         contentOffset={{ x: 0, y: initialScrollOffset }}
         onScroll={(event) => onScrollOffset(event.nativeEvent.contentOffset.y)}
         scrollEventThrottle={32}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={onAtualizar} tintColor="#16c783" colors={["#16c783"]} />}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={onAtualizar} tintColor="#12a875" colors={["#12a875"]} />}
       >
         <View style={styles.topbar}>
           <View>
@@ -842,10 +842,10 @@ function RenovacaoAcompanhamento({ renovacao, onVoltar, onAtualizar }: { renovac
   return (
     <Animated.View style={motion.style}>
       <SafeAreaView style={styles.safe}>
-        <ScrollView contentContainerStyle={styles.pageWrap} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={atualizar} tintColor="#16c783" colors={["#16c783"]} />}>
+        <ScrollView contentContainerStyle={styles.pageWrap} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={atualizar} tintColor="#12a875" colors={["#12a875"]} />}>
           <PageHeader title="Renovação de receita" onVoltar={motion.close} />
           {!renovacao ? (
-            <View style={styles.renewalLoading}><ActivityIndicator color="#16c783" /><Text style={styles.renewalLoadingText}>Carregando solicitação...</Text></View>
+            <View style={styles.renewalLoading}><ActivityIndicator color="#12a875" /><Text style={styles.renewalLoadingText}>Carregando solicitação...</Text></View>
           ) : (
             <>
               <View style={styles.renewalHero}>
@@ -1029,7 +1029,7 @@ function Perfil({ paciente, onVoltar, onSair }: { paciente: Paciente; onVoltar: 
               value={marketing === true}
               disabled={!marketingReady}
               onValueChange={() => void alterarMarketing()}
-              trackColor={{ false: themeColor('#cfd9d4', '#2a3a35'), true: '#16c783' }}
+              trackColor={{ false: themeColor('#d6d5d2', '#343330'), true: '#12a875' }}
               accessibilityLabel="Receber notificações promocionais"
             />
           </View>
@@ -1458,25 +1458,25 @@ function NovaConsulta({ paciente, atendimentoInicial, onVoltar, onPerfilAtualiza
             <Text style={styles.pageLead}>{precisaConfirmarNome ? 'Triagem concluída. Confirme o nome do paciente para liberar a consulta já paga.' : 'Só mais algumas perguntas para organizar seu quadro antes do médico.'}</Text>
 
             {precisaConfirmarNome ? (
-              <View style={{ backgroundColor: '#132b22', borderRadius: 16, padding: 18, marginTop: 18, gap: 12 }}>
-                <Text style={{ color: '#e8f8ed', fontSize: 17, fontWeight: '800' }}>Nome completo do paciente</Text>
-                <Text style={{ color: '#b5cdc0', fontSize: 13 }}>O pagamento foi confirmado e a triagem foi preservada. Só falta confirmar o nome para enviar ao médico.</Text>
+              <View style={{ backgroundColor: '#201f1e', borderRadius: 16, padding: 18, marginTop: 18, gap: 12 }}>
+                <Text style={{ color: '#e8f8ed', fontSize: 17, fontWeight: '700' }}>Nome completo do paciente</Text>
+                <Text style={{ color: '#c3c2bf', fontSize: 13 }}>O pagamento foi confirmado e a triagem foi preservada. Só falta confirmar o nome para enviar ao médico.</Text>
                 <TextInput
                   value={nomeParaFinalizar}
                   onChangeText={setNomeParaFinalizar}
                   placeholder="Nome e sobrenome"
-                  placeholderTextColor="#83978b"
+                  placeholderTextColor="#928e88"
                   autoCapitalize="words"
                   autoComplete="name"
                   accessibilityLabel="Nome completo do paciente"
-                  style={{ color: '#ffffff', backgroundColor: '#07140d', borderWidth: 1, borderColor: '#3e6a54', borderRadius: 12, padding: 14, fontSize: 16 }}
+                  style={{ color: '#ffffff', backgroundColor: '#07140d', borderWidth: 1, borderColor: '#575551', borderRadius: 12, padding: 14, fontSize: 16 }}
                 />
                 <Pressable
                   disabled={triagemLoading || !nomeClinicoValido(nomeParaFinalizar)}
                   onPress={() => { if (atendimentoPagoId) concluirTriagem(resumoParaFinalizar || triagemResumo || queixa.trim(), triageMessages, atendimentoPagoId, nomeParaFinalizar); }}
-                  style={{ backgroundColor: '#16c783', opacity: triagemLoading || !nomeClinicoValido(nomeParaFinalizar) ? 0.5 : 1, padding: 15, borderRadius: 12, alignItems: 'center' }}
+                  style={{ backgroundColor: '#12a875', opacity: triagemLoading || !nomeClinicoValido(nomeParaFinalizar) ? 0.5 : 1, padding: 15, borderRadius: 12, alignItems: 'center' }}
                 >
-                  <Text style={{ color: '#07100f', fontWeight: '800' }}>{triagemLoading ? 'Enviando…' : 'Enviar triagem ao médico'}</Text>
+                  <Text style={{ color: '#ffffff', fontWeight: '700' }}>{triagemLoading ? 'Enviando…' : 'Enviar triagem ao médico'}</Text>
                 </Pressable>
               </View>
             ) : null}
@@ -1508,9 +1508,9 @@ function NovaConsulta({ paciente, atendimentoInicial, onVoltar, onPerfilAtualiza
                       setTriagemLoading(false);
                     }
                   }}
-                  style={{ alignSelf: 'center', backgroundColor: '#16c783', paddingVertical: 13, paddingHorizontal: 20, borderRadius: 14 }}
+                  style={{ alignSelf: 'center', backgroundColor: '#12a875', paddingVertical: 13, paddingHorizontal: 20, borderRadius: 14 }}
                 >
-                  <Text style={{ color: '#07100f', fontWeight: '800' }}>Tentar novamente</Text>
+                  <Text style={{ color: '#ffffff', fontWeight: '700' }}>Tentar novamente</Text>
                 </Pressable>
               ) : null}
               {triagemLoading && !perguntaAtual ? (
@@ -1530,7 +1530,7 @@ function NovaConsulta({ paciente, atendimentoInicial, onVoltar, onPerfilAtualiza
                 value={respostaTriagem}
                 onChangeText={setRespostaTriagem}
                 placeholder={triagemLoading ? 'Prepare sua resposta...' : 'Digite sua resposta...'}
-                placeholderTextColor="#66736e"
+                placeholderTextColor="#716e68"
                 style={styles.triageInput}
                 multiline={false}
       editable={true}
@@ -1542,7 +1542,7 @@ function NovaConsulta({ paciente, atendimentoInicial, onVoltar, onPerfilAtualiza
       }}
               />
               <Pressable onPress={enviarRespostaTriagem} disabled={triagemLoading || !respostaTriagem.trim()} style={[styles.sendButton, (triagemLoading || !respostaTriagem.trim()) && styles.sendButtonDisabled]}>
-                {triagemLoading ? <ActivityIndicator color="#07100f" /> : <Text style={styles.sendButtonText}>↑</Text>}
+                {triagemLoading ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.sendButtonText}>↑</Text>}
               </Pressable>
             </View> : null}
           </View>
@@ -1603,9 +1603,9 @@ function NovaConsulta({ paciente, atendimentoInicial, onVoltar, onPerfilAtualiza
                 perfilIncompleto ? (
                   <View style={styles.formCard}>
                     <Text style={styles.inputLabelDark}>Nome completo</Text>
-                    <TextInput value={nomeProprio} onChangeText={setNomeProprio} placeholder="Nome e sobrenome" placeholderTextColor="#66736e" style={styles.darkInput} autoCapitalize="words" />
+                    <TextInput value={nomeProprio} onChangeText={setNomeProprio} placeholder="Nome e sobrenome" placeholderTextColor="#716e68" style={styles.darkInput} autoCapitalize="words" />
                     <Text style={styles.inputLabelDark}>Data de nascimento</Text>
-                    <TextInput value={nascimentoProprio} onChangeText={(v) => setNascimentoProprio(formatarNascimentoInput(v))} placeholder="DD/MM/AAAA" placeholderTextColor="#66736e" style={styles.darkInput} keyboardType="number-pad" maxLength={10} />
+                    <TextInput value={nascimentoProprio} onChangeText={(v) => setNascimentoProprio(formatarNascimentoInput(v))} placeholder="DD/MM/AAAA" placeholderTextColor="#716e68" style={styles.darkInput} keyboardType="number-pad" maxLength={10} />
                     <Text style={styles.identityMeta}>CPF {mascararCpf(paciente.cpf)}</Text>
                   </View>
                 ) : (
@@ -1618,11 +1618,11 @@ function NovaConsulta({ paciente, atendimentoInicial, onVoltar, onPerfilAtualiza
               ) : (
                 <View style={styles.formCard}>
                   <Text style={styles.inputLabelDark}>Nome completo do paciente</Text>
-                  <TextInput value={nomeOutro} onChangeText={setNomeOutro} placeholder="Nome e sobrenome" placeholderTextColor="#66736e" style={styles.darkInput} autoCapitalize="words" />
+                  <TextInput value={nomeOutro} onChangeText={setNomeOutro} placeholder="Nome e sobrenome" placeholderTextColor="#716e68" style={styles.darkInput} autoCapitalize="words" />
                   <Text style={styles.inputLabelDark}>CPF</Text>
-                  <TextInput value={cpfOutro} onChangeText={(v) => setCpfOutro(formatarCpf(v))} placeholder="000.000.000-00" placeholderTextColor="#66736e" style={styles.darkInput} keyboardType="number-pad" maxLength={14} />
+                  <TextInput value={cpfOutro} onChangeText={(v) => setCpfOutro(formatarCpf(v))} placeholder="000.000.000-00" placeholderTextColor="#716e68" style={styles.darkInput} keyboardType="number-pad" maxLength={14} />
                   <Text style={styles.inputLabelDark}>Data de nascimento</Text>
-                  <TextInput value={nascimentoOutro} onChangeText={(v) => setNascimentoOutro(formatarNascimentoInput(v))} placeholder="DD/MM/AAAA" placeholderTextColor="#66736e" style={styles.darkInput} keyboardType="number-pad" maxLength={10} />
+                  <TextInput value={nascimentoOutro} onChangeText={(v) => setNascimentoOutro(formatarNascimentoInput(v))} placeholder="DD/MM/AAAA" placeholderTextColor="#716e68" style={styles.darkInput} keyboardType="number-pad" maxLength={10} />
                 </View>
               )}
 
@@ -1631,7 +1631,7 @@ function NovaConsulta({ paciente, atendimentoInicial, onVoltar, onPerfilAtualiza
                 value={queixa}
                 onChangeText={setQueixa}
                 placeholder="Ex.: dor de garganta, febre desde ontem..."
-                placeholderTextColor="#66736e"
+                placeholderTextColor="#716e68"
                 style={[styles.darkInput, styles.textArea]}
                 multiline
                 textAlignVertical="top"
@@ -1773,7 +1773,7 @@ function InternalWebScreen({ title, url, onVoltar }: { title: string; url: strin
           <View style={{ width: 42 }} />
         </View>
         <View style={styles.webWrap}>
-          {loadingWeb ? <View style={styles.webLoading}><ActivityIndicator color="#16c783" /><Text style={styles.webLoadingText}>Carregando...</Text></View> : null}
+          {loadingWeb ? <View style={styles.webLoading}><ActivityIndicator color="#12a875" /><Text style={styles.webLoadingText}>Carregando...</Text></View> : null}
           <WebView
             ref={webRef}
             source={{ uri: url }}
@@ -1819,7 +1819,7 @@ function Badge({ text }: { text: string }) {
 }
 
 function PrimaryButton({ label, loading, onPress }: { label: string; loading: boolean; onPress: () => void }) {
-  return <Pressable onPress={onPress} disabled={loading} style={({ pressed }) => [styles.primaryButton, loading && styles.buttonLoading, pressed && !loading && styles.primaryPressed]}>{loading ? <ActivityIndicator color="#07100f" /> : <Text style={styles.primaryButtonText}>{label}</Text>}</Pressable>;
+  return <Pressable onPress={onPress} disabled={loading} style={({ pressed }) => [styles.primaryButton, loading && styles.buttonLoading, pressed && !loading && styles.primaryPressed]}>{loading ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.primaryButtonText}>{label}</Text>}</Pressable>;
 }
 
 function QuickCard({ title, subtitle, onPress, featured }: { title: string; subtitle: string; onPress: () => void; featured?: boolean }) {
@@ -1905,290 +1905,290 @@ function AppSkeleton() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: themeColor('#e8efeb', '#07100f') },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#e8efeb', '#07100f') },
+  safe: { flex: 1, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
   loginWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 22 },
   brandBlock: { marginBottom: 22 },
-  brand: { color: themeColor('#14201d', '#fff'), fontSize: 34, fontWeight: '700', letterSpacing: -1.2 },
-  subtitle: { color: themeColor('#66736e', '#8a97a6'), marginTop: 6, fontSize: 16 },
+  brand: { color: themeColor('#1b1a19', '#fff'), fontSize: 34, fontWeight: '700', letterSpacing: -1.2 },
+  subtitle: { color: themeColor('#716e68', '#8d8a85'), marginTop: 6, fontSize: 16 },
   card: { backgroundColor: '#fff', borderRadius: 24, padding: 22 },
   badge: { alignSelf: 'flex-start', backgroundColor: '#eafaf3', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 14 },
-  badgeText: { color: '#0b8f61', fontSize: 10, fontWeight: '800', letterSpacing: .9 },
-  cardTitle: { color: '#14201d', fontWeight: '800', fontSize: 25, letterSpacing: -.5 },
-  cardSubtitle: { color: '#66736e', marginTop: 7, marginBottom: 20, lineHeight: 21 },
-  inputLabel: { color: '#25322e', fontSize: 13, fontWeight: '700', marginBottom: 7 },
-  input: { backgroundColor: '#f7fbf8', borderWidth: 1, borderColor: '#dfe9e3', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 15, marginBottom: 12, color: '#14201d', fontSize: 17 },
+  badgeText: { color: '#0b7a56', fontSize: 10, fontWeight: '700', letterSpacing: .9 },
+  cardTitle: { color: '#1b1a19', fontWeight: '700', fontSize: 25, letterSpacing: -.5 },
+  cardSubtitle: { color: '#716e68', marginTop: 7, marginBottom: 20, lineHeight: 21 },
+  inputLabel: { color: '#2d2c2a', fontSize: 13, fontWeight: '700', marginBottom: 7 },
+  input: { backgroundColor: '#f9f9f9', borderWidth: 1, borderColor: '#e5e4e3', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 15, marginBottom: 12, color: '#1b1a19', fontSize: 17 },
   phoneRow: { flexDirection: 'row', gap: 8 },
-  countryBox: { minWidth: 58, height: 54, borderWidth: 1, borderColor: '#dfe9e3', borderRadius: 14, backgroundColor: '#eef7f1', alignItems: 'center', justifyContent: 'center' },
-  countryText: { color: '#25322e', fontSize: 16, fontWeight: '700' },
+  countryBox: { minWidth: 58, height: 54, borderWidth: 1, borderColor: '#e5e4e3', borderRadius: 14, backgroundColor: '#f3f3f2', alignItems: 'center', justifyContent: 'center' },
+  countryText: { color: '#2d2c2a', fontSize: 16, fontWeight: '700' },
   phoneInput: { flex: 1, height: 54 },
-  codeInput: { textAlign: 'center', fontSize: 28, fontWeight: '800', letterSpacing: 10, paddingLeft: 24 },
-  primaryButton: { minHeight: 54, backgroundColor: '#16c783', borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  codeInput: { textAlign: 'center', fontSize: 28, fontWeight: '700', letterSpacing: 10, paddingLeft: 24 },
+  primaryButton: { minHeight: 54, backgroundColor: '#12a875', borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   primaryPressed: { opacity: 0.86, transform: [{ scale: 0.985 }] },
   buttonLoading: { opacity: .75 },
-  primaryButtonText: { color: '#07100f', fontSize: 15.5, fontWeight: '700' },
-  privacyText: { color: themeColor('#66736e', '#84908c'), fontSize: 11.5, lineHeight: 17, marginTop: 14 },
-  helperText: { color: themeColor('#66736e', '#8a97a6'), fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 16, paddingHorizontal: 16 },
+  primaryButtonText: { color: '#ffffff', fontSize: 15.5, fontWeight: '700' },
+  privacyText: { color: themeColor('#716e68', '#8f8b85'), fontSize: 11.5, lineHeight: 17, marginTop: 14 },
+  helperText: { color: themeColor('#716e68', '#8d8a85'), fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 16, paddingHorizontal: 16 },
   secondaryActions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 20 },
   singleSecondary: { alignItems: 'center', marginTop: 18 },
-  secondaryActionText: { color: '#0b8f61', fontSize: 13, fontWeight: '700' },
-  actionDivider: { width: 1, height: 14, backgroundColor: '#dfe9e3', marginHorizontal: 13 },
+  secondaryActionText: { color: '#0b7a56', fontSize: 13, fontWeight: '700' },
+  actionDivider: { width: 1, height: 14, backgroundColor: '#e5e4e3', marginHorizontal: 13 },
 
   home: { padding: 20, paddingBottom: 48 },
   topbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  kicker: { color: '#16c783', fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
-  greeting: { color: themeColor('#14201d', '#fff'), fontSize: 29, fontWeight: '600', marginTop: 3, letterSpacing: -.5 },
-  homeSubtitle: { color: themeColor('#66736e', '#8a97a6'), fontSize: 14, marginTop: 4 },
-  avatarButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: themeColor('#dce9e2', '#10201d'), alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: themeColor('#0b8f61', '#78f25f'), fontSize: 17, fontWeight: '800' },
-  heroCard: { backgroundColor: themeColor('#dfe9e3', '#10201d'), borderRadius: 24, padding: 22, marginBottom: 14 },
+  kicker: { color: '#12a875', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  greeting: { color: themeColor('#1b1a19', '#fff'), fontSize: 29, fontWeight: '600', marginTop: 3, letterSpacing: -.5 },
+  homeSubtitle: { color: themeColor('#716e68', '#8d8a85'), fontSize: 14, marginTop: 4 },
+  avatarButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: themeColor('#efefec', '#1f1f22'), alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 17, fontWeight: '700' },
+  heroCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 24, padding: 22, marginBottom: 14 },
   liveRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#78f25f' },
-  heroEyebrow: { color: themeColor('#0b8f61', '#78f25f'), fontSize: 10.5, fontWeight: '800', letterSpacing: 1.1 },
-  heroTitle: { color: themeColor('#14201d', '#fff'), fontSize: 24, fontWeight: '600', lineHeight: 30, marginTop: 10, letterSpacing: -.3 },
-  heroText: { color: themeColor('#5f6c67', '#a9b5b0'), lineHeight: 20, marginTop: 8, marginBottom: 15, fontSize: 13.5 },
-  activeCareCard: { backgroundColor: themeColor('#d7e8df', '#10251f'), borderRadius: 20, padding: 18, marginBottom: 12 },
-  activeCareEyebrow: { color: themeColor('#18724f', '#78f25f'), fontSize: 10, fontWeight: '700', letterSpacing: 1 },
-  activeCareTitle: { color: themeColor('#14201d', '#f3f8f5'), fontSize: 19, fontWeight: '600', marginTop: 9 },
-  activeCareText: { color: themeColor('#596763', '#9fb0a9'), fontSize: 13, lineHeight: 19, marginTop: 5 },
-  activeCareAction: { color: '#16c783', fontSize: 12.5, fontWeight: '600', marginTop: 11 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#5fd4a4' },
+  heroEyebrow: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 10.5, fontWeight: '700', letterSpacing: 1.1 },
+  heroTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 24, fontWeight: '600', lineHeight: 30, marginTop: 10, letterSpacing: -.3 },
+  heroText: { color: themeColor('#6a6761', '#b2b0ac'), lineHeight: 20, marginTop: 8, marginBottom: 15, fontSize: 13.5 },
+  activeCareCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 20, padding: 18, marginBottom: 12 },
+  activeCareEyebrow: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  activeCareTitle: { color: themeColor('#1b1a19', '#f6f6f5'), fontSize: 19, fontWeight: '600', marginTop: 9 },
+  activeCareText: { color: themeColor('#64615c', '#aba9a4'), fontSize: 13, lineHeight: 19, marginTop: 5 },
+  activeCareAction: { color: '#12a875', fontSize: 12.5, fontWeight: '600', marginTop: 11 },
   quickGrid: { flexDirection: 'row', gap: 10, marginBottom: 10 },
-  quickCard: { flex: 1, minHeight: 116, borderRadius: 18, backgroundColor: themeColor('#f0f5f2', '#0c1816'), padding: 15 },
-  quickCardFeatured: { borderColor: themeColor('#cfe1d6', '#346342'), backgroundColor: themeColor('#e3eee7', '#101d14') },
-  quickTitle: { color: themeColor('#14201d', '#fff'), fontSize: 15, fontWeight: '700' },
-  quickTitleFeatured: { color: themeColor('#18724f', '#dfff9e') },
-  quickSubtitle: { color: themeColor('#66736e', '#84908c'), fontSize: 12, lineHeight: 17, marginTop: 5 },
-  quickArrow: { color: '#16c783', fontSize: 20, marginTop: 'auto' },
+  quickCard: { flex: 1, minHeight: 100, borderRadius: 18, backgroundColor: themeColor('#ffffff', '#161618'), padding: 15 },
+  quickCardFeatured: { borderColor: themeColor('#dad8d6', '#4f4c48'), backgroundColor: themeColor('#ffffff', '#161618') },
+  quickTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 15, fontWeight: '700' },
+  quickTitleFeatured: { color: themeColor('#0b7a56', '#9be7c6') },
+  quickSubtitle: { color: themeColor('#716e68', '#8f8b85'), fontSize: 12, lineHeight: 17, marginTop: 5 },
+  quickArrow: { color: '#12a875', fontSize: 20, marginTop: 'auto' },
   quickCardPressed: { opacity: 0.84, transform: [{ scale: 0.985 }] },
-  psychologyHomeCard: { minHeight: 76, borderRadius: 18, paddingHorizontal: 15, paddingVertical: 14, marginBottom: 28, flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: themeColor('#e9eef6', '#101921') },
-  psychologyHomeBadge: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#dbe6f5', '#172536') },
-  psychologyHomeBadgeText: { color: themeColor('#315b93', '#8ab9f5'), fontSize: 10, fontWeight: '900', letterSpacing: .8 },
-  psychologyHomeTitle: { color: themeColor('#14201d', '#fff'), fontSize: 15.5, fontWeight: '800' },
-  psychologyHomeText: { color: themeColor('#66736e', '#8a97a6'), fontSize: 12, marginTop: 3 },
+  psychologyHomeCard: { minHeight: 76, borderRadius: 18, paddingHorizontal: 15, paddingVertical: 14, marginBottom: 28, flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: themeColor('#eef2f9', '#141a22') },
+  psychologyHomeBadge: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#eef2f9', '#141a22') },
+  psychologyHomeBadgeText: { color: themeColor('#315b93', '#8ab9f5'), fontSize: 10, fontWeight: '700', letterSpacing: .8 },
+  psychologyHomeTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 15.5, fontWeight: '700' },
+  psychologyHomeText: { color: themeColor('#716e68', '#8d8a85'), fontSize: 12, marginTop: 3 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, marginBottom: 12 },
-  sectionTitle: { color: themeColor('#14201d', '#fff'), fontSize: 18.5, fontWeight: '600' },
-  sectionAction: { color: '#16c783', fontSize: 13, fontWeight: '700' },
-  lastCard: { backgroundColor: themeColor('#edf3ef', '#0d1916'), borderRadius: 20, padding: 18, marginBottom: 27 },
+  sectionTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 18.5, fontWeight: '600' },
+  sectionAction: { color: '#12a875', fontSize: 13, fontWeight: '700' },
+  lastCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 20, padding: 18, marginBottom: 27 },
   lastTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  datePill: { backgroundColor: '#e5f7eb', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999 },
-  datePillText: { color: '#18724f', fontSize: 11, fontWeight: '800' },
-  statusText: { color: themeColor('#66736e', '#75827e'), fontSize: 11, fontWeight: '700' },
-  lastDoctor: { color: themeColor('#14201d', '#eef5f1'), fontSize: 17, fontWeight: '700', marginTop: 14 },
-  lastSummary: { color: themeColor('#596763', '#94a39d'), lineHeight: 20, marginTop: 6 },
+  datePill: { backgroundColor: themeColor('#e8f5ef', '#13241d'), paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999 },
+  datePillText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 11, fontWeight: '700' },
+  statusText: { color: themeColor('#716e68', '#807d77'), fontSize: 11, fontWeight: '700' },
+  lastDoctor: { color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 17, fontWeight: '700', marginTop: 14 },
+  lastSummary: { color: themeColor('#64615c', '#9f9d98'), lineHeight: 20, marginTop: 6 },
   historyCard: { marginBottom: 9 },
   historyCarousel: { gap: 10, paddingBottom: 9, paddingRight: 12 },
   historyCardHorizontal: { width: 276, marginBottom: 0 },
-  historyLine: { flexDirection: 'row', backgroundColor: themeColor('#eef4f0', '#0c1816'), borderRadius: 17, padding: 15 },
-  timelineDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#16c783', marginTop: 5, marginRight: 12 },
+  historyLine: { flexDirection: 'row', backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 17, padding: 15 },
+  timelineDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#12a875', marginTop: 5, marginRight: 12 },
   historyBody: { flex: 1 },
-  historyTitle: { color: themeColor('#14201d', '#fff'), fontWeight: '700', fontSize: 15 },
-  historyMeta: { color: '#769087', fontSize: 12, marginTop: 4 },
-  historyText: { color: themeColor('#596763', '#9ba9a4'), fontSize: 13, lineHeight: 19, marginTop: 8 },
-  emptyCard: { backgroundColor: themeColor('#f7faf8', '#0c1816'), borderRadius: 16, padding: 18, marginBottom: 24 },
-  emptyTitle: { color: themeColor('#14201d', '#fff'), fontWeight: '700' },
-  emptyText: { color: themeColor('#66736e', '#8a97a6'), marginTop: 5, lineHeight: 19 },
-  appointmentCard: { backgroundColor: themeColor('#f7faf8', '#0c1816'), borderRadius: 16, padding: 17, marginBottom: 10 },
-  appointmentName: { color: themeColor('#14201d', '#fff'), fontWeight: '700', fontSize: 16 },
-  appointmentMeta: { color: themeColor('#5f6c67', '#a9b5b0'), marginTop: 5 },
-  docsCard: { flexDirection: 'row', gap: 13, alignItems: 'center', backgroundColor: themeColor('#eaf1ed', '#0d1916'), borderRadius: 18, padding: 16, marginTop: 25 },
-  docsIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: themeColor('#e7f7ee', '#123027'), alignItems: 'center', justifyContent: 'center' },
-  docsIconText: { color: themeColor('#0b8f61', '#78f25f'), fontSize: 25, fontWeight: '400', marginTop: -2 },
-  docsGlyph: { width: 18, height: 22, borderWidth: 1.7, borderColor: themeColor('#0b8f61', '#78f25f'), borderRadius: 3, paddingTop: 8, paddingHorizontal: 3 },
-  docsGlyphFold: { position: 'absolute', right: -1.7, top: -1.7, width: 7, height: 7, borderLeftWidth: 1.7, borderBottomWidth: 1.7, borderColor: themeColor('#0b8f61', '#78f25f'), backgroundColor: themeColor('#e7f7ee', '#123027'), borderBottomLeftRadius: 2 },
-  docsGlyphLine: { height: 1.5, borderRadius: 1, backgroundColor: themeColor('#0b8f61', '#78f25f'), marginBottom: 3 },
+  historyTitle: { color: themeColor('#1b1a19', '#fff'), fontWeight: '700', fontSize: 15 },
+  historyMeta: { color: '#88857e', fontSize: 12, marginTop: 4 },
+  historyText: { color: themeColor('#64615c', '#a6a39e'), fontSize: 13, lineHeight: 19, marginTop: 8 },
+  emptyCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 16, padding: 18, marginBottom: 24 },
+  emptyTitle: { color: themeColor('#1b1a19', '#fff'), fontWeight: '700' },
+  emptyText: { color: themeColor('#716e68', '#8d8a85'), marginTop: 5, lineHeight: 19 },
+  appointmentCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 16, padding: 17, marginBottom: 10 },
+  appointmentName: { color: themeColor('#1b1a19', '#fff'), fontWeight: '700', fontSize: 16 },
+  appointmentMeta: { color: themeColor('#6a6761', '#b2b0ac'), marginTop: 5 },
+  docsCard: { flexDirection: 'row', gap: 13, alignItems: 'center', backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 18, padding: 16, marginTop: 25 },
+  docsIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: themeColor('#efefee', '#1d1c1a'), alignItems: 'center', justifyContent: 'center' },
+  docsIconText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 25, fontWeight: '400', marginTop: -2 },
+  docsGlyph: { width: 18, height: 22, borderWidth: 1.7, borderColor: themeColor('#0b7a56', '#5fd4a4'), borderRadius: 3, paddingTop: 8, paddingHorizontal: 3 },
+  docsGlyphFold: { position: 'absolute', right: -1.7, top: -1.7, width: 7, height: 7, borderLeftWidth: 1.7, borderBottomWidth: 1.7, borderColor: themeColor('#0b7a56', '#5fd4a4'), backgroundColor: themeColor('#efefee', '#1d1c1a'), borderBottomLeftRadius: 2 },
+  docsGlyphLine: { height: 1.5, borderRadius: 1, backgroundColor: themeColor('#0b7a56', '#5fd4a4'), marginBottom: 3 },
   docsGlyphLineShort: { width: '65%' },
-  docsTitle: { color: themeColor('#14201d', '#fff'), fontSize: 15, fontWeight: '700' },
-  openHistoryHint: { marginTop: 12, color: '#68c99a', fontSize: 12, fontWeight: '700' },
-  historyOpen: { marginTop: 7, color: '#67bd94', fontSize: 11, fontWeight: '700' },
-  documentItem: { backgroundColor: themeColor('#eef4f0', '#0d1916'), borderRadius: 18, marginBottom: 12, overflow: 'hidden' },
+  docsTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 15, fontWeight: '700' },
+  openHistoryHint: { marginTop: 12, color: '#4fbf8f', fontSize: 12, fontWeight: '700' },
+  historyOpen: { marginTop: 7, color: '#4fbf8f', fontSize: 11, fontWeight: '700' },
+  documentItem: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 18, marginBottom: 12, overflow: 'hidden' },
   documentMain: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 15 },
-  documentPdf: { width: 44, height: 50, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#e8f1ec', '#14231f') },
-  documentPdfText: { color: '#91b4a6', fontSize: 9, fontWeight: '900', letterSpacing: 0.6 },
+  documentPdf: { width: 44, height: 50, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },
+  documentPdfText: { color: '#a6a49f', fontSize: 9, fontWeight: '700', letterSpacing: 0.6 },
   documentInfo: { flex: 1, minWidth: 0 },
-  documentName: { color: themeColor('#14201d', '#eef5f1'), fontSize: 14, lineHeight: 19, fontWeight: '700' },
-  documentMeta: { color: themeColor('#66736e', '#76867f'), fontSize: 11, marginTop: 4 },
-  documentConsultButton: { minHeight: 42, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#edf3ef', '#101e1a') },
-  documentConsultText: { color: '#69c99a', fontSize: 12, fontWeight: '800' },
-  docsText: { color: themeColor('#66736e', '#84908c'), fontSize: 12, lineHeight: 17, marginTop: 3 },
-  chevron: { color: '#66736e', fontSize: 27 },
+  documentName: { color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 14, lineHeight: 19, fontWeight: '700' },
+  documentMeta: { color: themeColor('#716e68', '#838079'), fontSize: 11, marginTop: 4 },
+  documentConsultButton: { minHeight: 42, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },
+  documentConsultText: { color: '#4fbf8f', fontSize: 12, fontWeight: '700' },
+  docsText: { color: themeColor('#716e68', '#8f8b85'), fontSize: 12, lineHeight: 17, marginTop: 3 },
+  chevron: { color: '#716e68', fontSize: 27 },
   refreshButton: { alignItems: 'center', marginTop: 22, paddingVertical: 12 },
-  refreshText: { color: themeColor('#66736e', '#71807b'), fontWeight: '700', fontSize: 13 },
-  skeletonPage: { flex: 1, paddingHorizontal: 20, paddingTop: 12, backgroundColor: themeColor('#e8efeb', '#07100f') },
+  refreshText: { color: themeColor('#716e68', '#7d7a74'), fontWeight: '700', fontSize: 13 },
+  skeletonPage: { flex: 1, paddingHorizontal: 20, paddingTop: 12, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
   skeletonTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 },
-  skeletonLine: { borderRadius: 999, backgroundColor: themeColor('#d7e1dc', '#1b2925') },
-  skeletonAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: themeColor('#d7e1dc', '#172823') },
-  skeletonHero: { minHeight: 225, borderRadius: 24, padding: 22, backgroundColor: themeColor('#e3ebe6', '#0f1d19'), marginBottom: 14 },
-  skeletonButton: { height: 48, borderRadius: 15, backgroundColor: themeColor('#d0dbd5', '#193027'), marginTop: 20 },
+  skeletonLine: { borderRadius: 999, backgroundColor: themeColor('#dddcdb', '#232221') },
+  skeletonAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: themeColor('#dddcdb', '#21201e') },
+  skeletonHero: { minHeight: 225, borderRadius: 24, padding: 22, backgroundColor: themeColor('#e8e7e6', '#171615'), marginBottom: 14 },
+  skeletonButton: { height: 48, borderRadius: 15, backgroundColor: themeColor('#d7d6d4', '#262523'), marginTop: 20 },
   skeletonGrid: { flexDirection: 'row', gap: 10, marginBottom: 30 },
-  skeletonQuick: { flex: 1, height: 116, borderRadius: 18, backgroundColor: themeColor('#e1e8e4', '#0c1816') },
-  skeletonLast: { height: 150, borderRadius: 20, backgroundColor: themeColor('#e1e8e4', '#0d1916') },
-  skeletonHistoryCard: { minHeight: 120, flexDirection: 'row', borderRadius: 17, padding: 15, marginBottom: 9, backgroundColor: themeColor('#e4ebe7', '#0c1816') },
-  skeletonDot: { width: 9, height: 9, borderRadius: 5, marginTop: 3, marginRight: 12, backgroundColor: themeColor('#c6d3cc', '#20352e') },
+  skeletonQuick: { flex: 1, height: 116, borderRadius: 18, backgroundColor: themeColor('#e6e5e3', '#131211') },
+  skeletonLast: { height: 150, borderRadius: 20, backgroundColor: themeColor('#e6e5e3', '#141312') },
+  skeletonHistoryCard: { minHeight: 120, flexDirection: 'row', borderRadius: 17, padding: 15, marginBottom: 9, backgroundColor: themeColor('#e8e8e7', '#131211') },
+  skeletonDot: { width: 9, height: 9, borderRadius: 5, marginTop: 3, marginRight: 12, backgroundColor: themeColor('#cfcdca', '#2c2b29') },
 
-  renewalStatusCard: { backgroundColor: themeColor('#e7f0eb', '#0e1c18'), borderRadius: 20, padding: 17, marginBottom: 22 },
+  renewalStatusCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 20, padding: 17, marginBottom: 22 },
   renewalStatusTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  renewalStatusKicker: { color: themeColor('#18724f', '#78f25f'), fontSize: 9.5, fontWeight: '900', letterSpacing: .9 },
-  renewalStatusPill: { backgroundColor: themeColor('#dfe8e3', '#17251f'), borderRadius: 999, paddingHorizontal: 8, paddingVertical: 5 },
-  renewalStatusPillReady: { backgroundColor: themeColor('#d9f7e7', '#153a2b') },
-  renewalStatusPillText: { color: themeColor('#66736e', '#9aa7a2'), fontSize: 9, fontWeight: '800' },
-  renewalStatusPillTextReady: { color: themeColor('#0b8f61', '#78f25f') },
-  renewalStatusTitle: { color: themeColor('#14201d', '#fff'), fontSize: 17, fontWeight: '800', marginTop: 12 },
-  renewalStatusText: { color: themeColor('#596763', '#9ba9a4'), fontSize: 12.5, lineHeight: 18, marginTop: 5 },
-  renewalStatusAction: { color: '#16c783', fontSize: 12, fontWeight: '800', marginTop: 11 },
+  renewalStatusKicker: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 9.5, fontWeight: '700', letterSpacing: .9 },
+  renewalStatusPill: { backgroundColor: themeColor('#efefec', '#1f1f22'), borderRadius: 999, paddingHorizontal: 8, paddingVertical: 5 },
+  renewalStatusPillReady: { backgroundColor: themeColor('#efefee', '#1d1c1a') },
+  renewalStatusPillText: { color: themeColor('#716e68', '#a4a29d'), fontSize: 9, fontWeight: '700' },
+  renewalStatusPillTextReady: { color: themeColor('#0b7a56', '#5fd4a4') },
+  renewalStatusTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 17, fontWeight: '700', marginTop: 12 },
+  renewalStatusText: { color: themeColor('#64615c', '#a6a39e'), fontSize: 12.5, lineHeight: 18, marginTop: 5 },
+  renewalStatusAction: { color: '#12a875', fontSize: 12, fontWeight: '700', marginTop: 11 },
   renewalLoading: { minHeight: 300, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  renewalLoadingText: { color: themeColor('#66736e', '#8a97a6'), fontSize: 12 },
-  renewalHero: { backgroundColor: themeColor('#e6eee9', '#0e1c18'), borderRadius: 22, padding: 20, marginBottom: 18 },
-  renewalHeroKicker: { color: themeColor('#0b8f61', '#78f25f'), fontSize: 10, fontWeight: '900', letterSpacing: 1 },
-  renewalHeroTitle: { color: themeColor('#14201d', '#fff'), fontSize: 22, lineHeight: 28, fontWeight: '800', marginTop: 9 },
-  renewalHeroText: { color: themeColor('#596763', '#9ba9a4'), fontSize: 13, lineHeight: 20, marginTop: 8 },
-  renewalTimeline: { backgroundColor: themeColor('#edf3ef', '#0b1715'), borderRadius: 18, padding: 17, marginBottom: 14 },
+  renewalLoadingText: { color: themeColor('#716e68', '#8d8a85'), fontSize: 12 },
+  renewalHero: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 22, padding: 20, marginBottom: 18 },
+  renewalHeroKicker: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  renewalHeroTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 22, lineHeight: 28, fontWeight: '700', marginTop: 9 },
+  renewalHeroText: { color: themeColor('#64615c', '#a6a39e'), fontSize: 13, lineHeight: 20, marginTop: 8 },
+  renewalTimeline: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 18, padding: 17, marginBottom: 14 },
   renewalStep: { flexDirection: 'row', minHeight: 48, marginBottom: 2 },
   renewalStepRail: { width: 30, alignItems: 'center' },
-  renewalStepDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: themeColor('#b8c5bf', '#31423c'), alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#edf3ef', '#0b1715') },
-  renewalStepDotDone: { borderColor: '#16c783', backgroundColor: '#16c783' },
-  renewalStepDotActive: { borderColor: '#16c783' },
-  renewalStepCheck: { color: '#07100f', fontSize: 12, fontWeight: '900' },
-  renewalStepLine: { flex: 1, width: 1.5, backgroundColor: themeColor('#c9d4ce', '#24332e'), marginVertical: 4 },
-  renewalStepLineDone: { backgroundColor: '#16c783' },
-  renewalStepText: { color: themeColor('#71807a', '#75827e'), fontSize: 13, fontWeight: '700', paddingTop: 2, marginLeft: 9 },
-  renewalStepTextActive: { color: themeColor('#14201d', '#eef5f1') },
-  renewalDocumentCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: themeColor('#edf3ef', '#0d1916'), borderRadius: 18, padding: 15, marginBottom: 14 },
-  renewalDocumentTitle: { color: themeColor('#14201d', '#eef5f1'), fontSize: 14, fontWeight: '800' },
-  renewalDocumentText: { color: '#67bd94', fontSize: 11.5, fontWeight: '700', marginTop: 4 },
-  renewalTracking: { backgroundColor: themeColor('#edf3ef', '#0d1916'), borderRadius: 16, padding: 15, marginBottom: 14 },
-  renewalTrackingLabel: { color: themeColor('#66736e', '#75827e'), fontSize: 9.5, fontWeight: '900', letterSpacing: .8 },
-  renewalTrackingCode: { color: themeColor('#14201d', '#fff'), fontSize: 16, fontWeight: '800', marginTop: 7, letterSpacing: .5 },
-  renewalUpdatedHint: { color: themeColor('#71807a', '#75827e'), textAlign: 'center', fontSize: 11, marginTop: 8, marginBottom: 8 },
+  renewalStepDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: themeColor('#c1bfbc', '#3c3a37'), alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },
+  renewalStepDotDone: { borderColor: '#12a875', backgroundColor: '#12a875' },
+  renewalStepDotActive: { borderColor: '#12a875' },
+  renewalStepCheck: { color: '#ffffff', fontSize: 12, fontWeight: '700' },
+  renewalStepLine: { flex: 1, width: 1.5, backgroundColor: themeColor('#ffffff', '#161618'), marginVertical: 4 },
+  renewalStepLineDone: { backgroundColor: '#12a875' },
+  renewalStepText: { color: themeColor('#7d7a74', '#807d77'), fontSize: 13, fontWeight: '700', paddingTop: 2, marginLeft: 9 },
+  renewalStepTextActive: { color: themeColor('#1b1a19', '#f2f2f1') },
+  renewalDocumentCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 18, padding: 15, marginBottom: 14 },
+  renewalDocumentTitle: { color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 14, fontWeight: '700' },
+  renewalDocumentText: { color: '#4fbf8f', fontSize: 11.5, fontWeight: '700', marginTop: 4 },
+  renewalTracking: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 16, padding: 15, marginBottom: 14 },
+  renewalTrackingLabel: { color: themeColor('#716e68', '#807d77'), fontSize: 9.5, fontWeight: '700', letterSpacing: .8 },
+  renewalTrackingCode: { color: themeColor('#1b1a19', '#fff'), fontSize: 16, fontWeight: '700', marginTop: 7, letterSpacing: .5 },
+  renewalUpdatedHint: { color: themeColor('#7d7a74', '#807d77'), textAlign: 'center', fontSize: 11, marginTop: 8, marginBottom: 8 },
 
   pageWrap: { padding: 20, paddingBottom: 50 },
   pageWrapFlex: { flex: 1, minHeight: 0, padding: 20, paddingBottom: 10 },
   consultaProgressWrap: { marginTop: -10, marginBottom: 20 },
   consultaProgressHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 },
-  consultaProgressLabel: { color: themeColor('#34413d', '#dce7e2'), fontSize: 12, fontWeight: '800' },
-  consultaProgressCount: { color: themeColor('#71807a', '#75827e'), fontSize: 11, fontWeight: '700' },
+  consultaProgressLabel: { color: themeColor('#3d3b38', '#e3e2e0'), fontSize: 12, fontWeight: '700' },
+  consultaProgressCount: { color: themeColor('#7d7a74', '#807d77'), fontSize: 11, fontWeight: '700' },
   consultaProgress: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  consultaSegment: { flex: 1, height: 4, borderRadius: 999, backgroundColor: themeColor('#cbd6d0', '#20302b') },
-  consultaSegmentActive: { backgroundColor: '#16c783' },
-  consultaSwipeHint: { color: themeColor('#71807a', '#75827e'), fontSize: 10.5, marginTop: 7, textAlign: 'right' },
+  consultaSegment: { flex: 1, height: 4, borderRadius: 999, backgroundColor: themeColor('#ffffff', '#161618') },
+  consultaSegmentActive: { backgroundColor: '#12a875' },
+  consultaSwipeHint: { color: themeColor('#7d7a74', '#807d77'), fontSize: 10.5, marginTop: 7, textAlign: 'right' },
   pageHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 },
   serviceList: { gap: 12 },
-  serviceCard: { minHeight: 148, borderRadius: 22, padding: 18, backgroundColor: themeColor('#eef3f0', '#0d1916') },
+  serviceCard: { minHeight: 148, borderRadius: 22, padding: 18, backgroundColor: themeColor('#ffffff', '#161618') },
   serviceCardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 },
-  serviceCode: { color: themeColor('#9aa8a1', '#53635d'), fontSize: 12, fontWeight: '800', letterSpacing: 1 },
-  serviceStatus: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 999, backgroundColor: themeColor('#dff2e8', '#10271f') },
-  serviceStatusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#16c783' },
-  serviceStatusText: { color: themeColor('#18724f', '#78f25f'), fontSize: 9, fontWeight: '900', letterSpacing: .8 },
-  serviceTitle: { color: themeColor('#14201d', '#fff'), fontSize: 21, fontWeight: '800', letterSpacing: -.3 },
-  serviceText: { color: themeColor('#66736e', '#8a97a6'), fontSize: 12.5, lineHeight: 18, marginTop: 5 },
-  serviceAction: { color: '#16c783', fontSize: 12, fontWeight: '800', marginTop: 16 },
+  serviceCode: { color: themeColor('#a5a29d', '#5f5c57'), fontSize: 12, fontWeight: '700', letterSpacing: 1 },
+  serviceStatus: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 999, backgroundColor: themeColor('#efefee', '#1d1c1a') },
+  serviceStatusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#12a875' },
+  serviceStatusText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 9, fontWeight: '700', letterSpacing: .8 },
+  serviceTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 21, fontWeight: '700', letterSpacing: -.3 },
+  serviceText: { color: themeColor('#716e68', '#8d8a85'), fontSize: 12.5, lineHeight: 18, marginTop: 5 },
+  serviceAction: { color: '#12a875', fontSize: 12, fontWeight: '700', marginTop: 16 },
   internalWebHeader: { height: 62, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  webWrap: { flex: 1, overflow: 'hidden', backgroundColor: themeColor('#e8efeb', '#07100f') },
+  webWrap: { flex: 1, overflow: 'hidden', backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
   webView: { flex: 1, backgroundColor: 'transparent' },
-  webLoading: { position: 'absolute', zIndex: 5, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: themeColor('#e8efeb', '#07100f') },
-  webLoadingText: { color: themeColor('#66736e', '#8a97a6'), fontSize: 12 },
-  backButton: { width: 42, height: 42, borderRadius: 14, backgroundColor: themeColor('#dce7e1', '#0b1715'), alignItems: 'center', justifyContent: 'center' },
-  backText: { color: themeColor('#14201d', '#fff'), fontSize: 30, lineHeight: 32, marginTop: -3 },
-  pageTitle: { color: themeColor('#14201d', '#fff'), fontSize: 20, fontWeight: '800' },
-  pageLead: { color: themeColor('#5f6c67', '#a9b5b0'), lineHeight: 21, marginTop: -7, marginBottom: 18 },
+  webLoading: { position: 'absolute', zIndex: 5, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
+  webLoadingText: { color: themeColor('#716e68', '#8d8a85'), fontSize: 12 },
+  backButton: { width: 42, height: 42, borderRadius: 14, backgroundColor: themeColor('#efefec', '#1f1f22'), alignItems: 'center', justifyContent: 'center' },
+  backText: { color: themeColor('#1b1a19', '#fff'), fontSize: 30, lineHeight: 32, marginTop: -3 },
+  pageTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 20, fontWeight: '700' },
+  pageLead: { color: themeColor('#6a6761', '#b2b0ac'), lineHeight: 21, marginTop: -7, marginBottom: 18 },
   profileHero: { alignItems: 'center', marginBottom: 22 },
-  profileAvatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: themeColor('#dce9e2', '#10201d'), alignItems: 'center', justifyContent: 'center' },
-  profileAvatarText: { color: themeColor('#0b8f61', '#78f25f'), fontSize: 27, fontWeight: '800' },
-  profileName: { color: themeColor('#14201d', '#fff'), fontSize: 22, fontWeight: '800', marginTop: 13, textAlign: 'center' },
-  profileHint: { color: themeColor('#66736e', '#8a97a6'), fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 5, maxWidth: 290 },
-  profileCard: { backgroundColor: themeColor('#e9f0ec', '#0b1715'), borderRadius: 18, paddingHorizontal: 17 },
-  infoRow: { paddingVertical: 15, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: themeColor('#d3ddd8', '#1f302b') },
-  infoLabel: { color: themeColor('#66736e', '#71807b'), fontSize: 11, fontWeight: '800', letterSpacing: .6, textTransform: 'uppercase' },
-  infoValue: { color: themeColor('#14201d', '#fff'), fontSize: 15, fontWeight: '700', marginTop: 5 },
-  supportButton: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, borderRadius: 18, paddingHorizontal: 15, marginTop: 14, backgroundColor: themeColor('#e9f0ec', '#0d1916') },
-  supportIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#dcebe3', '#123027') },
-  supportBubble: { width: 19, height: 15, borderWidth: 1.6, borderColor: themeColor('#0b8f61', '#78f25f'), borderRadius: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2.2 },
-  supportBubbleDot: { width: 2.5, height: 2.5, borderRadius: 2, backgroundColor: themeColor('#0b8f61', '#78f25f') },
-  supportTitle: { color: themeColor('#14201d', '#eef5f1'), fontSize: 14.5, fontWeight: '800' },
-  supportText: { color: themeColor('#66736e', '#8a97a6'), fontSize: 11.5, marginTop: 3 },
-  supportArrow: { color: themeColor('#7b8b84', '#6f8179'), fontSize: 24, marginTop: -1 },
-  profileSection: { color: themeColor('#66736e', '#7f8e88'), fontSize: 11, fontWeight: '800', letterSpacing: .7, textTransform: 'uppercase', marginTop: 22, marginBottom: 8, marginLeft: 4 },
-  profileList: { backgroundColor: themeColor('#e9f0ec', '#0d1916'), borderRadius: 18, paddingHorizontal: 16 },
+  profileAvatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: themeColor('#efefec', '#1f1f22'), alignItems: 'center', justifyContent: 'center' },
+  profileAvatarText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 27, fontWeight: '700' },
+  profileName: { color: themeColor('#1b1a19', '#fff'), fontSize: 22, fontWeight: '700', marginTop: 13, textAlign: 'center' },
+  profileHint: { color: themeColor('#716e68', '#8d8a85'), fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 5, maxWidth: 290 },
+  profileCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 18, paddingHorizontal: 17 },
+  infoRow: { paddingVertical: 15, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: themeColor('#dad8d6', '#292826') },
+  infoLabel: { color: themeColor('#716e68', '#7d7a74'), fontSize: 11, fontWeight: '700', letterSpacing: .6, textTransform: 'uppercase' },
+  infoValue: { color: themeColor('#1b1a19', '#fff'), fontSize: 15, fontWeight: '700', marginTop: 5 },
+  supportButton: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, borderRadius: 18, paddingHorizontal: 15, marginTop: 14, backgroundColor: themeColor('#ffffff', '#161618') },
+  supportIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },
+  supportBubble: { width: 19, height: 15, borderWidth: 1.6, borderColor: themeColor('#0b7a56', '#5fd4a4'), borderRadius: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2.2 },
+  supportBubbleDot: { width: 2.5, height: 2.5, borderRadius: 2, backgroundColor: themeColor('#0b7a56', '#5fd4a4') },
+  supportTitle: { color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 14.5, fontWeight: '700' },
+  supportText: { color: themeColor('#716e68', '#8d8a85'), fontSize: 11.5, marginTop: 3 },
+  supportArrow: { color: themeColor('#88857e', '#7d7a73'), fontSize: 24, marginTop: -1 },
+  profileSection: { color: themeColor('#716e68', '#8b8882'), fontSize: 11, fontWeight: '700', letterSpacing: .7, textTransform: 'uppercase', marginTop: 22, marginBottom: 8, marginLeft: 4 },
+  profileList: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 18, paddingHorizontal: 16 },
   profileRow: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingVertical: 12 },
-  profileRowDivider: { height: StyleSheet.hairlineWidth, backgroundColor: themeColor('#d3ddd8', '#1f302b') },
-  profileRowTitle: { color: themeColor('#14201d', '#eef5f1'), fontSize: 15, fontWeight: '800' },
-  profileRowText: { color: themeColor('#66736e', '#8a97a6'), fontSize: 12, lineHeight: 17, marginTop: 3 },
-  profileFootnote: { color: themeColor('#7a8783', '#6f7d78'), fontSize: 11.5, lineHeight: 17, marginTop: 14, marginHorizontal: 6 },
-  profileLogout: { borderRadius: 15, minHeight: 52, alignItems: 'center', justifyContent: 'center', marginTop: 26, backgroundColor: themeColor('#e9f0ec', '#0d1916') },
-  profileLogoutText: { color: themeColor('#14201d', '#eef5f1'), fontSize: 14.5, fontWeight: '800' },
+  profileRowDivider: { height: StyleSheet.hairlineWidth, backgroundColor: themeColor('#ffffff', '#161618') },
+  profileRowTitle: { color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 15, fontWeight: '700' },
+  profileRowText: { color: themeColor('#716e68', '#8d8a85'), fontSize: 12, lineHeight: 17, marginTop: 3 },
+  profileFootnote: { color: themeColor('#86827b', '#7b7871'), fontSize: 11.5, lineHeight: 17, marginTop: 14, marginHorizontal: 6 },
+  profileLogout: { borderRadius: 15, minHeight: 52, alignItems: 'center', justifyContent: 'center', marginTop: 26, backgroundColor: themeColor('#ffffff', '#161618') },
+  profileLogoutText: { color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 14.5, fontWeight: '700' },
   profileDelete: { alignItems: 'center', paddingVertical: 18, marginBottom: 12 },
   profileDeleteText: { color: themeColor('#c2413b', '#f0898f'), fontSize: 13, fontWeight: '700' },
-  profileNotice: { backgroundColor: themeColor('#eef7f1', '#10201d'), borderRadius: 16, padding: 16, marginTop: 14 },
-  profileNoticeTitle: { color: themeColor('#0b8f61', '#78f25f'), fontWeight: '800', fontSize: 13 },
-  profileNoticeText: { color: themeColor('#5f6c67', '#a9b5b0'), lineHeight: 19, fontSize: 12.5, marginTop: 6 },
-  reviewButton: { borderWidth: 1, borderColor: '#16c783', backgroundColor: '#0c2a20', borderRadius: 15, minHeight: 52, alignItems: 'center', justifyContent: 'center', marginTop: 24 },
-  reviewButtonText: { color: '#78f25f', fontSize: 14, fontWeight: '800' },
+  profileNotice: { backgroundColor: themeColor('#efefee', '#1d1c1a'), borderRadius: 16, padding: 16, marginTop: 14 },
+  profileNoticeTitle: { color: themeColor('#0b7a56', '#5fd4a4'), fontWeight: '700', fontSize: 13 },
+  profileNoticeText: { color: themeColor('#6a6761', '#b2b0ac'), lineHeight: 19, fontSize: 12.5, marginTop: 6 },
+  reviewButton: { borderWidth: 1, borderColor: '#12a875', backgroundColor: '#0c2a20', borderRadius: 15, minHeight: 52, alignItems: 'center', justifyContent: 'center', marginTop: 24 },
+  reviewButtonText: { color: '#5fd4a4', fontSize: 14, fontWeight: '700' },
   logoutButton: { borderWidth: 1, borderColor: '#603438', backgroundColor: '#1a1112', borderRadius: 15, minHeight: 52, alignItems: 'center', justifyContent: 'center', marginTop: 28 },
-  logoutButtonText: { color: '#ff9ca5', fontSize: 14, fontWeight: '800' },
+  logoutButtonText: { color: '#ff9ca5', fontSize: 14, fontWeight: '700' },
 
   consultDataScroll: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14 },
-  consultIntro: { color: themeColor('#5f6c67', '#a9b5b0'), fontSize: 13, marginTop: -5, marginBottom: 10 },
+  consultIntro: { color: themeColor('#6a6761', '#b2b0ac'), fontSize: 13, marginTop: -5, marginBottom: 10 },
   choiceRow: { flexDirection: 'row', gap: 10, marginBottom: 11 },
-  choiceCard: { flex: 1, minHeight: 94, borderRadius: 17, backgroundColor: themeColor('#e9f0ec', '#0b1715'), padding: 13 },
-  choiceCardActive: { backgroundColor: themeColor('#dcebe3', '#0f211c') },
-  radio: { width: 19, height: 19, borderRadius: 10, borderWidth: 1.5, borderColor: '#50605a', alignItems: 'center', justifyContent: 'center', marginBottom: 9 },
-  radioActive: { borderColor: '#16c783' },
-  radioInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#16c783' },
-  choiceTitle: { color: themeColor('#14201d', '#fff'), fontSize: 15, fontWeight: '800' },
-  choiceSubtitle: { color: themeColor('#66736e', '#84908c'), fontSize: 12, lineHeight: 17, marginTop: 5 },
-  identityCard: { backgroundColor: '#f7fbf8', borderRadius: 17, paddingHorizontal: 15, paddingVertical: 12, marginBottom: 14 },
-  identityKicker: { color: '#18724f', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
-  identityName: { color: '#14201d', fontSize: 16.5, fontWeight: '800', marginTop: 5 },
-  identityMeta: { color: themeColor('#52615c', '#81908a'), fontSize: 12.5, fontWeight: '500', marginTop: 5 },
-  formCard: { backgroundColor: themeColor('#e9f0ec', '#0b1715'), borderRadius: 18, paddingHorizontal: 16, paddingVertical: 13, marginBottom: 18 },
-  inputLabelDark: { color: themeColor('#34413d', '#d6dfdb'), fontSize: 12.5, fontWeight: '700', marginBottom: 6 },
-  darkInput: { backgroundColor: themeColor('#dfe8e3', '#101d1a'), borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 11, color: themeColor('#14201d', '#fff'), fontSize: 15 },
-  formSectionTitle: { color: themeColor('#14201d', '#fff'), fontSize: 16.5, fontWeight: '800', marginBottom: 8 },
+  choiceCard: { flex: 1, minHeight: 94, borderRadius: 17, backgroundColor: themeColor('#ffffff', '#161618'), padding: 13 },
+  choiceCardActive: { backgroundColor: themeColor('#ffffff', '#161618') },
+  radio: { width: 19, height: 19, borderRadius: 10, borderWidth: 1.5, borderColor: '#5c5954', alignItems: 'center', justifyContent: 'center', marginBottom: 9 },
+  radioActive: { borderColor: '#12a875' },
+  radioInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#12a875' },
+  choiceTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 15, fontWeight: '700' },
+  choiceSubtitle: { color: themeColor('#716e68', '#8f8b85'), fontSize: 12, lineHeight: 17, marginTop: 5 },
+  identityCard: { backgroundColor: '#f9f9f9', borderRadius: 17, paddingHorizontal: 15, paddingVertical: 12, marginBottom: 14 },
+  identityKicker: { color: '#0b7a56', fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  identityName: { color: '#1b1a19', fontSize: 16.5, fontWeight: '700', marginTop: 5 },
+  identityMeta: { color: themeColor('#5d5b56', '#8d8a84'), fontSize: 12.5, fontWeight: '500', marginTop: 5 },
+  formCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 18, paddingHorizontal: 16, paddingVertical: 13, marginBottom: 18 },
+  inputLabelDark: { color: themeColor('#3d3b38', '#dcdbd9'), fontSize: 12.5, fontWeight: '700', marginBottom: 6 },
+  darkInput: { backgroundColor: themeColor('#efefec', '#1f1f22'), borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 11, color: themeColor('#1b1a19', '#fff'), fontSize: 15 },
+  formSectionTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 16.5, fontWeight: '700', marginBottom: 8 },
   textArea: { minHeight: 92, paddingTop: 12 },
-  counter: { color: '#64736e', fontSize: 10.5, textAlign: 'right', marginTop: -8, marginBottom: 10 },
-  flowPreview: { backgroundColor: themeColor('#e9f0ec', '#0b1715'), borderRadius: 17, padding: 13, marginBottom: 4 },
-  flowPreviewTitle: { color: themeColor('#14201d', '#fff'), fontSize: 13.5, fontWeight: '800', marginBottom: 10 },
+  counter: { color: '#706d67', fontSize: 10.5, textAlign: 'right', marginTop: -8, marginBottom: 10 },
+  flowPreview: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 17, padding: 13, marginBottom: 4 },
+  flowPreviewTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 13.5, fontWeight: '700', marginBottom: 10 },
   flowCompact: { flexDirection: 'row', gap: 8 },
-  flowChip: { flex: 1, minHeight: 58, borderRadius: 13, paddingHorizontal: 9, paddingVertical: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#dfe9e3', '#12201c') },
-  flowChipNumber: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ccebdc', '#173329') },
-  flowChipNumberText: { color: themeColor('#0b8f61', '#78f25f'), fontSize: 10, fontWeight: '900' },
-  flowChipTitle: { color: themeColor('#34413d', '#e9f2ee'), fontSize: 10.5, fontWeight: '800', marginTop: 5, textAlign: 'center' },
-  stickyCta: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, backgroundColor: themeColor('#e8efeb', '#07100f') },
+  flowChip: { flex: 1, minHeight: 58, borderRadius: 13, paddingHorizontal: 9, paddingVertical: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#efefec', '#1f1f22') },
+  flowChipNumber: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#efefee', '#1d1c1a') },
+  flowChipNumberText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 10, fontWeight: '700' },
+  flowChipTitle: { color: themeColor('#3d3b38', '#eeeeed'), fontSize: 10.5, fontWeight: '700', marginTop: 5, textAlign: 'center' },
+  stickyCta: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
   flowRow: { flexDirection: 'row', gap: 12, paddingVertical: 10 },
-  flowNumber: { width: 28, height: 28, borderRadius: 14, backgroundColor: themeColor('#e7f7ee', '#123027'), alignItems: 'center', justifyContent: 'center' },
-  flowNumberText: { color: themeColor('#0b8f61', '#78f25f'), fontSize: 12, fontWeight: '900' },
-  flowTitle: { color: themeColor('#14201d', '#fff'), fontSize: 13.5, fontWeight: '800' },
-  flowText: { color: themeColor('#66736e', '#8a97a6'), fontSize: 12, lineHeight: 17, marginTop: 3 },
+  flowNumber: { width: 28, height: 28, borderRadius: 14, backgroundColor: themeColor('#efefee', '#1d1c1a'), alignItems: 'center', justifyContent: 'center' },
+  flowNumberText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 12, fontWeight: '700' },
+  flowTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 13.5, fontWeight: '700' },
+  flowText: { color: themeColor('#716e68', '#8d8a85'), fontSize: 12, lineHeight: 17, marginTop: 3 },
 
-  paidBadge: { alignSelf: 'flex-start', backgroundColor: themeColor('#dcebe3', '#123027'), borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, marginTop: -8, marginBottom: 12 },
-  paidBadgeText: { color: themeColor('#0b8f61', '#78f25f'), fontSize: 9.5, fontWeight: '900', letterSpacing: .7 },
+  paidBadge: { alignSelf: 'flex-start', backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, marginTop: -8, marginBottom: 12 },
+  paidBadgeText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 9.5, fontWeight: '700', letterSpacing: .7 },
   triageProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 12 },
-  triageProgressText: { color: themeColor('#0b8f61', '#78f25f'), fontSize: 10.5, fontWeight: '900', letterSpacing: .8 },
+  triageProgressText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 10.5, fontWeight: '700', letterSpacing: .8 },
   triageChat: { flex: 1, minHeight: 0, marginTop: 2 },
   triageChatContent: { paddingBottom: 18, gap: 11 },
-  patientBubble: { alignSelf: 'stretch', backgroundColor: themeColor('#eef7f1', '#10201d'), borderRadius: 17, padding: 15 },
-  patientBubbleLabel: { color: themeColor('#0b8f61', '#78f25f'), fontSize: 9.5, fontWeight: '900', letterSpacing: .8, marginBottom: 6 },
-  patientBubbleText: { color: themeColor('#26332f', '#dce6e2'), lineHeight: 20, fontSize: 14 },
-  aiBubble: { alignSelf: 'flex-start', maxWidth: '88%', backgroundColor: '#f7fbf8', borderRadius: 17, borderBottomLeftRadius: 5, padding: 14 },
-  aiBubbleLabel: { color: '#18724f', fontSize: 9.5, fontWeight: '900', letterSpacing: .8, marginBottom: 5 },
-  aiBubbleText: { color: '#26332f', lineHeight: 20, fontSize: 14 },
-  userBubble: { alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: '#16c783', borderRadius: 17, borderBottomRightRadius: 5, paddingHorizontal: 14, paddingVertical: 11 },
-  userBubbleText: { color: '#07100f', lineHeight: 19, fontSize: 14, fontWeight: '600' },
-  triageComposer: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 9, paddingTop: 10, paddingBottom: Platform.OS === 'android' ? 34 : 2, backgroundColor: themeColor('#e8efeb', '#07100f') },
-  triageInput: { flex: 1, minHeight: 50, maxHeight: 105, backgroundColor: themeColor('#ffffff', '#101d1a'), borderRadius: 15, paddingHorizontal: 14, paddingVertical: 13, color: themeColor('#14201d', '#fff'), fontSize: 15 },
-  sendButton: { width: 50, height: 50, borderRadius: 15, backgroundColor: '#16c783', alignItems: 'center', justifyContent: 'center' },
+  patientBubble: { alignSelf: 'stretch', backgroundColor: themeColor('#efefee', '#1d1c1a'), borderRadius: 17, padding: 15 },
+  patientBubbleLabel: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 9.5, fontWeight: '700', letterSpacing: .8, marginBottom: 6 },
+  patientBubbleText: { color: themeColor('#2e2d2b', '#e2e1e0'), lineHeight: 20, fontSize: 14 },
+  aiBubble: { alignSelf: 'flex-start', maxWidth: '88%', backgroundColor: '#f9f9f9', borderRadius: 17, borderBottomLeftRadius: 5, padding: 14 },
+  aiBubbleLabel: { color: '#0b7a56', fontSize: 9.5, fontWeight: '700', letterSpacing: .8, marginBottom: 5 },
+  aiBubbleText: { color: '#2e2d2b', lineHeight: 20, fontSize: 14 },
+  userBubble: { alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: '#12a875', borderRadius: 17, borderBottomRightRadius: 5, paddingHorizontal: 14, paddingVertical: 11 },
+  userBubbleText: { color: '#ffffff', lineHeight: 19, fontSize: 14, fontWeight: '600' },
+  triageComposer: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 9, paddingTop: 10, paddingBottom: Platform.OS === 'android' ? 34 : 2, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
+  triageInput: { flex: 1, minHeight: 50, maxHeight: 105, backgroundColor: themeColor('#efefec', '#1f1f22'), borderRadius: 15, paddingHorizontal: 14, paddingVertical: 13, color: themeColor('#1b1a19', '#fff'), fontSize: 15 },
+  sendButton: { width: 50, height: 50, borderRadius: 15, backgroundColor: '#12a875', alignItems: 'center', justifyContent: 'center' },
   sendButtonDisabled: { opacity: .35 },
-  sendButtonText: { color: '#07100f', fontSize: 24, fontWeight: '900', marginTop: -2 },
+  sendButtonText: { color: '#ffffff', fontSize: 24, fontWeight: '700', marginTop: -2 },
   typingRow: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 20, paddingHorizontal: 2 },
-  typingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#16c783', opacity: .65 },
+  typingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#12a875', opacity: .65 },
 
   queueHero: { alignItems: 'center', paddingVertical: 22, paddingHorizontal: 8 },
-  queueCheck: { width: 68, height: 68, borderRadius: 34, backgroundColor: themeColor('#e7f7ee', '#123027'), borderWidth: 1, borderColor: themeColor('#b9d9ca', '#285746'), alignItems: 'center', justifyContent: 'center' },
-  queueCheckText: { color: themeColor('#0b8f61', '#78f25f'), fontSize: 31, fontWeight: '900' },
-  queueTitle: { color: themeColor('#14201d', '#fff'), fontSize: 25, fontWeight: '900', marginTop: 15 },
-  queueText: { color: themeColor('#5f6c67', '#a9b5b0'), fontSize: 13.5, lineHeight: 20, textAlign: 'center', marginTop: 8 },
-  queueCard: { backgroundColor: themeColor('#ffffff', '#0b1715'), borderWidth: 1, borderColor: themeColor('#b9d9ca', '#285746'), borderRadius: 18, padding: 17, marginBottom: 15 },
-  queueKicker: { color: themeColor('#0b8f61', '#78f25f'), fontSize: 10, fontWeight: '900', letterSpacing: .8 },
-  queueCardTitle: { color: themeColor('#14201d', '#fff'), fontSize: 18, fontWeight: '900', marginTop: 12 },
-  queueCardText: { color: themeColor('#66736e', '#8a97a6'), fontSize: 12.5, lineHeight: 19, marginTop: 6 },
+  queueCheck: { width: 68, height: 68, borderRadius: 34, backgroundColor: themeColor('#efefee', '#1d1c1a'), borderWidth: 1, borderColor: themeColor('#cbcac7', '#42403d'), alignItems: 'center', justifyContent: 'center' },
+  queueCheckText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 31, fontWeight: '700' },
+  queueTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 25, fontWeight: '700', marginTop: 15 },
+  queueText: { color: themeColor('#6a6761', '#b2b0ac'), fontSize: 13.5, lineHeight: 20, textAlign: 'center', marginTop: 8 },
+  queueCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderWidth: 1, borderColor: themeColor('#cbcac7', '#42403d'), borderRadius: 18, padding: 17, marginBottom: 15 },
+  queueKicker: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 10, fontWeight: '700', letterSpacing: .8 },
+  queueCardTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 18, fontWeight: '700', marginTop: 12 },
+  queueCardText: { color: themeColor('#716e68', '#8d8a85'), fontSize: 12.5, lineHeight: 19, marginTop: 6 },
 });

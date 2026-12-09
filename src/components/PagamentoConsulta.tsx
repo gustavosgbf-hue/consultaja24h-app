@@ -484,7 +484,7 @@ export default function PagamentoConsulta({
               </View>
               <Text style={styles.methodText}>Geração pelo PagBank e confirmação automática após o pagamento.</Text>
               <Pressable onPress={gerarPix} disabled={loading} style={[styles.primaryButton, loading && { opacity: .65 }]}>
-                {loading ? <ActivityIndicator color="#07100f" /> : <Text style={styles.primaryButtonText}>Gerar PIX</Text>}
+                {loading ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.primaryButtonText}>Gerar PIX</Text>}
               </Pressable>
             </View>
           ) : (
@@ -510,7 +510,7 @@ export default function PagamentoConsulta({
                     disabled={bloqueado}
                     style={[styles.primaryButton, bloqueado && { opacity: .65 }]}
                   >
-                    {loading ? <ActivityIndicator color="#07100f" /> : <Text style={styles.primaryButtonText}>Usar cartão de teste</Text>}
+                    {loading ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.primaryButtonText}>Usar cartão de teste</Text>}
                   </Pressable>
                 </>
               ) : (
@@ -521,11 +521,11 @@ export default function PagamentoConsulta({
                   </>
                 ) : (
                   <Pressable onPress={() => { void iniciarCartaoStripe(); }} disabled={loading} style={[styles.primaryButton, loading && { opacity: .65 }]}>
-                    {loading ? <ActivityIndicator color="#07100f" /> : <Text style={styles.primaryButtonText}>Pagar com cartão</Text>}
+                    {loading ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.primaryButtonText}>Pagar com cartão</Text>}
                   </Pressable>
                 )
               )}
-              {loading ? <View style={styles.inlineStatus}><ActivityIndicator color="#16c783" /><Text style={styles.statusText}>{status || 'Processando…'}</Text></View> : null}
+              {loading ? <View style={styles.inlineStatus}><ActivityIndicator color="#12a875" /><Text style={styles.statusText}>{status || 'Processando…'}</Text></View> : null}
             </View>
           )}
 
@@ -548,7 +548,7 @@ export default function PagamentoConsulta({
               <Text style={styles.copyButtonText}>{loading ? 'Conferindo pagamento…' : 'Gerar novo PIX para esta consulta'}</Text>
             </Pressable>
           )}
-          <View style={styles.statusRow}><ActivityIndicator size="small" color="#16c783" /><Text style={styles.statusText}>{status || 'Aguardando pagamento…'}</Text></View>
+          <View style={styles.statusRow}><ActivityIndicator size="small" color="#12a875" /><Text style={styles.statusText}>{status || 'Aguardando pagamento…'}</Text></View>
           <Pressable onPress={verificarAgora} style={styles.verifyButton}><Text style={styles.verifyText}>Já paguei · verificar agora</Text></Pressable>
           <Text style={styles.safeText}>Assim que o PagBank confirmar, a triagem será liberada automaticamente. Você não precisará pagar novamente.</Text>
         </View>
@@ -557,7 +557,7 @@ export default function PagamentoConsulta({
           <View style={styles.waitingIcon}><Text style={styles.waitingIconText}>✓</Text></View>
           <Text style={styles.waitingTitle}>Cartão enviado para análise</Text>
           <Text style={styles.waitingText}>{cartaoMask ? `Cartão ${cartaoMask}. ` : ''}Estamos concluindo a confirmação. Esta tela avança automaticamente quando o pagamento for aprovado.</Text>
-          <View style={styles.statusRow}><ActivityIndicator size="small" color="#16c783" /><Text style={styles.statusText}>{status || 'Aguardando confirmação da Stripe…'}</Text></View>
+          <View style={styles.statusRow}><ActivityIndicator size="small" color="#12a875" /><Text style={styles.statusText}>{status || 'Aguardando confirmação da Stripe…'}</Text></View>
           <Pressable onPress={verificarAgora} style={styles.verifyButton}><Text style={styles.verifyText}>Verificar agora</Text></Pressable>
         </View>
       )}
@@ -566,57 +566,57 @@ export default function PagamentoConsulta({
 }
 
 const styles = StyleSheet.create({
-  stepBadge: { alignSelf: 'flex-start', backgroundColor: themeColor('#e3f5ea', '#123027'), borderWidth: 1, borderColor: themeColor('#cfe0d8', '#285746'), borderRadius: 999, paddingHorizontal: 11, paddingVertical: 7, marginBottom: 14 },
-  stepBadgeText: { color: themeColor('#18724f', '#78f25f'), fontSize: 10, fontWeight: '900', letterSpacing: .7 },
-  title: { color: themeColor('#14201d', '#fff'), fontSize: 27, fontWeight: '800', letterSpacing: -.5, marginBottom: 9 },
-  lead: { color: themeColor('#5d6b66', '#a9b5b0'), lineHeight: 21, marginBottom: 18 },
-  patientCard: { backgroundColor: '#f7fbf8', borderRadius: 17, padding: 16, marginBottom: 14 },
-  patientLabel: { color: '#18724f', fontSize: 10, fontWeight: '900', letterSpacing: .8 },
-  patientName: { color: '#14201d', fontSize: 17, fontWeight: '800', marginTop: 6 },
-  patientHint: { color: '#66736e', fontSize: 12, lineHeight: 17, marginTop: 5 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: themeColor('#f1f7f3', '#0f211c'), borderWidth: 1, borderColor: themeColor('#cfe0d8', '#285746'), borderRadius: 15, paddingHorizontal: 16, paddingVertical: 13, marginBottom: 12 },
-  priceLabel: { color: themeColor('#2b3a35', '#d6dfdb'), fontSize: 13.5, fontWeight: '700' },
-  priceValue: { color: themeColor('#14201d', '#fff'), fontSize: 20, fontWeight: '900' },
+  stepBadge: { alignSelf: 'flex-start', backgroundColor: themeColor('#efefee', '#1d1c1a'), borderWidth: 1, borderColor: themeColor('#d9d8d6', '#42403d'), borderRadius: 999, paddingHorizontal: 11, paddingVertical: 7, marginBottom: 14 },
+  stepBadgeText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 10, fontWeight: '700', letterSpacing: .7 },
+  title: { color: themeColor('#1b1a19', '#fff'), fontSize: 27, fontWeight: '700', letterSpacing: -.5, marginBottom: 9 },
+  lead: { color: themeColor('#686560', '#b2b0ac'), lineHeight: 21, marginBottom: 18 },
+  patientCard: { backgroundColor: '#f9f9f9', borderRadius: 17, padding: 16, marginBottom: 14 },
+  patientLabel: { color: '#0b7a56', fontSize: 10, fontWeight: '700', letterSpacing: .8 },
+  patientName: { color: '#1b1a19', fontSize: 17, fontWeight: '700', marginTop: 6 },
+  patientHint: { color: '#716e68', fontSize: 12, lineHeight: 17, marginTop: 5 },
+  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: themeColor('#ffffff', '#161618'), borderWidth: 1, borderColor: themeColor('#d9d8d6', '#42403d'), borderRadius: 15, paddingHorizontal: 16, paddingVertical: 13, marginBottom: 12 },
+  priceLabel: { color: themeColor('#353330', '#dcdbd9'), fontSize: 13.5, fontWeight: '700' },
+  priceValue: { color: themeColor('#1b1a19', '#fff'), fontSize: 20, fontWeight: '700' },
   tabs: { flexDirection: 'row', gap: 9, marginBottom: 10 },
-  tab: { flex: 1, borderRadius: 15, borderWidth: 1, borderColor: themeColor('#d5e2dc', '#1d342f'), backgroundColor: themeColor('#ffffff', '#0b1715'), paddingVertical: 12, alignItems: 'center' },
-  tabActive: { borderColor: themeColor('#16a86f', '#16c783'), backgroundColor: themeColor('#f1f7f3', '#0f211c') },
-  tabDisabled: { opacity: .45, backgroundColor: themeColor('#eef3f1', '#0a1211'), borderColor: themeColor('#dde6e2', '#172622') },
-  tabText: { color: themeColor('#5d6b66', '#a9b5b0'), fontWeight: '900', fontSize: 14 },
-  tabTextActive: { color: themeColor('#14201d', '#fff') },
-  tabTextDisabled: { color: themeColor('#8a9692', '#74807c') },
-  tabHint: { color: themeColor('#6b7975', '#71807b'), fontSize: 10.5, marginTop: 2 },
-  tabHintDisabled: { color: themeColor('#8a9692', '#59645f'), fontSize: 9.5 },
-  methodCard: { backgroundColor: themeColor('#ffffff', '#0b1715'), borderWidth: 1, borderColor: themeColor('#cfe0d8', '#285746'), borderRadius: 19, padding: 17 },
+  tab: { flex: 1, borderRadius: 15, borderWidth: 1, borderColor: themeColor('#dddcda', '#2a2927'), backgroundColor: themeColor('#ffffff', '#161618'), paddingVertical: 12, alignItems: 'center' },
+  tabActive: { borderColor: themeColor('#0f9466', '#12a875'), backgroundColor: themeColor('#ffffff', '#161618') },
+  tabDisabled: { opacity: .45, backgroundColor: themeColor('#ffffff', '#161618'), borderColor: themeColor('#e3e2e0', '#201f1d') },
+  tabText: { color: themeColor('#686560', '#b2b0ac'), fontWeight: '700', fontSize: 14 },
+  tabTextActive: { color: themeColor('#1b1a19', '#fff') },
+  tabTextDisabled: { color: themeColor('#94918c', '#7f7c75') },
+  tabHint: { color: themeColor('#77736d', '#7d7a74'), fontSize: 10.5, marginTop: 2 },
+  tabHintDisabled: { color: themeColor('#94918c', '#62605b'), fontSize: 9.5 },
+  methodCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderWidth: 1, borderColor: themeColor('#d9d8d6', '#42403d'), borderRadius: 19, padding: 17 },
   methodHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  methodTitle: { color: themeColor('#14201d', '#fff'), fontSize: 18, fontWeight: '900' },
-  methodSubtitle: { color: themeColor('#6b7975', '#8a97a6'), fontSize: 12, marginTop: 3 },
-  recommended: { backgroundColor: themeColor('#e3f5ea', '#123027'), borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
-  recommendedText: { color: themeColor('#18724f', '#78f25f'), fontSize: 9, fontWeight: '900', letterSpacing: .5 },
-  secureBadge: { backgroundColor: themeColor('#e6f4ec', '#10201d'), borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
-  secureBadgeText: { color: themeColor('#18724f', '#78f25f'), fontSize: 9, fontWeight: '900', letterSpacing: .5 },
-  methodText: { color: themeColor('#5d6b66', '#a9b5b0'), fontSize: 12.5, lineHeight: 19, marginTop: 15, marginBottom: 10 },
-  primaryButton: { minHeight: 54, backgroundColor: '#16c783', borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  primaryButtonText: { color: '#07100f', fontSize: 16, fontWeight: '900' },
+  methodTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 18, fontWeight: '700' },
+  methodSubtitle: { color: themeColor('#77736d', '#8d8a85'), fontSize: 12, marginTop: 3 },
+  recommended: { backgroundColor: themeColor('#efefee', '#1d1c1a'), borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
+  recommendedText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 9, fontWeight: '700', letterSpacing: .5 },
+  secureBadge: { backgroundColor: themeColor('#efefee', '#1d1c1a'), borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
+  secureBadgeText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 9, fontWeight: '700', letterSpacing: .5 },
+  methodText: { color: themeColor('#686560', '#b2b0ac'), fontSize: 12.5, lineHeight: 19, marginTop: 15, marginBottom: 10 },
+  primaryButton: { minHeight: 54, backgroundColor: '#12a875', borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  primaryButtonText: { color: '#ffffff', fontSize: 16, fontWeight: '700' },
   backLink: { alignItems: 'center', paddingVertical: 17 },
-  backLinkText: { color: themeColor('#6b7975', '#71807b'), fontSize: 13, fontWeight: '700' },
-  pixCard: { backgroundColor: themeColor('#ffffff', '#0b1715'), borderWidth: 1, borderColor: themeColor('#cfe0d8', '#285746'), borderRadius: 21, padding: 18, alignItems: 'center' },
-  pixEyebrow: { color: themeColor('#18724f', '#78f25f'), fontSize: 10, fontWeight: '900', letterSpacing: .9 },
-  pixValue: { color: themeColor('#14201d', '#fff'), fontSize: 28, fontWeight: '900', marginTop: 7 },
-  pixInstruction: { color: themeColor('#5d6b66', '#a9b5b0'), fontSize: 12.5, textAlign: 'center', lineHeight: 18, marginTop: 7, marginBottom: 16 },
+  backLinkText: { color: themeColor('#77736d', '#7d7a74'), fontSize: 13, fontWeight: '700' },
+  pixCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderWidth: 1, borderColor: themeColor('#d9d8d6', '#42403d'), borderRadius: 21, padding: 18, alignItems: 'center' },
+  pixEyebrow: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 10, fontWeight: '700', letterSpacing: .9 },
+  pixValue: { color: themeColor('#1b1a19', '#fff'), fontSize: 28, fontWeight: '700', marginTop: 7 },
+  pixInstruction: { color: themeColor('#686560', '#b2b0ac'), fontSize: 12.5, textAlign: 'center', lineHeight: 18, marginTop: 7, marginBottom: 16 },
   qrWrap: { backgroundColor: '#fff', padding: 8, borderRadius: 16 },
-  copyButton: { alignSelf: 'stretch', minHeight: 50, borderRadius: 14, backgroundColor: '#16c783', alignItems: 'center', justifyContent: 'center', marginTop: 16 },
-  copyButtonText: { color: '#07100f', fontWeight: '900', fontSize: 14 },
-  codeBox: { alignSelf: 'stretch', backgroundColor: themeColor('#f4f8f6', '#101d1a'), borderRadius: 12, borderWidth: 1, borderColor: themeColor('#d5e2dc', '#223a34'), padding: 11, marginTop: 9 },
-  codeText: { color: themeColor('#5d6b66', '#84908c'), fontSize: 10.5, lineHeight: 15 },
+  copyButton: { alignSelf: 'stretch', minHeight: 50, borderRadius: 14, backgroundColor: '#12a875', alignItems: 'center', justifyContent: 'center', marginTop: 16 },
+  copyButtonText: { color: '#ffffff', fontWeight: '700', fontSize: 14 },
+  codeBox: { alignSelf: 'stretch', backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 12, borderWidth: 1, borderColor: themeColor('#dddcda', '#302f2c'), padding: 11, marginTop: 9 },
+  codeText: { color: themeColor('#686560', '#8f8b85'), fontSize: 10.5, lineHeight: 15 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 17 },
   inlineStatus: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10 },
-  statusText: { color: themeColor('#2b3a35', '#d6dfdb'), fontSize: 12.5, fontWeight: '700' },
+  statusText: { color: themeColor('#353330', '#dcdbd9'), fontSize: 12.5, fontWeight: '700' },
   verifyButton: { paddingVertical: 13, paddingHorizontal: 8 },
-  verifyText: { color: themeColor('#16a86f', '#16c783'), fontSize: 12.5, fontWeight: '800' },
-  safeText: { color: themeColor('#6b7975', '#71807b'), fontSize: 11, lineHeight: 16, textAlign: 'center', marginTop: 1 },
-  cardWaiting: { backgroundColor: themeColor('#ffffff', '#0b1715'), borderWidth: 1, borderColor: themeColor('#cfe0d8', '#285746'), borderRadius: 21, padding: 20, alignItems: 'center' },
-  waitingIcon: { width: 54, height: 54, borderRadius: 27, backgroundColor: themeColor('#e3f5ea', '#123027'), alignItems: 'center', justifyContent: 'center' },
-  waitingIconText: { color: themeColor('#18724f', '#78f25f'), fontSize: 24, fontWeight: '900' },
-  waitingTitle: { color: themeColor('#14201d', '#fff'), fontSize: 19, fontWeight: '900', marginTop: 13 },
-  waitingText: { color: themeColor('#5d6b66', '#a9b5b0'), fontSize: 12.5, lineHeight: 19, textAlign: 'center', marginTop: 7 },
+  verifyText: { color: themeColor('#0f9466', '#12a875'), fontSize: 12.5, fontWeight: '700' },
+  safeText: { color: themeColor('#77736d', '#7d7a74'), fontSize: 11, lineHeight: 16, textAlign: 'center', marginTop: 1 },
+  cardWaiting: { backgroundColor: themeColor('#ffffff', '#161618'), borderWidth: 1, borderColor: themeColor('#d9d8d6', '#42403d'), borderRadius: 21, padding: 20, alignItems: 'center' },
+  waitingIcon: { width: 54, height: 54, borderRadius: 27, backgroundColor: themeColor('#efefee', '#1d1c1a'), alignItems: 'center', justifyContent: 'center' },
+  waitingIconText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 24, fontWeight: '700' },
+  waitingTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 19, fontWeight: '700', marginTop: 13 },
+  waitingText: { color: themeColor('#686560', '#b2b0ac'), fontSize: 12.5, lineHeight: 19, textAlign: 'center', marginTop: 7 },
 });

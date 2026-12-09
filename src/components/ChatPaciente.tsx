@@ -64,7 +64,7 @@ type ViewerState = {
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
-function ClipIcon({ color = '#9aaba4' }: { color?: string }) {
+function ClipIcon({ color = '#a6a49f' }: { color?: string }) {
   return (
     <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
       <Path d="M8.5 12.7 14.9 6.3a3.1 3.1 0 0 1 4.4 4.4l-8.2 8.2a5 5 0 0 1-7.1-7.1l8-8" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -72,7 +72,7 @@ function ClipIcon({ color = '#9aaba4' }: { color?: string }) {
   );
 }
 
-function CameraIcon({ color = '#9aaba4' }: { color?: string }) {
+function CameraIcon({ color = '#a6a49f' }: { color?: string }) {
   return (
     <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
       <Path d="M8.2 6.5 9.6 4.5h4.8l1.4 2h2.7a2 2 0 0 1 2 2v8.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2h2.7Z" stroke={color} strokeWidth="1.7" strokeLinejoin="round" />
@@ -81,7 +81,7 @@ function CameraIcon({ color = '#9aaba4' }: { color?: string }) {
   );
 }
 
-function PhotoIcon({ color = '#9aaba4' }: { color?: string }) {
+function PhotoIcon({ color = '#a6a49f' }: { color?: string }) {
   return (
     <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
       <Rect x="3.5" y="4" width="17" height="16" rx="2.4" stroke={color} strokeWidth="1.7" />
@@ -91,7 +91,7 @@ function PhotoIcon({ color = '#9aaba4' }: { color?: string }) {
   );
 }
 
-function FileIcon({ color = '#9aaba4' }: { color?: string }) {
+function FileIcon({ color = '#a6a49f' }: { color?: string }) {
   return (
     <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
       <Path d="M6 3.8h7.2L18 8.6v11.6H6V3.8Z" stroke={color} strokeWidth="1.7" strokeLinejoin="round" />
@@ -102,7 +102,7 @@ function FileIcon({ color = '#9aaba4' }: { color?: string }) {
   );
 }
 
-function MicIcon({ color = '#9aaba4' }: { color?: string }) {
+function MicIcon({ color = '#a6a49f' }: { color?: string }) {
   return (
     <Svg width={21} height={21} viewBox="0 0 24 24" fill="none">
       <Rect x="8.5" y="3.5" width="7" height="11" rx="3.5" stroke={color} strokeWidth="1.8" />
@@ -111,7 +111,7 @@ function MicIcon({ color = '#9aaba4' }: { color?: string }) {
   );
 }
 
-function SendIcon({ color = '#07100f' }: { color?: string }) {
+function SendIcon({ color = '#ffffff' }: { color?: string }) {
   return (
     <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
       <Path d="M5 12h13M13 7l5 5-5 5" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -119,7 +119,7 @@ function SendIcon({ color = '#07100f' }: { color?: string }) {
   );
 }
 
-function ReplyIcon({ color = '#7eb29e' }: { color?: string }) {
+function ReplyIcon({ color = '#9c9994' }: { color?: string }) {
   return (
     <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
       <Path d="m10 7-5 5 5 5M5 12h7.5c3.8 0 6.5 2 6.5 5.5" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
@@ -128,7 +128,7 @@ function ReplyIcon({ color = '#7eb29e' }: { color?: string }) {
 }
 
 function DeliveryChecks({ read }: { read: boolean }) {
-  const color = read ? '#16c783' : themeColor('#708079', '#71857c');
+  const color = read ? '#12a875' : themeColor('#7d7a73', '#807d76');
   return (
     <Svg width={read ? 18 : 12} height={11} viewBox={read ? '0 0 18 11' : '0 0 12 11'} fill="none">
       <Path d="M1 5.7 3.6 8.3 8.9 2.5" stroke={color} strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" />
@@ -137,7 +137,7 @@ function DeliveryChecks({ read }: { read: boolean }) {
   );
 }
 
-function CloseIcon({ color = '#a9b5b0' }: { color?: string }) {
+function CloseIcon({ color = '#b2b0ac' }: { color?: string }) {
   return (
     <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
       <Path d="m7 7 10 10M17 7 7 17" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
@@ -150,11 +150,11 @@ function PlayIcon({ playing }: { playing: boolean }) {
     <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
       {playing ? (
         <>
-          <Rect x="7" y="6" width="3.5" height="12" rx="1" fill="#78f25f" />
-          <Rect x="13.5" y="6" width="3.5" height="12" rx="1" fill="#78f25f" />
+          <Rect x="7" y="6" width="3.5" height="12" rx="1" fill="#5fd4a4" />
+          <Rect x="13.5" y="6" width="3.5" height="12" rx="1" fill="#5fd4a4" />
         </>
       ) : (
-        <Path d="m8 6 10 6-10 6V6Z" fill="#78f25f" />
+        <Path d="m8 6 10 6-10 6V6Z" fill="#5fd4a4" />
       )}
     </Svg>
   );
@@ -253,8 +253,8 @@ function RatingStar({ active, onPress }: { active: boolean; onPress: () => void 
       <Svg width={30} height={30} viewBox="0 0 24 24" fill="none">
         <Path
           d="m12 3.2 2.55 5.18 5.72.83-4.14 4.03.98 5.69L12 16.24l-5.11 2.69.98-5.69-4.14-4.03 5.72-.83L12 3.2Z"
-          fill={active ? '#78f25f' : 'transparent'}
-          stroke={active ? '#78f25f' : themeColor('#8da098', '#5f716a')}
+          fill={active ? '#5fd4a4' : 'transparent'}
+          stroke={active ? '#5fd4a4' : themeColor('#9b9892', '#6c6964')}
           strokeWidth="1.45"
           strokeLinejoin="round"
         />
@@ -324,14 +324,14 @@ function AvaliacaoConsulta({ atendimentoId, medicoNome }: { atendimentoId: numbe
             value={comentario}
             onChangeText={(value) => setComentario(value.slice(0, 600))}
             placeholder="Quer deixar um comentário? (opcional)"
-            placeholderTextColor={themeColor('#84918c', '#697b74')}
+            placeholderTextColor={themeColor('#8f8c86', '#77736d')}
             style={styles.ratingInput}
             multiline
             maxLength={600}
             textAlignVertical="top"
           />
           <Pressable onPress={salvar} disabled={salvando} style={[styles.ratingSave, salvando && { opacity: 0.6 }]}>
-            {salvando ? <ActivityIndicator size="small" color="#07100f" /> : <Text style={styles.ratingSaveText}>Enviar avaliação</Text>}
+            {salvando ? <ActivityIndicator size="small" color="#ffffff" /> : <Text style={styles.ratingSaveText}>Enviar avaliação</Text>}
           </Pressable>
         </>
       ) : null}
@@ -559,7 +559,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
         </View>
 
         {loading ? (
-          <View style={styles.center}><ActivityIndicator color="#16c783" /></View>
+          <View style={styles.center}><ActivityIndicator color="#12a875" /></View>
         ) : (
           <ScrollView
             ref={scrollRef}
@@ -590,7 +590,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
                       {isAudio ? <AudioMessage url={String(m.arquivo_url)} /> : null}
                       {m.arquivo_url && !isAudio ? (
                         <Pressable onPress={() => abrirArquivo(m)} style={styles.fileCard}>
-                          <View style={styles.fileIcon}>{m.arquivo_tipo === 'imagem' ? <PhotoIcon color="#78f25f" /> : <FileIcon color="#78f25f" />}</View>
+                          <View style={styles.fileIcon}>{m.arquivo_tipo === 'imagem' ? <PhotoIcon color="#5fd4a4" /> : <FileIcon color="#5fd4a4" />}</View>
                           <View style={styles.fileMeta}>
                             <Text style={styles.fileName} numberOfLines={2}>{m.arquivo_nome || 'Documento'}</Text>
                             <Text style={styles.fileType}>{m.arquivo_tipo === 'pdf' ? 'Documento PDF' : m.arquivo_tipo === 'imagem' ? 'Imagem' : 'Arquivo'}</Text>
@@ -632,7 +632,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
                 onChangeText={setTexto}
                 onFocus={() => setMenuAnexo(false)}
                 placeholder="Escreva uma mensagem..."
-                placeholderTextColor="#6f7d78"
+                placeholderTextColor="#7b7871"
                 style={styles.input}
                 multiline={false}
       maxLength={3000}
@@ -643,7 +643,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
                 onSubmitEditing={enviar}
               />
               {texto.trim() ? (
-                <Pressable onPress={enviar} disabled={enviando} style={[styles.send, enviando && styles.sendDisabled]} accessibilityLabel="Enviar mensagem">{enviando ? <ActivityIndicator color="#07100f" size="small" /> : <SendIcon />}</Pressable>
+                <Pressable onPress={enviar} disabled={enviando} style={[styles.send, enviando && styles.sendDisabled]} accessibilityLabel="Enviar mensagem">{enviando ? <ActivityIndicator color="#ffffff" size="small" /> : <SendIcon />}</Pressable>
               ) : null}
             </View>
           </View>
@@ -688,7 +688,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
           {viewer?.type === 'imagem' ? (
             <View style={styles.imageViewer}><Image source={{ uri: viewer.url }} style={styles.viewerImage} resizeMode="contain" /></View>
           ) : viewer?.url ? (
-            <WebView source={{ uri: viewer.url }} style={styles.webview} startInLoadingState renderLoading={() => <View style={styles.center}><ActivityIndicator color="#16c783" /></View>} />
+            <WebView source={{ uri: viewer.url }} style={styles.webview} startInLoadingState renderLoading={() => <View style={styles.center}><ActivityIndicator color="#12a875" /></View>} />
           ) : null}
         </SafeAreaView>
       </Modal>
@@ -697,97 +697,97 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: themeColor('#e8efeb', '#07100f') },
-  screen: { flex: 1, backgroundColor: themeColor('#e8efeb', '#07100f') },
+  safe: { flex: 1, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
+  screen: { flex: 1, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
   header: { minHeight: 86, paddingHorizontal: 14, paddingTop: Platform.OS === 'android' ? 30 : 7, paddingBottom: 11, flexDirection: 'row', alignItems: 'center' },
-  backButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#e4ece7', '#0d1916') },
-  backText: { color: themeColor('#14201d', '#eef5f1'), fontSize: 34, lineHeight: 36, marginTop: -3 },
+  backButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#efefec', '#1f1f22') },
+  backText: { color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 34, lineHeight: 36, marginTop: -3 },
   headerCenter: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 6 },
   headerToggle: { width: 68, alignItems: 'flex-end' },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#16c783' },
-  status: { flexShrink: 1, fontSize: 9, fontWeight: '700', letterSpacing: 1, color: themeColor('#18724f', '#79a493') },
-  doctor: { marginTop: 4, maxWidth: '100%', color: themeColor('#14201d', '#f2f7f4'), fontSize: 15, fontWeight: '700', textAlign: 'center' },
-  id: { marginTop: 2, color: themeColor('#66736e', '#6e7e78'), fontSize: 10.5 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#12a875' },
+  status: { flexShrink: 1, fontSize: 9, fontWeight: '700', letterSpacing: 1, color: themeColor('#0b7a56', '#93908a') },
+  doctor: { marginTop: 4, maxWidth: '100%', color: themeColor('#1b1a19', '#f5f5f4'), fontSize: 15, fontWeight: '700', textAlign: 'center' },
+  id: { marginTop: 2, color: themeColor('#716e68', '#7b7871'), fontSize: 10.5 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   messages: { flex: 1 },
   messagesContent: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 20 },
-  notice: { alignSelf: 'center', maxWidth: 310, backgroundColor: themeColor('#e3ebe6', '#0d1916'), borderRadius: 13, paddingVertical: 8, paddingHorizontal: 12, marginBottom: 16 },
-  noticeText: { textAlign: 'center', color: themeColor('#66736e', '#899892'), fontSize: 11, lineHeight: 16 },
-  ratingCard: { marginBottom: 16, borderRadius: 18, padding: 16, backgroundColor: themeColor('#f7fbf8', '#0d1916'), borderWidth: 1, borderColor: themeColor('#dce8e1', '#183029') },
-  ratingEyebrow: { color: themeColor('#18724f', '#78f25f'), fontSize: 9, fontWeight: '800', letterSpacing: 1 },
-  ratingTitle: { marginTop: 7, color: themeColor('#14201d', '#f1f7f4'), fontSize: 15, fontWeight: '800', lineHeight: 20 },
-  ratingText: { marginTop: 5, color: themeColor('#66736e', '#87968f'), fontSize: 11.5, lineHeight: 17 },
+  notice: { alignSelf: 'center', maxWidth: 310, backgroundColor: themeColor('#e8e7e6', '#141312'), borderRadius: 13, paddingVertical: 8, paddingHorizontal: 12, marginBottom: 16 },
+  noticeText: { textAlign: 'center', color: themeColor('#716e68', '#95928c'), fontSize: 11, lineHeight: 16 },
+  ratingCard: { marginBottom: 16, borderRadius: 18, padding: 16, backgroundColor: themeColor('#ffffff', '#161618'), borderWidth: 1, borderColor: themeColor('#e3e2e1', '#252423') },
+  ratingEyebrow: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 9, fontWeight: '700', letterSpacing: 1 },
+  ratingTitle: { marginTop: 7, color: themeColor('#1b1a19', '#f4f4f4'), fontSize: 15, fontWeight: '700', lineHeight: 20 },
+  ratingText: { marginTop: 5, color: themeColor('#716e68', '#93908a'), fontSize: 11.5, lineHeight: 17 },
   ratingStars: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 12, marginBottom: 4 },
   ratingStarButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
-  ratingInput: { minHeight: 72, marginTop: 10, borderRadius: 13, paddingHorizontal: 12, paddingVertical: 10, color: themeColor('#14201d', '#e9f1ed'), backgroundColor: themeColor('#edf4f0', '#09120f'), borderWidth: 1, borderColor: themeColor('#d5e2db', '#1b3029'), fontSize: 12.5, lineHeight: 18 },
-  ratingSave: { marginTop: 10, minHeight: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#78f25f' },
-  ratingSaveText: { color: '#07100f', fontSize: 12.5, fontWeight: '800' },
-  ratingThanks: { marginBottom: 16, borderRadius: 16, padding: 14, backgroundColor: themeColor('#eef7f1', '#0d1916'), borderWidth: 1, borderColor: themeColor('#dce8e1', '#183029') },
-  ratingThanksTitle: { color: themeColor('#14201d', '#f1f7f4'), fontSize: 13.5, fontWeight: '800' },
-  ratingThanksText: { marginTop: 4, color: themeColor('#66736e', '#87968f'), fontSize: 11.5, lineHeight: 17 },
+  ratingInput: { minHeight: 72, marginTop: 10, borderRadius: 13, paddingHorizontal: 12, paddingVertical: 10, color: themeColor('#1b1a19', '#eeedec'), backgroundColor: themeColor('#efefec', '#1f1f22'), borderWidth: 1, borderColor: themeColor('#dddcda', '#272624'), fontSize: 12.5, lineHeight: 18 },
+  ratingSave: { marginTop: 10, minHeight: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#5fd4a4' },
+  ratingSaveText: { color: '#ffffff', fontSize: 12.5, fontWeight: '700' },
+  ratingThanks: { marginBottom: 16, borderRadius: 16, padding: 14, backgroundColor: themeColor('#efefee', '#1d1c1a'), borderWidth: 1, borderColor: themeColor('#e3e2e1', '#252423') },
+  ratingThanksTitle: { color: themeColor('#1b1a19', '#f4f4f4'), fontSize: 13.5, fontWeight: '700' },
+  ratingThanksText: { marginTop: 4, color: themeColor('#716e68', '#93908a'), fontSize: 11.5, lineHeight: 17 },
   empty: { marginTop: 42, alignItems: 'center', paddingHorizontal: 28 },
-  emptyTitle: { color: themeColor('#26332f', '#dbe6e1'), fontSize: 16, fontWeight: '700' },
-  emptyText: { color: themeColor('#66736e', '#75837e'), fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 6 },
+  emptyTitle: { color: themeColor('#2e2d2b', '#e2e1df'), fontSize: 16, fontWeight: '700' },
+  emptyText: { color: themeColor('#716e68', '#817e77'), fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 6 },
   swipeWrap: { position: 'relative' },
-  replyHint: { position: 'absolute', left: 9, top: '50%', marginTop: -16, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#e7f4ed', '#10231d') },
+  replyHint: { position: 'absolute', left: 9, top: '50%', marginTop: -16, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#efefee', '#1d1c1a') },
   messageRow: { width: '100%', marginVertical: 4 },
   mineRow: { alignItems: 'flex-end' },
   theirRow: { alignItems: 'flex-start' },
   bubble: { maxWidth: '84%', borderRadius: 17, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 6 },
-  mineBubble: { backgroundColor: themeColor('#cbe7da', '#123d31'), borderBottomRightRadius: 6 },
-  theirBubble: { backgroundColor: themeColor('#f9fcfa', '#10201c'), borderBottomLeftRadius: 6 },
-  quotedMessage: { backgroundColor: themeColor('#edf3f0', '#0c1916'), borderRadius: 9, paddingHorizontal: 9, paddingVertical: 7, marginBottom: 7, minWidth: 150 },
-  quotedAuthor: { color: themeColor('#18724f', '#76ad97'), fontSize: 10, fontWeight: '700', marginBottom: 2 },
-  quotedText: { color: themeColor('#596763', '#9cad a6'.replace(' ','')), fontSize: 11, lineHeight: 15 },
-  messageText: { color: themeColor('#26332f', '#dce6e2'), fontSize: 14.5, lineHeight: 19 },
-  mineText: { color: themeColor('#193c31', '#edf8f3') },
+  mineBubble: { backgroundColor: themeColor('#efefee', '#1d1c1a'), borderBottomRightRadius: 6 },
+  theirBubble: { backgroundColor: themeColor('#ffffff', '#161618'), borderBottomLeftRadius: 6 },
+  quotedMessage: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 9, paddingHorizontal: 9, paddingVertical: 7, marginBottom: 7, minWidth: 150 },
+  quotedAuthor: { color: themeColor('#0b7a56', '#96938d'), fontSize: 10, fontWeight: '700', marginBottom: 2 },
+  quotedText: { color: themeColor('#64615c', '#9cad a6'.replace(' ','')), fontSize: 11, lineHeight: 15 },
+  messageText: { color: themeColor('#2e2d2b', '#e2e1e0'), fontSize: 14.5, lineHeight: 19 },
+  mineText: { color: themeColor('#2c2b29', '#f3f3f2') },
   metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6, marginTop: 4 },
-  time: { color: themeColor('#7a8782', '#71807b'), fontSize: 9.5 },
-  mineTime: { color: themeColor('#567268', '#769087') },
+  time: { color: themeColor('#86827b', '#7d7a74'), fontSize: 9.5 },
+  mineTime: { color: themeColor('#686560', '#88857e') },
   delivery: { width: 18, alignItems: 'flex-end', justifyContent: 'center' },
-  fileCard: { minWidth: 230, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: themeColor('#f3f7f5', '#0c1916'), borderRadius: 13, padding: 10, marginBottom: 7 },
-  fileIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#e4f4ec', '#123027') },
+  fileCard: { minWidth: 230, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 13, padding: 10, marginBottom: 7 },
+  fileIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#efefee', '#1d1c1a') },
   fileMeta: { flex: 1, minWidth: 0 },
-  fileName: { color: themeColor('#14201d', '#eef5f1'), fontSize: 12.5, fontWeight: '700' },
-  fileType: { color: themeColor('#66736e', '#76867f'), fontSize: 10.5, marginTop: 2 },
-  fileArrow: { color: themeColor('#66736e', '#71807b'), fontSize: 24 },
+  fileName: { color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 12.5, fontWeight: '700' },
+  fileType: { color: themeColor('#716e68', '#838079'), fontSize: 10.5, marginTop: 2 },
+  fileArrow: { color: themeColor('#716e68', '#7d7a74'), fontSize: 24 },
   audioCard: { minWidth: 230, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 3, marginBottom: 4 },
-  audioPlay: { width: 36, height: 36, borderRadius: 18, backgroundColor: themeColor('#e4f4ec', '#123027'), alignItems: 'center', justifyContent: 'center' },
+  audioPlay: { width: 36, height: 36, borderRadius: 18, backgroundColor: themeColor('#efefee', '#1d1c1a'), alignItems: 'center', justifyContent: 'center' },
   audioBody: { flex: 1 },
-  audioTrack: { height: 3, borderRadius: 2, backgroundColor: themeColor('#cfded7', '#28473c'), overflow: 'hidden' },
-  audioProgress: { height: 3, borderRadius: 2, backgroundColor: '#16c783' },
-  audioTime: { marginTop: 5, color: themeColor('#66736e', '#7f9189'), fontSize: 9.5 },
+  audioTrack: { height: 3, borderRadius: 2, backgroundColor: themeColor('#d8d7d5', '#3a3835'), overflow: 'hidden' },
+  audioProgress: { height: 3, borderRadius: 2, backgroundColor: '#12a875' },
+  audioTime: { marginTop: 5, color: themeColor('#716e68', '#8d8a83'), fontSize: 9.5 },
   error: { color: '#f29aa1', textAlign: 'center', fontSize: 11.5, marginTop: 12 },
-  composerArea: { paddingHorizontal: 10, paddingTop: 7, paddingBottom: 6, backgroundColor: themeColor('#e8efeb', '#07100f') },
-  composer: { minHeight: 52, flexDirection: 'row', alignItems: 'flex-end', gap: 7, backgroundColor: themeColor('#f7faf8', '#0d1916'), borderRadius: 19, padding: 5 },
+  composerArea: { paddingHorizontal: 10, paddingTop: 7, paddingBottom: 6, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
+  composer: { minHeight: 52, flexDirection: 'row', alignItems: 'flex-end', gap: 7, backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 19, padding: 5 },
   iconButton: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, minHeight: 42, maxHeight: 110, paddingHorizontal: 4, paddingVertical: 10, color: themeColor('#14201d', '#eef5f1'), fontSize: 15 },
-  send: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#16c783', alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, minHeight: 42, maxHeight: 110, paddingHorizontal: 4, paddingVertical: 10, color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 15 },
+  send: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#12a875', alignItems: 'center', justifyContent: 'center' },
   sendDisabled: { opacity: 0.55 },
   attachmentOverlay: { ...StyleSheet.absoluteFill, zIndex: 50 },
   attachmentBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'transparent' },
-  attachmentMenu: { position: 'absolute', left: 12, bottom: Platform.OS === 'ios' ? 82 : 126, flexDirection: 'row', gap: 7, backgroundColor: themeColor('#f7faf8', '#0d1916'), borderRadius: 18, padding: 8, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 9 },
-  attachmentOption: { width: 76, minHeight: 67, borderRadius: 13, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: themeColor('#edf3ef', '#101d1a') },
+  attachmentMenu: { position: 'absolute', left: 12, bottom: Platform.OS === 'ios' ? 82 : 126, flexDirection: 'row', gap: 7, backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 18, padding: 8, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 9 },
+  attachmentOption: { width: 76, minHeight: 67, borderRadius: 13, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: themeColor('#ffffff', '#161618') },
   attachmentIcon: { height: 23, justifyContent: 'center' },
-  attachmentLabel: { color: themeColor('#52605b', '#a9b5b0'), fontSize: 10.5, fontWeight: '600' },
-  replyComposer: { flexDirection: 'row', alignItems: 'center', backgroundColor: themeColor('#eef3f0', '#0d1916'), borderRadius: 13, marginBottom: 6, paddingLeft: 12, minHeight: 48 },
+  attachmentLabel: { color: themeColor('#5d5a55', '#b2b0ac'), fontSize: 10.5, fontWeight: '600' },
+  replyComposer: { flexDirection: 'row', alignItems: 'center', backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 13, marginBottom: 6, paddingLeft: 12, minHeight: 48 },
   replyComposerBody: { flex: 1, minWidth: 0 },
-  replyComposerLabel: { color: themeColor('#18724f', '#76ad97'), fontSize: 10.5, fontWeight: '800' },
-  replyComposerText: { color: themeColor('#66736e', '#95a59f'), fontSize: 11.5, marginTop: 2 },
+  replyComposerLabel: { color: themeColor('#0b7a56', '#96938d'), fontSize: 10.5, fontWeight: '700' },
+  replyComposerText: { color: themeColor('#716e68', '#a19e99'), fontSize: 11.5, marginTop: 2 },
   replyClose: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
-  recordingBar: { minHeight: 52, flexDirection: 'row', alignItems: 'center', backgroundColor: themeColor('#ffffff', '#0d1916'), borderRadius: 19, padding: 5 },
+  recordingBar: { minHeight: 52, flexDirection: 'row', alignItems: 'center', backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 19, padding: 5 },
   recordCancel: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
   recordDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#e15b64', marginLeft: 3, marginRight: 8 },
-  recordingText: { flex: 1, color: themeColor('#52605b', '#dce6e2'), fontSize: 13.5, fontWeight: '700' },
-  recordSend: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#16c783', alignItems: 'center', justifyContent: 'center' },
-  viewerSafe: { flex: 1, backgroundColor: themeColor('#e8efeb', '#07100f') },
+  recordingText: { flex: 1, color: themeColor('#5d5a55', '#e2e1e0'), fontSize: 13.5, fontWeight: '700' },
+  recordSend: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#12a875', alignItems: 'center', justifyContent: 'center' },
+  viewerSafe: { flex: 1, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
   viewerHeader: { minHeight: 64, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  viewerBack: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#0d1916') },
-  viewerTitle: { flex: 1, marginHorizontal: 10, textAlign: 'center', color: themeColor('#14201d', '#eef5f1'), fontSize: 15, fontWeight: '700' },
-  viewerExternal: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#dfe8e3', '#0d1916') },
-  viewerExternalText: { color: themeColor('#18724f', '#78f25f'), fontSize: 22, fontWeight: '500', marginTop: -2 },
-  webview: { flex: 1, backgroundColor: themeColor('#e8efeb', '#07100f') },
-  imageViewer: { flex: 1, backgroundColor: themeColor('#eef2f0', '#040807'), alignItems: 'center', justifyContent: 'center' },
+  viewerBack: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },
+  viewerTitle: { flex: 1, marginHorizontal: 10, textAlign: 'center', color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 15, fontWeight: '700' },
+  viewerExternal: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },
+  viewerExternalText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 22, fontWeight: '500', marginTop: -2 },
+  webview: { flex: 1, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
+  imageViewer: { flex: 1, backgroundColor: themeColor('#ffffff', '#161618'), alignItems: 'center', justifyContent: 'center' },
   viewerImage: { width: '100%', height: '100%' },
 });
