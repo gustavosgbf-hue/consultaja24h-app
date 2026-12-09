@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, DynamicColorIOS, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
 import {
@@ -31,6 +31,11 @@ type Props = {
 };
 
 type Metodo = 'pix' | 'cartao';
+
+// Mesmo padrão do restante do app: claro/escuro no iOS, escuro no Android.
+function themeColor(light: string, dark: string) {
+  return Platform.OS === 'ios' ? DynamicColorIOS({ light, dark }) : dark;
+}
 
 const CARD_ENABLED = true;
 
@@ -561,57 +566,57 @@ export default function PagamentoConsulta({
 }
 
 const styles = StyleSheet.create({
-  stepBadge: { alignSelf: 'flex-start', backgroundColor: '#123027', borderWidth: 1, borderColor: '#285746', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 7, marginBottom: 14 },
-  stepBadgeText: { color: '#78f25f', fontSize: 10, fontWeight: '900', letterSpacing: .7 },
-  title: { color: '#fff', fontSize: 27, fontWeight: '800', letterSpacing: -.5, marginBottom: 9 },
-  lead: { color: '#a9b5b0', lineHeight: 21, marginBottom: 18 },
+  stepBadge: { alignSelf: 'flex-start', backgroundColor: themeColor('#e3f5ea', '#123027'), borderWidth: 1, borderColor: themeColor('#cfe0d8', '#285746'), borderRadius: 999, paddingHorizontal: 11, paddingVertical: 7, marginBottom: 14 },
+  stepBadgeText: { color: themeColor('#18724f', '#78f25f'), fontSize: 10, fontWeight: '900', letterSpacing: .7 },
+  title: { color: themeColor('#14201d', '#fff'), fontSize: 27, fontWeight: '800', letterSpacing: -.5, marginBottom: 9 },
+  lead: { color: themeColor('#5d6b66', '#a9b5b0'), lineHeight: 21, marginBottom: 18 },
   patientCard: { backgroundColor: '#f7fbf8', borderRadius: 17, padding: 16, marginBottom: 14 },
   patientLabel: { color: '#18724f', fontSize: 10, fontWeight: '900', letterSpacing: .8 },
   patientName: { color: '#14201d', fontSize: 17, fontWeight: '800', marginTop: 6 },
   patientHint: { color: '#66736e', fontSize: 12, lineHeight: 17, marginTop: 5 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#0f211c', borderWidth: 1, borderColor: '#285746', borderRadius: 15, paddingHorizontal: 16, paddingVertical: 13, marginBottom: 12 },
-  priceLabel: { color: '#d6dfdb', fontSize: 13.5, fontWeight: '700' },
-  priceValue: { color: '#fff', fontSize: 20, fontWeight: '900' },
+  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: themeColor('#f1f7f3', '#0f211c'), borderWidth: 1, borderColor: themeColor('#cfe0d8', '#285746'), borderRadius: 15, paddingHorizontal: 16, paddingVertical: 13, marginBottom: 12 },
+  priceLabel: { color: themeColor('#2b3a35', '#d6dfdb'), fontSize: 13.5, fontWeight: '700' },
+  priceValue: { color: themeColor('#14201d', '#fff'), fontSize: 20, fontWeight: '900' },
   tabs: { flexDirection: 'row', gap: 9, marginBottom: 10 },
-  tab: { flex: 1, borderRadius: 15, borderWidth: 1, borderColor: '#1d342f', backgroundColor: '#0b1715', paddingVertical: 12, alignItems: 'center' },
-  tabActive: { borderColor: '#16c783', backgroundColor: '#0f211c' },
-  tabDisabled: { opacity: .45, backgroundColor: '#0a1211', borderColor: '#172622' },
-  tabText: { color: '#a9b5b0', fontWeight: '900', fontSize: 14 },
-  tabTextActive: { color: '#fff' },
-  tabTextDisabled: { color: '#74807c' },
-  tabHint: { color: '#71807b', fontSize: 10.5, marginTop: 2 },
-  tabHintDisabled: { color: '#59645f', fontSize: 9.5 },
-  methodCard: { backgroundColor: '#0b1715', borderWidth: 1, borderColor: '#285746', borderRadius: 19, padding: 17 },
+  tab: { flex: 1, borderRadius: 15, borderWidth: 1, borderColor: themeColor('#d5e2dc', '#1d342f'), backgroundColor: themeColor('#ffffff', '#0b1715'), paddingVertical: 12, alignItems: 'center' },
+  tabActive: { borderColor: themeColor('#16a86f', '#16c783'), backgroundColor: themeColor('#f1f7f3', '#0f211c') },
+  tabDisabled: { opacity: .45, backgroundColor: themeColor('#eef3f1', '#0a1211'), borderColor: themeColor('#dde6e2', '#172622') },
+  tabText: { color: themeColor('#5d6b66', '#a9b5b0'), fontWeight: '900', fontSize: 14 },
+  tabTextActive: { color: themeColor('#14201d', '#fff') },
+  tabTextDisabled: { color: themeColor('#8a9692', '#74807c') },
+  tabHint: { color: themeColor('#6b7975', '#71807b'), fontSize: 10.5, marginTop: 2 },
+  tabHintDisabled: { color: themeColor('#8a9692', '#59645f'), fontSize: 9.5 },
+  methodCard: { backgroundColor: themeColor('#ffffff', '#0b1715'), borderWidth: 1, borderColor: themeColor('#cfe0d8', '#285746'), borderRadius: 19, padding: 17 },
   methodHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  methodTitle: { color: '#fff', fontSize: 18, fontWeight: '900' },
-  methodSubtitle: { color: '#8a97a6', fontSize: 12, marginTop: 3 },
-  recommended: { backgroundColor: '#123027', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
-  recommendedText: { color: '#78f25f', fontSize: 9, fontWeight: '900', letterSpacing: .5 },
-  secureBadge: { backgroundColor: '#10201d', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
-  secureBadgeText: { color: '#78f25f', fontSize: 9, fontWeight: '900', letterSpacing: .5 },
-  methodText: { color: '#a9b5b0', fontSize: 12.5, lineHeight: 19, marginTop: 15, marginBottom: 10 },
+  methodTitle: { color: themeColor('#14201d', '#fff'), fontSize: 18, fontWeight: '900' },
+  methodSubtitle: { color: themeColor('#6b7975', '#8a97a6'), fontSize: 12, marginTop: 3 },
+  recommended: { backgroundColor: themeColor('#e3f5ea', '#123027'), borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
+  recommendedText: { color: themeColor('#18724f', '#78f25f'), fontSize: 9, fontWeight: '900', letterSpacing: .5 },
+  secureBadge: { backgroundColor: themeColor('#e6f4ec', '#10201d'), borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
+  secureBadgeText: { color: themeColor('#18724f', '#78f25f'), fontSize: 9, fontWeight: '900', letterSpacing: .5 },
+  methodText: { color: themeColor('#5d6b66', '#a9b5b0'), fontSize: 12.5, lineHeight: 19, marginTop: 15, marginBottom: 10 },
   primaryButton: { minHeight: 54, backgroundColor: '#16c783', borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   primaryButtonText: { color: '#07100f', fontSize: 16, fontWeight: '900' },
   backLink: { alignItems: 'center', paddingVertical: 17 },
-  backLinkText: { color: '#71807b', fontSize: 13, fontWeight: '700' },
-  pixCard: { backgroundColor: '#0b1715', borderWidth: 1, borderColor: '#285746', borderRadius: 21, padding: 18, alignItems: 'center' },
-  pixEyebrow: { color: '#78f25f', fontSize: 10, fontWeight: '900', letterSpacing: .9 },
-  pixValue: { color: '#fff', fontSize: 28, fontWeight: '900', marginTop: 7 },
-  pixInstruction: { color: '#a9b5b0', fontSize: 12.5, textAlign: 'center', lineHeight: 18, marginTop: 7, marginBottom: 16 },
+  backLinkText: { color: themeColor('#6b7975', '#71807b'), fontSize: 13, fontWeight: '700' },
+  pixCard: { backgroundColor: themeColor('#ffffff', '#0b1715'), borderWidth: 1, borderColor: themeColor('#cfe0d8', '#285746'), borderRadius: 21, padding: 18, alignItems: 'center' },
+  pixEyebrow: { color: themeColor('#18724f', '#78f25f'), fontSize: 10, fontWeight: '900', letterSpacing: .9 },
+  pixValue: { color: themeColor('#14201d', '#fff'), fontSize: 28, fontWeight: '900', marginTop: 7 },
+  pixInstruction: { color: themeColor('#5d6b66', '#a9b5b0'), fontSize: 12.5, textAlign: 'center', lineHeight: 18, marginTop: 7, marginBottom: 16 },
   qrWrap: { backgroundColor: '#fff', padding: 8, borderRadius: 16 },
   copyButton: { alignSelf: 'stretch', minHeight: 50, borderRadius: 14, backgroundColor: '#16c783', alignItems: 'center', justifyContent: 'center', marginTop: 16 },
   copyButtonText: { color: '#07100f', fontWeight: '900', fontSize: 14 },
-  codeBox: { alignSelf: 'stretch', backgroundColor: '#101d1a', borderRadius: 12, borderWidth: 1, borderColor: '#223a34', padding: 11, marginTop: 9 },
-  codeText: { color: '#84908c', fontSize: 10.5, lineHeight: 15 },
+  codeBox: { alignSelf: 'stretch', backgroundColor: themeColor('#f4f8f6', '#101d1a'), borderRadius: 12, borderWidth: 1, borderColor: themeColor('#d5e2dc', '#223a34'), padding: 11, marginTop: 9 },
+  codeText: { color: themeColor('#5d6b66', '#84908c'), fontSize: 10.5, lineHeight: 15 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 17 },
   inlineStatus: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10 },
-  statusText: { color: '#d6dfdb', fontSize: 12.5, fontWeight: '700' },
+  statusText: { color: themeColor('#2b3a35', '#d6dfdb'), fontSize: 12.5, fontWeight: '700' },
   verifyButton: { paddingVertical: 13, paddingHorizontal: 8 },
-  verifyText: { color: '#16c783', fontSize: 12.5, fontWeight: '800' },
-  safeText: { color: '#71807b', fontSize: 11, lineHeight: 16, textAlign: 'center', marginTop: 1 },
-  cardWaiting: { backgroundColor: '#0b1715', borderWidth: 1, borderColor: '#285746', borderRadius: 21, padding: 20, alignItems: 'center' },
-  waitingIcon: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#123027', alignItems: 'center', justifyContent: 'center' },
-  waitingIconText: { color: '#78f25f', fontSize: 24, fontWeight: '900' },
-  waitingTitle: { color: '#fff', fontSize: 19, fontWeight: '900', marginTop: 13 },
-  waitingText: { color: '#a9b5b0', fontSize: 12.5, lineHeight: 19, textAlign: 'center', marginTop: 7 },
+  verifyText: { color: themeColor('#16a86f', '#16c783'), fontSize: 12.5, fontWeight: '800' },
+  safeText: { color: themeColor('#6b7975', '#71807b'), fontSize: 11, lineHeight: 16, textAlign: 'center', marginTop: 1 },
+  cardWaiting: { backgroundColor: themeColor('#ffffff', '#0b1715'), borderWidth: 1, borderColor: themeColor('#cfe0d8', '#285746'), borderRadius: 21, padding: 20, alignItems: 'center' },
+  waitingIcon: { width: 54, height: 54, borderRadius: 27, backgroundColor: themeColor('#e3f5ea', '#123027'), alignItems: 'center', justifyContent: 'center' },
+  waitingIconText: { color: themeColor('#18724f', '#78f25f'), fontSize: 24, fontWeight: '900' },
+  waitingTitle: { color: themeColor('#14201d', '#fff'), fontSize: 19, fontWeight: '900', marginTop: 13 },
+  waitingText: { color: themeColor('#5d6b66', '#a9b5b0'), fontSize: 12.5, lineHeight: 19, textAlign: 'center', marginTop: 7 },
 });

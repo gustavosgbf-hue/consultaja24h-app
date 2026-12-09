@@ -254,8 +254,14 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
 
   // Retomar tanto a triagem paga quanto o PIX pendente após voltar do banco,
   // preservando o atendimento e o código de pagamento já gerados.
+  // Retoma automaticamente uma única vez por atendimento/etapa. Sem isso, ao
+  // tocar em Voltar a tela ia para a home e era reaberta na hora (loop).
+  const retomadaAutomaticaRef = useRef('');
   useEffect(() => {
     if (!paciente || !resumeTriagem || !['triagem', 'pagamento'].includes(resumeTriagem.etapa) || tela !== 'home') return;
+    const chave = `${resumeTriagem.id}:${resumeTriagem.etapa}`;
+    if (retomadaAutomaticaRef.current === chave) return;
+    retomadaAutomaticaRef.current = chave;
     setAtendimentoEmAndamento(resumeTriagem);
     setRetomarAtendimento((atual) => atual?.id === resumeTriagem.id ? { ...atual, ...resumeTriagem } : resumeTriagem);
     setTela('nova-consulta');

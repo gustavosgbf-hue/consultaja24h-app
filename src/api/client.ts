@@ -6,11 +6,22 @@ import type { Agendamento, AtendimentoHistorico, DocumentoPaciente, Paciente } f
 
 const API_BASE_URL = 'https://triagem-api.onrender.com';
 
+// O backend às vezes devolve a lista de erros do PagBank em vez de um texto.
+function mensagemErro(error: unknown): string {
+  if (typeof error === 'string' && error.trim()) return error;
+  if (Array.isArray(error)) {
+    const codigos = error.map((e: any) => String(e?.code || ''));
+    if (codigos.includes('40002')) return 'O e-mail do seu cadastro não pode ser usado neste pagamento. Atualize o e-mail no seu perfil e tente novamente.';
+    const textos = error.map((e: any) => e?.description || e?.message).filter(Boolean);
+    if (textos.length) return 'Não foi possível gerar a cobrança: ' + textos.join(' · ');
+  }
+  return 'Erro ao acessar o servidor';
+}
+
 async function parseJson<T>(response: Response): Promise<T> {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message = typeof data?.error === 'string' ? data.error : 'Erro ao acessar o servidor';
-    throw new Error(message);
+    throw new Error(mensagemErro(data?.error));
   }
   return data as T;
 }
