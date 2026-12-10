@@ -5,15 +5,19 @@ import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 type Blob = { cor: string; opacidade: number; tamanho: number; x: number; y: number; dx: number; dy: number; duracao: number };
 
 const CLARO: Blob[] = [
-  { cor: '#2fbf86', opacidade: .30, tamanho: 1.15, x: -.35, y: -.18, dx: .22, dy: .10, duracao: 14000 },
-  { cor: '#8fe3c0', opacidade: .40, tamanho: 1.0, x: .45, y: .05, dx: -.20, dy: .14, duracao: 17000 },
-  { cor: '#7fc4e8', opacidade: .20, tamanho: .95, x: -.10, y: .55, dx: .18, dy: -.12, duracao: 19000 },
+  { cor: '#1fb47a', opacidade: .55, tamanho: 1.2, x: -.45, y: -.22, dx: .35, dy: .16, duracao: 9000 },
+  { cor: '#6fdcb0', opacidade: .60, tamanho: 1.0, x: .40, y: .02, dx: -.32, dy: .20, duracao: 11000 },
+  { cor: '#5fb4e6', opacidade: .38, tamanho: 1.05, x: -.30, y: .42, dx: .30, dy: -.14, duracao: 12500 },
+  { cor: '#2fbf86', opacidade: .50, tamanho: 1.15, x: .30, y: .62, dx: -.28, dy: -.18, duracao: 10000 },
+  { cor: '#9be7c6', opacidade: .55, tamanho: 1.0, x: -.40, y: .80, dx: .34, dy: -.12, duracao: 13500 },
 ];
 
 const ESCURO: Blob[] = [
-  { cor: '#12a875', opacidade: .30, tamanho: 1.15, x: -.35, y: -.18, dx: .22, dy: .10, duracao: 14000 },
-  { cor: '#0b7a56', opacidade: .38, tamanho: 1.0, x: .45, y: .05, dx: -.20, dy: .14, duracao: 17000 },
-  { cor: '#1d6a8a', opacidade: .22, tamanho: .95, x: -.10, y: .55, dx: .18, dy: -.12, duracao: 19000 },
+  { cor: '#12a875', opacidade: .55, tamanho: 1.2, x: -.45, y: -.22, dx: .35, dy: .16, duracao: 9000 },
+  { cor: '#0b8a60', opacidade: .60, tamanho: 1.0, x: .40, y: .02, dx: -.32, dy: .20, duracao: 11000 },
+  { cor: '#1d6a9a', opacidade: .45, tamanho: 1.05, x: -.30, y: .42, dx: .30, dy: -.14, duracao: 12500 },
+  { cor: '#12a875', opacidade: .45, tamanho: 1.15, x: .30, y: .62, dx: -.28, dy: -.18, duracao: 10000 },
+  { cor: '#0e5f7a', opacidade: .50, tamanho: 1.0, x: -.40, y: .80, dx: .34, dy: -.12, duracao: 13500 },
 ];
 
 function Mancha({ blob, largura, altura, id }: { blob: Blob; largura: number; altura: number; id: string }) {
@@ -30,7 +34,7 @@ function Mancha({ blob, largura, altura, id }: { blob: Blob; largura: number; al
   const d = largura * blob.tamanho;
   const translateX = t.interpolate({ inputRange: [0, 1], outputRange: [0, blob.dx * largura] });
   const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [0, blob.dy * altura] });
-  const scale = t.interpolate({ inputRange: [0, .5, 1], outputRange: [1, 1.08, .96] });
+  const scale = t.interpolate({ inputRange: [0, .5, 1], outputRange: [1, 1.18, .9] });
 
   return (
     <Animated.View
