@@ -502,7 +502,10 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       <SafeAreaView style={styles.safe}>
         <KeyboardAvoidingView style={styles.loginWrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.brandBlock}>
-            <Text style={styles.brand}>ConsultaJá24h</Text>
+            <View style={styles.loginTopRow}>
+              <Text style={styles.brand}>ConsultaJá24h</Text>
+              <ThemeToggle />
+            </View>
             <Text style={styles.subtitle}>Sua saúde, no seu tempo.</Text>
             <View style={styles.loginPrice}>
               <View style={{ flex: 1 }}>
@@ -1916,6 +1919,7 @@ const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
   loginWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 22 },
   brandBlock: { marginBottom: 22 },
+  loginTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   brand: { color: themeColor('#1b1a19', '#fff'), fontSize: 34, fontWeight: '700', letterSpacing: -1.2 },
   subtitle: { color: themeColor('#716e68', '#8d8a85'), marginTop: 6, fontSize: 16 },
   loginPrice: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, backgroundColor: themeColor('#e8f5ef', '#13241d') },
