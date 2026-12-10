@@ -53,6 +53,7 @@ import PagamentoConsulta from './src/components/PagamentoConsulta';
 import ChatPaciente from './src/components/ChatPaciente';
 import { abrirAvaliacaoNaLoja, verificarAvaliacaoPendenteNoRetorno } from './src/storeReview';
 import ThemeToggle from './src/components/ThemeToggle';
+import AuroraBackground from './src/components/AuroraBackground';
 import DocumentViewer from './src/components/DocumentViewer';
 import { setPushNavigationHandler } from './src/navigation/pushNavigation';
 import { trackIosEvent } from './src/attribution/iosTelemetry';
@@ -500,6 +501,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   if (!paciente) {
     return (
       <SafeAreaView style={styles.safe}>
+        <AuroraBackground />
         <KeyboardAvoidingView style={styles.loginWrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.brandBlock}>
             <View style={styles.loginTopRow}>
@@ -1926,16 +1928,16 @@ const styles = StyleSheet.create({
   loginPriceTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 15, fontWeight: '600' },
   loginPriceHint: { color: themeColor('#716e68', '#a9a6a0'), fontSize: 12.5, marginTop: 2 },
   loginPriceValue: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 20, fontWeight: '700', letterSpacing: -.3 },
-  card: { backgroundColor: '#fff', borderRadius: 24, padding: 22 },
-  badge: { alignSelf: 'flex-start', backgroundColor: '#eafaf3', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 14 },
-  badgeText: { color: '#0b7a56', fontSize: 10, fontWeight: '700', letterSpacing: .9 },
-  cardTitle: { color: '#1b1a19', fontWeight: '700', fontSize: 25, letterSpacing: -.5 },
-  cardSubtitle: { color: '#716e68', marginTop: 7, marginBottom: 20, lineHeight: 21 },
-  inputLabel: { color: '#2d2c2a', fontSize: 13, fontWeight: '700', marginBottom: 7 },
-  input: { backgroundColor: '#f9f9f9', borderWidth: 1, borderColor: '#e5e4e3', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 15, marginBottom: 12, color: '#1b1a19', fontSize: 17 },
+  card: { backgroundColor: themeColor('#ffffff', '#161618'), borderWidth: StyleSheet.hairlineWidth, borderColor: themeColor('#ffffff', '#26262a'), borderRadius: 24, padding: 22 },
+  badge: { alignSelf: 'flex-start', backgroundColor: themeColor('#eafaf3', '#13241d'), borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 14 },
+  badgeText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 10, fontWeight: '700', letterSpacing: .9 },
+  cardTitle: { color: themeColor('#1b1a19', '#ffffff'), fontWeight: '700', fontSize: 25, letterSpacing: -.5 },
+  cardSubtitle: { color: themeColor('#716e68', '#a9a6a0'), marginTop: 7, marginBottom: 20, lineHeight: 21 },
+  inputLabel: { color: themeColor('#2d2c2a', '#e6e4e0'), fontSize: 13, fontWeight: '700', marginBottom: 7 },
+  input: { backgroundColor: themeColor('#f9f9f9', '#1f1f22'), borderWidth: 1, borderColor: themeColor('#e5e4e3', '#2e2e33'), borderRadius: 14, paddingHorizontal: 14, paddingVertical: 15, marginBottom: 12, color: themeColor('#1b1a19', '#ffffff'), fontSize: 17 },
   phoneRow: { flexDirection: 'row', gap: 8 },
-  countryBox: { minWidth: 58, height: 54, borderWidth: 1, borderColor: '#e5e4e3', borderRadius: 14, backgroundColor: '#f3f3f2', alignItems: 'center', justifyContent: 'center' },
-  countryText: { color: '#2d2c2a', fontSize: 16, fontWeight: '700' },
+  countryBox: { minWidth: 58, height: 54, borderWidth: 1, borderColor: themeColor('#e5e4e3', '#2e2e33'), borderRadius: 14, backgroundColor: themeColor('#f3f3f2', '#1f1f22'), alignItems: 'center', justifyContent: 'center' },
+  countryText: { color: themeColor('#2d2c2a', '#e6e4e0'), fontSize: 16, fontWeight: '700' },
   phoneInput: { flex: 1, height: 54 },
   codeInput: { textAlign: 'center', fontSize: 28, fontWeight: '700', letterSpacing: 10, paddingLeft: 24 },
   primaryButton: { minHeight: 54, backgroundColor: '#12a875', borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
