@@ -21,7 +21,7 @@ function dynamicColor(light: string, dark: string) {
 }
 
 function SunIcon({ active }: { active: boolean }) {
-  const color = active ? dynamicColor('#0b8f61', '#78f25f') : dynamicColor('#7e8a85', '#687872');
+  const color = active ? dynamicColor('#0b7a56', '#5fd4a4') : dynamicColor('#89867f', '#74716c');
   return (
     <Svg width={15} height={15} viewBox="0 0 24 24" fill="none">
       <Circle cx="12" cy="12" r="3.6" stroke={color} strokeWidth="1.8" />
@@ -38,7 +38,7 @@ function SunIcon({ active }: { active: boolean }) {
 }
 
 function MoonIcon({ active }: { active: boolean }) {
-  const color = active ? dynamicColor('#0b8f61', '#78f25f') : dynamicColor('#7e8a85', '#687872');
+  const color = active ? dynamicColor('#0b7a56', '#5fd4a4') : dynamicColor('#89867f', '#74716c');
   return (
     <Svg width={15} height={15} viewBox="0 0 24 24" fill="none">
       <Path d="M19.6 15.1A8.2 8.2 0 0 1 8.9 4.4 8.2 8.2 0 1 0 19.6 15.1Z" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: dynamicColor('#dfe8e3', '#0d1916'),
+    backgroundColor: dynamicColor('#ffffff', '#161618'),
     overflow: 'hidden',
   },
   thumb: {
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     width: 29,
     height: 26,
     borderRadius: 13,
-    backgroundColor: dynamicColor('#f7faf8', '#163228'),
+    backgroundColor: dynamicColor('#ffffff', '#161618'),
   },
   side: {
     width: 28,

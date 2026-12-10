@@ -89,7 +89,7 @@ export default function DocumentViewer({ visible, url, name, type = 'pdf', onClo
             source={{ uri: url }}
             style={styles.webview}
             startInLoadingState
-            renderLoading={() => <View style={styles.loading}><ActivityIndicator color="#16c783" /></View>}
+            renderLoading={() => <View style={styles.loading}><ActivityIndicator color="#12a875" /></View>}
           />
         ) : null}
       </SafeAreaView>
@@ -98,17 +98,17 @@ export default function DocumentViewer({ visible, url, name, type = 'pdf', onClo
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: themeColor('#e8efeb', '#07100f') },
+  safe: { flex: 1, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
   header: { minHeight: 64, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  back: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#dfe8e3', '#0d1916') },
-  backText: { color: themeColor('#14201d', '#eef5f1'), fontSize: 34, lineHeight: 36, marginTop: -3 },
-  title: { flex: 1, marginHorizontal: 10, textAlign: 'center', color: themeColor('#14201d', '#eef5f1'), fontSize: 15, fontWeight: '700' },
+  back: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },
+  backText: { color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 34, lineHeight: 36, marginTop: -3 },
+  title: { flex: 1, marginHorizontal: 10, textAlign: 'center', color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 15, fontWeight: '700' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  external: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#dfe8e3', '#0d1916') },
-  saveText: { color: themeColor('#18724f', '#78f25f'), fontSize: 24, fontWeight: '600', marginTop: -2 },
-  externalText: { color: themeColor('#18724f', '#78f25f'), fontSize: 22, fontWeight: '500', marginTop: -2 },
-  webview: { flex: 1, backgroundColor: themeColor('#e8efeb', '#07100f') },
-  loading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#e8efeb', '#07100f') },
-  imageWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#e2e9e5', '#040807') },
+  external: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },
+  saveText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 24, fontWeight: '600', marginTop: -2 },
+  externalText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 22, fontWeight: '500', marginTop: -2 },
+  webview: { flex: 1, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
+  loading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
+  imageWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },
   image: { width: '100%', height: '100%' },
 });
