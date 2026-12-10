@@ -504,6 +504,13 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
           <View style={styles.brandBlock}>
             <Text style={styles.brand}>ConsultaJá24h</Text>
             <Text style={styles.subtitle}>Sua saúde, no seu tempo.</Text>
+            <View style={styles.loginPrice}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.loginPriceTitle}>Consulta médica por chat</Text>
+                <Text style={styles.loginPriceHint}>Sem mensalidade. Você paga só quando consultar.</Text>
+              </View>
+              <Text style={styles.loginPriceValue}>R$ 49,90</Text>
+            </View>
           </View>
 
           {etapa === 'telefone' && (
@@ -1911,6 +1918,10 @@ const styles = StyleSheet.create({
   brandBlock: { marginBottom: 22 },
   brand: { color: themeColor('#1b1a19', '#fff'), fontSize: 34, fontWeight: '700', letterSpacing: -1.2 },
   subtitle: { color: themeColor('#716e68', '#8d8a85'), marginTop: 6, fontSize: 16 },
+  loginPrice: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, backgroundColor: themeColor('#e8f5ef', '#13241d') },
+  loginPriceTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 15, fontWeight: '600' },
+  loginPriceHint: { color: themeColor('#716e68', '#a9a6a0'), fontSize: 12.5, marginTop: 2 },
+  loginPriceValue: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 20, fontWeight: '700', letterSpacing: -.3 },
   card: { backgroundColor: '#fff', borderRadius: 24, padding: 22 },
   badge: { alignSelf: 'flex-start', backgroundColor: '#eafaf3', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 14 },
   badgeText: { color: '#0b7a56', fontSize: 10, fontWeight: '700', letterSpacing: .9 },
