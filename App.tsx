@@ -5,6 +5,7 @@ import {
   BackHandler,
   Animated,
   DynamicColorIOS,
+  Image,
   KeyboardAvoidingView,
   LayoutAnimation,
   Linking,
@@ -14,6 +15,7 @@ import {
   RefreshControl,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Switch,
   Text,
@@ -53,6 +55,9 @@ import PagamentoConsulta from './src/components/PagamentoConsulta';
 import ChatPaciente from './src/components/ChatPaciente';
 import { abrirAvaliacaoNaLoja, verificarAvaliacaoPendenteNoRetorno } from './src/storeReview';
 import ThemeToggle from './src/components/ThemeToggle';
+import { IconReceita, IconPasta, IconSeta, IconEnviar } from './src/components/HomeIcons';
+import TypingText from './src/components/TypingText';
+import { FadeMenta } from './src/components/HomeIcons';
 import AuroraBackground from './src/components/AuroraBackground';
 import DocumentViewer from './src/components/DocumentViewer';
 import { setPushNavigationHandler } from './src/navigation/pushNavigation';
@@ -243,6 +248,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   const [webPage, setWebPage] = useState<{ title: string; url: string } | null>(null);
   const [atendimentoEmAndamento, setAtendimentoEmAndamento] = useState<AtendimentoEmAndamento | null>(null);
   const [retomarAtendimento, setRetomarAtendimento] = useState<AtendimentoEmAndamento | null>(null);
+  const [queixaHome, setQueixaHome] = useState('');
   const homeScrollOffsetRef = useRef(0);
 
   useEffect(() => {
@@ -595,7 +601,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   }
 
   if (tela === 'nova-consulta') {
-    return <NovaConsulta paciente={paciente} atendimentoInicial={retomarAtendimento} onVoltar={() => { setRetomarAtendimento(null); setTela('home'); carregarHome(); }} onPerfilAtualizado={setPaciente} />;
+    return <NovaConsulta paciente={paciente} atendimentoInicial={retomarAtendimento} queixaInicial={queixaHome} onVoltar={() => { setRetomarAtendimento(null); setQueixaHome(''); setTela('home'); carregarHome(); }} onPerfilAtualizado={setPaciente} />;
   }
 
   if (tela === 'documentos') {
@@ -641,7 +647,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       onMostrarTudo={() => setMostrarHistoricoCompleto((valor) => !valor)}
       onAtualizar={carregarHome}
       onPerfil={() => setTela('perfil')}
-      onNovaConsulta={() => { setRetomarAtendimento(null); setTela('nova-consulta'); }}
+      onNovaConsulta={(texto?: string) => { setRetomarAtendimento(null); setQueixaHome(texto || ''); setTela('nova-consulta'); }}
       onRetomarAtendimento={(item) => { setRetomarAtendimento(item); setTela('nova-consulta'); }}
       onDocumentos={() => setTela('documentos')}
       onRenovacao={() => { setWebPage({ title: 'Renovar receita', url: URL_RENOVACAO }); setTela('web'); }}
@@ -667,7 +673,7 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
   onMostrarTudo: () => void;
   onAtualizar: () => void;
   onPerfil: () => void;
-  onNovaConsulta: () => void;
+  onNovaConsulta: (queixa?: string) => void;
   onRetomarAtendimento: (item: AtendimentoEmAndamento) => void;
   onDocumentos: () => void;
   onRenovacao: () => void;
@@ -689,59 +695,108 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
     [agendamentos],
   );
 
+  const [queixaRascunho, setQueixaRascunho] = useState('');
+  const queixaPronta = queixaRascunho.trim().length >= 5;
+  function enviarQueixa() {
+    if (!queixaPronta) {
+      onNovaConsulta(queixaRascunho.trim());
+      return;
+    }
+    const texto = queixaRascunho.trim();
+    setQueixaRascunho('');
+    onNovaConsulta(texto);
+  }
+  const hora = new Date().getHours();
+  const saudacao = hora < 5 ? 'Boa noite' : hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+
   return (
-    <SafeAreaView style={styles.safe}>
+    <View style={styles.homeRoot}>
+    <StatusBar barStyle="light-content" />
+    <View style={styles.homeStatusBand} pointerEvents="none" />
+    <SafeAreaView style={styles.homeSafe}>
       <ScrollView
-        contentContainerStyle={styles.home}
+        contentContainerStyle={styles.homeScroll}
         showsVerticalScrollIndicator={false}
         contentOffset={{ x: 0, y: initialScrollOffset }}
         onScroll={(event) => onScrollOffset(event.nativeEvent.contentOffset.y)}
         scrollEventThrottle={32}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={onAtualizar} tintColor="#12a875" colors={["#12a875"]} />}
       >
-        <View style={styles.topbar}>
-          <View>
-            <Text style={styles.kicker}>CONSULTAJÁ24H</Text>
-            <Text style={styles.greeting}>Olá, {primeiroNome}</Text>
-            <Text style={styles.homeSubtitle}>O que você precisa hoje?</Text>
+        <View style={styles.homeHead}>
+          <View style={styles.homeHeadOverscroll} pointerEvents="none" />
+          <View style={[styles.topbar, { marginBottom: 4 }]}>
+            <View>
+              <Text style={styles.homeHello}>Olá, {primeiroNome}</Text>
+              {historicoFinalizados.length > 0 ? (
+                <Pressable onPress={() => { void abrirAvaliacaoNaLoja().catch(() => Alert.alert('Avaliar o app', 'Não foi possível abrir a loja agora.')); }} hitSlop={8} accessibilityRole="link" style={styles.rateLink}>
+                  <Text style={styles.rateLinkText}>★ Avaliar o app</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            <View style={styles.topActions}>
+              <ThemeToggle />
+              <Pressable onPress={onPerfil} style={styles.brandAvatar} accessibilityLabel="Abrir conta">
+                <Text style={styles.brandAvatarText}>{primeiroNome.slice(0, 1).toUpperCase()}</Text>
+              </Pressable>
+            </View>
           </View>
-          <View style={styles.topActions}>
-            <ThemeToggle />
-            <Pressable onPress={onPerfil} style={styles.avatarButton} accessibilityLabel="Abrir perfil">
-              <Text style={styles.avatarText}>{primeiroNome.slice(0, 1).toUpperCase()}</Text>
+
+          {atendimentoAtivo ? (
+            <Pressable onPress={() => atendimentoEmAndamento ? onRetomarAtendimento(atendimentoEmAndamento) : onAbrirAtendimento(atendimentoAtivo as AtendimentoHistorico)} style={({ pressed }) => [styles.headActive, pressed && styles.primaryPressed]}>
+              <View style={styles.liveRow}><View style={styles.heroLiveDot} /><Text style={styles.headActiveEyebrow}>Atendimento em andamento</Text></View>
+              <Text style={styles.headActiveText}>{atendimentoEmAndamento?.etapa === 'pagamento' ? 'Seu pagamento ainda precisa ser concluído.' : atendimentoEmAndamento?.etapa === 'triagem' ? 'Pagamento confirmado. Continue sua triagem.' : atendimentoEmAndamento?.etapa === 'fila' ? 'Triagem concluída. Acompanhe o atendimento.' : atendimentoAtivo.medico_nome ? 'Voltar para a conversa com ' + atendimentoAtivo.medico_nome + '.' : 'Retome de onde você parou.'}</Text>
+              <View style={styles.headActiveButton}><Text style={styles.headActiveButtonText}>Continuar atendimento</Text></View>
             </Pressable>
-          </View>
+          ) : (
+            <>
+              <View style={styles.bubbleRow}>
+                <View style={styles.bubbleAvatar}><Text style={styles.bubbleAvatarText}>Já</Text></View>
+                <View style={styles.bubble}>
+                  <TypingText style={styles.bubbleText} text={`Oi, ${primeiroNome}. Um médico pode te atender agora. Me conta o que você está sentindo.`} />
+                </View>
+              </View>
+              <View style={styles.composer}>
+                <TextInput
+                  value={queixaRascunho}
+                  onChangeText={setQueixaRascunho}
+                  placeholder="Descreva seus sintomas"
+                  placeholderTextColor="#5E6B65"
+                  style={styles.composerInput}
+                  multiline
+                  numberOfLines={1}
+                  maxLength={1200}
+                />
+                <Pressable onPress={enviarQueixa} style={({ pressed }) => [styles.composerSend, !queixaPronta && styles.composerSendOff, pressed && styles.primaryPressed]} accessibilityRole="button" accessibilityLabel="Começar consulta">
+                  <IconEnviar color="#ffffff" size={20} />
+                </Pressable>
+              </View>
+              <View style={styles.headNoteRow}>
+                <Text style={styles.headNote}><Text style={styles.headNoteStrong}>R$ 49,90</Text> sem mensalidade</Text>
+                <Pressable onPress={() => onNovaConsulta()} hitSlop={8}><Text style={styles.headNoteLink}>É para outra pessoa?</Text></Pressable>
+              </View>
+            </>
+          )}
         </View>
 
-        {atendimentoAtivo ? (
-          <Pressable onPress={() => atendimentoEmAndamento ? onRetomarAtendimento(atendimentoEmAndamento) : onAbrirAtendimento(atendimentoAtivo as AtendimentoHistorico)} style={({ pressed }) => [styles.activeCareCard, pressed && styles.primaryPressed]}>
-            <View style={styles.liveRow}><View style={styles.liveDot} /><Text style={styles.activeCareEyebrow}>ATENDIMENTO EM ANDAMENTO</Text></View>
-            <Text style={styles.activeCareTitle}>Continuar atendimento</Text>
-            <Text style={styles.activeCareText}>{atendimentoEmAndamento?.etapa === 'pagamento' ? 'Seu pagamento ainda precisa ser concluído.' : atendimentoEmAndamento?.etapa === 'triagem' ? 'Pagamento confirmado. Continue sua triagem.' : atendimentoEmAndamento?.etapa === 'fila' ? 'Sua triagem foi concluída. Continue acompanhando o atendimento.' : atendimentoAtivo.medico_nome ? 'Voltar para a conversa com ' + atendimentoAtivo.medico_nome + '.' : 'Retome de onde você parou.'}</Text>
-            <Text style={styles.activeCareAction}>Continuar ›</Text>
+        <View style={styles.homeBody}>
+          <View style={styles.sheetHandle} />
+          <Pressable onPress={onRenovacao} style={({ pressed }) => [styles.renewBand, pressed && styles.primaryPressed]} accessibilityRole="button">
+            <FadeMenta />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.renewTitle}>Sua receita acabou?</Text>
+              <Text style={styles.renewText}>Renove a receita do remédio de uso contínuo, com avaliação médica online.</Text>
+            </View>
+            <View style={styles.renewButton}><Text style={styles.renewButtonText}>Renovar</Text></View>
           </Pressable>
-        ) : null}
-
-        {!atendimentoAtivo ? (
-          <View style={styles.heroCard}>
-            <View style={styles.liveRow}><View style={styles.liveDot} /><Text style={styles.heroEyebrow}>MÉDICO ONLINE AGORA</Text></View>
-            <Text style={styles.heroTitle}>Consulta por chat, direto pelo app.</Text>
-            <Text style={styles.heroText}>Sem videochamada. Sem precisar agendar.</Text>
-            <Pressable onPress={onNovaConsulta} style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}><Text style={styles.primaryButtonText}>Falar com um médico agora</Text></Pressable>
-          </View>
-        ) : null}
-
-        <View style={styles.quickGrid}>
-          <QuickCard title="Renovar receita" subtitle="Solicite pelo app" onPress={onRenovacao} featured />
-          <QuickCard title="Especialistas" subtitle="Escolha o profissional" onPress={onEspecialistas} />
-        </View>
-        <Pressable onPress={onPsicologia} style={({ pressed }) => [styles.psychologyHomeCard, pressed && styles.quickCardPressed]}>
-          <View style={styles.psychologyHomeBadge}><Text style={styles.psychologyHomeBadgeText}>PSI</Text></View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.psychologyHomeTitle}>Psicologia</Text>
-            <Text style={styles.psychologyHomeText}>Psicoterapia online com horário marcado</Text>
-          </View>
-        </Pressable>
+          <Pressable onPress={onDocumentos} style={({ pressed }) => [styles.lineRow, styles.docCard, pressed && styles.homeServiceRowPressed]}>
+            <IconPasta color={styles.lineIconColor.color as string} size={22} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.lineTitle}>Meus documentos</Text>
+              <Text style={styles.lineText}>Receitas, atestados e pedidos</Text>
+            </View>
+            {documentos.length ? <View style={styles.lineCount}><Text style={styles.lineCountText}>{documentos.length}</Text></View> : null}
+            <IconSeta />
+          </Pressable>
 
         {renovacaoAtual ? (
           <Pressable onPress={() => onAbrirRenovacao(renovacaoAtual)} style={({ pressed }) => [styles.renewalStatusCard, pressed && styles.quickCardPressed]}>
@@ -806,20 +861,18 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
           </>
         )}
 
-        <Pressable onPress={onDocumentos} style={styles.docsCard}>
-          <View style={styles.docsIcon}>
-            <View style={styles.docsGlyph}>
-              <View style={styles.docsGlyphFold} />
-              <View style={styles.docsGlyphLine} />
-              <View style={[styles.docsGlyphLine, styles.docsGlyphLineShort]} />
-            </View>
+        <View style={styles.otherServices}>
+          <Text style={styles.otherServicesLabel}>Também atendemos com hora marcada</Text>
+          <View style={styles.otherServicesRow}>
+            <Pressable onPress={onEspecialistas} hitSlop={8}><Text style={styles.otherServicesLink}>Especialistas</Text></Pressable>
+            <Pressable onPress={onPsicologia} hitSlop={8}><Text style={styles.otherServicesLink}>Psicologia</Text></Pressable>
           </View>
-          <View style={{ flex: 1 }}><Text style={styles.docsTitle}>Meus documentos</Text><Text style={styles.docsText}>{documentos.length ? (documentos.length === 1 ? '1 documento disponível' : `${documentos.length} documentos disponíveis`) : 'Receitas, atestados e pedidos ficarão reunidos aqui.'}</Text></View>
-          <Text style={styles.chevron}>›</Text>
-        </Pressable>
+        </View>
+        </View>
 
       </ScrollView>
     </SafeAreaView>
+    </View>
   );
 }
 
@@ -1069,7 +1122,7 @@ function Perfil({ paciente, onVoltar, onSair }: { paciente: Paciente; onVoltar: 
   );
 }
 
-function NovaConsulta({ paciente, atendimentoInicial, onVoltar, onPerfilAtualizado }: { paciente: Paciente; atendimentoInicial?: AtendimentoEmAndamento | null; onVoltar: () => void; onPerfilAtualizado: (paciente: Paciente) => void }) {
+function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, onPerfilAtualizado }: { paciente: Paciente; atendimentoInicial?: AtendimentoEmAndamento | null; queixaInicial?: string; onVoltar: () => void; onPerfilAtualizado: (paciente: Paciente) => void }) {
   const [para, setPara] = useState<AtendimentoPara>('mim');
   const [etapaConsulta, setEtapaConsulta] = useState<EtapaConsulta>('dados');
   const [pagamentoRecuperado, setPagamentoRecuperado] = useState<AtendimentoEmAndamento | null>(atendimentoInicial || null);
@@ -1086,7 +1139,8 @@ function NovaConsulta({ paciente, atendimentoInicial, onVoltar, onPerfilAtualiza
     return iso ? iso[3] + '/' + iso[2] + '/' + iso[1] : atual;
   });
   const [salvandoPerfil, setSalvandoPerfil] = useState(false);
-  const [queixa, setQueixa] = useState('');
+  const [queixa, setQueixa] = useState(() => (atendimentoInicial ? '' : String(queixaInicial || '')));
+  const avancouDaHome = useRef(false);
   const [triageMessages, setTriageMessages] = useState<TriageMessage[]>([]);
   const [perguntaAtual, setPerguntaAtual] = useState('');
   const [respostaTriagem, setRespostaTriagem] = useState('');
@@ -1251,6 +1305,15 @@ function NovaConsulta({ paciente, atendimentoInicial, onVoltar, onPerfilAtualiza
     }
     return true;
   }
+
+  useEffect(() => {
+    // Queixa já escrita na home: para o próprio paciente com cadastro completo,
+    // pula a tela de dados e vai direto ao pagamento.
+    if (avancouDaHome.current || atendimentoInicial || !queixaInicial || queixaInicial.trim().length < 5 || perfilIncompleto) return;
+    avancouDaHome.current = true;
+    irParaPagamento();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function irParaPagamento() {
     if (!validarDados() || salvandoPerfil) return;
@@ -1952,11 +2015,115 @@ const styles = StyleSheet.create({
   actionDivider: { width: 1, height: 14, backgroundColor: '#e5e4e3', marginHorizontal: 13 },
 
   home: { padding: 20, paddingBottom: 48 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  plantaoRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  plantaoText: { color: '#9FC7B1', fontSize: 12.5 },
+  composerInput: { flex: 1, color: '#10231B', fontSize: 16, minHeight: 44, maxHeight: 96, paddingTop: 12, paddingBottom: 10 },
+  composerSendOff: { opacity: .8 },
+  headNoteRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingHorizontal: 4 },
+  headNoteStrong: { color: '#ffffff', fontWeight: '700' },
+  headNoteLink: { color: '#8BDD86', fontSize: 13, fontWeight: '600' },
+  tabBar: { flexDirection: 'row', backgroundColor: themeColor('#ffffff', '#111816'), borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: themeColor('#d6ddd8', '#26302c'), paddingTop: 9, paddingBottom: Platform.OS === 'ios' ? 28 : 12 },
+  tabItem: { flex: 1, alignItems: 'center', gap: 4 },
+  tabText: { color: themeColor('#5E6B65', '#94a39c'), fontSize: 11 },
+  tabTextOn: { color: themeColor('#123D2D', '#8BDD86'), fontWeight: '700' },
+  tabIconColor: { color: '#7d8a84' },
+  renewBand: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: themeColor('#ffffff', '#111a16'), borderRadius: 20, padding: 18, marginTop: 6, marginBottom: 12, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: themeColor('#cfe6cb', '#24493a') },
+  sheetHandle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: themeColor('#d3d9d4', '#2b3631'), marginBottom: 12 },
+  renewTitle: { color: themeColor('#123D2D', '#ffffff'), fontSize: 18, fontWeight: '800', letterSpacing: -.4 },
+  renewText: { color: themeColor('#2f5e4a', '#a7d9b7'), fontSize: 13, lineHeight: 18, marginTop: 4 },
+  renewButton: { backgroundColor: themeColor('#123D2D', '#1F6B4D'), borderRadius: 14, paddingHorizontal: 16, paddingVertical: 11 },
+  renewButtonText: { color: themeColor('#8BDD86', '#ffffff'), fontSize: 14.5, fontWeight: '800' },
+  trustLine: { color: '#7FAE95', fontSize: 11.5, marginTop: 14, paddingHorizontal: 4 },
+  rateLink: { marginTop: 4, alignSelf: 'flex-start' },
+  rateLinkText: { color: '#8BDD86', fontSize: 13, fontWeight: '600' },
+  docCard: { backgroundColor: themeColor('#ffffff', '#141c18'), borderRadius: 18, paddingHorizontal: 16, marginBottom: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: themeColor('#e1e6e2', '#222c27') },
+  homeRoot: { flex: 1, backgroundColor: themeColor('#F3F5F1', '#0c1110') },
+  homeStatusBand: { position: 'absolute', top: 0, left: 0, right: 0, height: 120, backgroundColor: '#123D2D' },
+  homeSafe: { flex: 1 },
+  homeScroll: { paddingBottom: 48 },
+  homeHead: { backgroundColor: '#123D2D', paddingHorizontal: 20, paddingTop: 4, paddingBottom: 34 },
+  homeHeadOverscroll: { position: 'absolute', left: 0, right: 0, top: -800, height: 800, backgroundColor: '#123D2D' },
+  bubbleRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 18 },
+  bubbleAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#1C5240', alignItems: 'center', justifyContent: 'center' },
+  bubbleAvatarText: { color: '#8BDD86', fontSize: 15, fontWeight: '900', letterSpacing: -.6 },
+  bubble: { flexShrink: 1, backgroundColor: '#1C5240', borderRadius: 18, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 11 },
+  bubbleText: { color: '#ffffff', fontSize: 16, lineHeight: 22, fontWeight: '500', letterSpacing: -.2 },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 58, borderRadius: 24, backgroundColor: '#F3F5F1', paddingLeft: 18, paddingRight: 7, paddingBottom: 7, marginTop: 22 },
+  composerPlaceholder: { flex: 1, color: '#5E6B65', fontSize: 16 },
+  composerSend: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#1F6B4D', alignItems: 'center', justifyContent: 'center' },
+  headNote: { color: '#9FC7B1', fontSize: 13 },
+  headActive: { backgroundColor: '#1C5240', borderRadius: 22, padding: 18, marginTop: 26 },
+  headActiveEyebrow: { color: '#8BDD86', fontSize: 13, fontWeight: '700' },
+  headActiveText: { color: '#ffffff', fontSize: 18, lineHeight: 24, fontWeight: '600', marginTop: 10 },
+  headActiveButton: { backgroundColor: '#8BDD86', borderRadius: 16, minHeight: 50, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
+  headActiveButtonText: { color: '#123D2D', fontSize: 16, fontWeight: '800' },
+  homeBody: { backgroundColor: themeColor('#F3F5F1', '#0c1110'), borderTopLeftRadius: 26, borderTopRightRadius: 26, marginTop: -22, paddingHorizontal: 20, paddingTop: 12 },
+  lineRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 17 },
+  lineIconColor: { color: '#2E8A5E' },
+  lineTitle: { color: themeColor('#10231B', '#ffffff'), fontSize: 16.5, fontWeight: '700', letterSpacing: -.2 },
+  lineText: { color: themeColor('#5E6B65', '#94a39c'), fontSize: 13, marginTop: 2 },
+  lineDivider: { height: StyleSheet.hairlineWidth, backgroundColor: themeColor('#d6ddd8', '#26302c'), marginLeft: 36 },
+  lineCount: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: '#8BDD86', alignItems: 'center', justifyContent: 'center' },
+  lineCountText: { color: '#123D2D', fontSize: 12.5, fontWeight: '800' },
+  homeHello: { color: '#ffffff', fontSize: 20, fontWeight: '700', letterSpacing: -.4 },
+  brandAvatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1C5240' },
+  brandAvatarText: { color: '#8BDD86', fontSize: 17, fontWeight: '800' },
+  heroBrand: { backgroundColor: '#123D2D', borderRadius: 28, padding: 22, paddingTop: 20, marginTop: 20, marginBottom: 12, overflow: 'hidden', borderWidth: 1, borderColor: themeColor('#123D2D', '#1d5a43') },
+  heroBrandMark: { position: 'absolute', right: -18, bottom: -64, fontSize: 230, fontWeight: '900', color: '#8BDD86', opacity: .07, letterSpacing: -12 },
+  heroBrandPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 99, backgroundColor: 'rgba(139,221,134,.13)' },
+  heroBrandPillText: { color: '#8BDD86', fontSize: 12.5, fontWeight: '700' },
+  heroBrandTitle: { color: '#ffffff', fontSize: 34, fontWeight: '800', lineHeight: 38, letterSpacing: -1.1, marginTop: 16 },
+  heroBrandAccent: { color: '#8BDD86' },
+  heroBrandText: { color: 'rgba(255,255,255,.72)', fontSize: 14.5, lineHeight: 21, marginTop: 10, maxWidth: 300 },
+  heroBrandCta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 58, borderRadius: 18, backgroundColor: '#8BDD86', marginTop: 22, paddingLeft: 20, paddingRight: 8 },
+  heroBrandCtaText: { color: '#0d2b20', fontSize: 17, fontWeight: '800', letterSpacing: -.2 },
+  heroBrandCtaPrice: { backgroundColor: '#123D2D', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
+  heroBrandCtaPriceText: { color: '#8BDD86', fontSize: 14.5, fontWeight: '800' },
+  tileRow: { flexDirection: 'row', gap: 12, marginBottom: 24 },
+  tile: { flex: 1, borderRadius: 22, padding: 16, minHeight: 136, backgroundColor: themeColor('#ffffff', '#141917'), borderWidth: StyleSheet.hairlineWidth, borderColor: themeColor('#e6e3dc', '#222a26') },
+  tileMint: { backgroundColor: themeColor('#DDF3DA', '#173a2c'), borderColor: themeColor('#c9ebc4', '#215040') },
+  tileIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#eef5ef', '#1b2622') },
+  tileIconMint: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#8BDD86' },
+  tileTitle: { color: themeColor('#141413', '#ffffff'), fontSize: 16, fontWeight: '800', marginTop: 'auto', letterSpacing: -.3 },
+  tileText: { color: themeColor('#716e68', '#9aa39f'), fontSize: 12.5, marginTop: 3 },
+  tileTitleMint: { color: themeColor('#123D2D', '#ffffff'), fontSize: 16, fontWeight: '800', marginTop: 'auto', letterSpacing: -.3 },
+  tileTextMint: { color: themeColor('#2f5e4a', '#a7d9b7'), fontSize: 12.5, marginTop: 3 },
+  brandWord: { color: themeColor('#141413', '#ffffff'), fontSize: 17, fontWeight: '700', letterSpacing: -.3 },
+  brandWordAccent: { color: '#12a875' },
+  heroPremium: { backgroundColor: themeColor('#0b4a37', '#0c3a2c'), borderRadius: 26, padding: 22, paddingTop: 20, marginBottom: 14, overflow: 'hidden' },
+  heroGlowA: { position: 'absolute', width: 260, height: 260, borderRadius: 130, backgroundColor: '#1fb47a', opacity: .35, top: -120, right: -90 },
+  heroGlowB: { position: 'absolute', width: 200, height: 200, borderRadius: 100, backgroundColor: '#5fb4e6', opacity: .14, bottom: -110, left: -60 },
+  heroLiveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#6ff0b4' },
+  heroPremiumEyebrow: { color: '#bdf2da', fontSize: 12.5, fontWeight: '600', letterSpacing: .2 },
+  heroPremiumTitle: { color: '#ffffff', fontSize: 27, fontWeight: '700', lineHeight: 32, marginTop: 12, letterSpacing: -.6 },
+  heroPremiumText: { color: 'rgba(255,255,255,.78)', fontSize: 14, lineHeight: 20, marginTop: 8 },
+  heroPriceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 7, marginTop: 18 },
+  heroPrice: { color: '#ffffff', fontSize: 30, fontWeight: '700', letterSpacing: -.8 },
+  heroPriceUnit: { color: 'rgba(255,255,255,.7)', fontSize: 13.5 },
+  heroCta: { flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center', minHeight: 54, borderRadius: 16, backgroundColor: '#ffffff', marginTop: 14 },
+  heroCtaText: { color: '#0b5c42', fontSize: 16, fontWeight: '700' },
+  heroTrustRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 6, marginTop: 15 },
+  heroTrustItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  heroTrustText: { color: 'rgba(255,255,255,.75)', fontSize: 11.5 },
+  homeServiceList: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 20, marginBottom: 22, borderWidth: StyleSheet.hairlineWidth, borderColor: themeColor('#ebe9e4', '#26262a') },
+  homeServiceRow: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 16, paddingVertical: 15 },
+  homeServiceRowPressed: { opacity: .6 },
+  homeServiceIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#e8f5ef', '#13241d') },
+  homeServiceIconColor: { color: '#3c9a6c' },
+  homeServiceTitle: { color: themeColor('#1b1a19', '#ffffff'), fontSize: 15.5, fontWeight: '600' },
+  homeServiceText: { color: themeColor('#716e68', '#a9a6a0'), fontSize: 12.5, marginTop: 2 },
+  homeServiceDivider: { height: StyleSheet.hairlineWidth, backgroundColor: themeColor('#ebe9e4', '#2a2a2e'), marginLeft: 69 },
+  otherServices: { alignItems: 'center', marginTop: 30, gap: 6 },
+  otherServicesLabel: { color: themeColor('#5E6B65', '#94a39c'), fontSize: 13 },
+  otherServicesRow: { flexDirection: 'row', alignItems: 'center', gap: 22 },
+  otherServicesLink: { color: themeColor('#123D2D', '#8BDD86'), fontSize: 14.5, fontWeight: '700', textDecorationLine: 'underline' },
+  otherServicesDot: { color: themeColor('#b5b2ab', '#5b5955') },
   topbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   kicker: { color: '#12a875', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
-  greeting: { color: themeColor('#1b1a19', '#fff'), fontSize: 29, fontWeight: '600', marginTop: 3, letterSpacing: -.5 },
-  homeSubtitle: { color: themeColor('#716e68', '#8d8a85'), fontSize: 14, marginTop: 4 },
+  greeting: { color: themeColor('#141413', '#fff'), fontSize: 30, fontWeight: '800', letterSpacing: -.9, marginTop: 1 },
+  homeSubtitle: { color: themeColor('#716e68', '#8d8a85'), fontSize: 14.5, marginTop: 3, marginBottom: 18 },
   avatarButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: themeColor('#efefec', '#1f1f22'), alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 17, fontWeight: '700' },
   heroCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 24, padding: 22, marginBottom: 14 },
