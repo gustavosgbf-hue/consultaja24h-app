@@ -115,6 +115,10 @@ export default function ThemeToggle() {
   }
 
   const translateX = thumb.interpolate({ inputRange: [0, 1], outputRange: [0, 27] });
+  const sunSpin = thumb.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-120deg'] });
+  const sunScale = thumb.interpolate({ inputRange: [0, 1], outputRange: [1, 0.78] });
+  const moonSpin = thumb.interpolate({ inputRange: [0, 1], outputRange: ['40deg', '0deg'] });
+  const moonScale = thumb.interpolate({ inputRange: [0, 1], outputRange: [0.78, 1] });
 
   return (
     <Pressable
@@ -125,8 +129,8 @@ export default function ThemeToggle() {
       accessibilityLabel={dark ? 'Ativar modo claro' : 'Ativar modo escuro'}
     >
       <Animated.View style={[styles.thumb, { transform: [{ translateX }] }]} />
-      <View style={styles.side}><SunIcon active={!dark} /></View>
-      <View style={styles.side}><MoonIcon active={dark} /></View>
+      <Animated.View style={[styles.side, { transform: [{ rotate: sunSpin }, { scale: sunScale }] }]}><SunIcon active={!dark} /></Animated.View>
+      <Animated.View style={[styles.side, { transform: [{ rotate: moonSpin }, { scale: moonScale }] }]}><MoonIcon active={dark} /></Animated.View>
     </Pressable>
   );
 }
@@ -139,7 +143,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: dynamicColor('#ffffff', '#161618'),
+    backgroundColor: dynamicColor('#e6ebe7', '#1f2a25'),
     overflow: 'hidden',
   },
   thumb: {
@@ -149,7 +153,12 @@ const styles = StyleSheet.create({
     width: 29,
     height: 26,
     borderRadius: 13,
-    backgroundColor: dynamicColor('#ffffff', '#161618'),
+    backgroundColor: dynamicColor('#ffffff', '#33453c'),
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
   },
   side: {
     width: 28,
