@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, DynamicColorIOS, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, DynamicColorIOS, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
 import {
@@ -68,6 +68,33 @@ export default function PagamentoConsulta({
   const [pixCode, setPixCode] = useState(atendimentoInicial?.pagbank_qr_text || '');
   const [pixExpira, setPixExpira] = useState(atendimentoInicial?.pagbank_qr_expira_em || '');
   const [agora, setAgora] = useState(Date.now());
+
+  // Funil do Pix no iPhone (só registra, não muda nada no pagamento).
+  const pixMostradoEm = useRef<number | null>(null);
+  const funilRef = useRef({ id: 0, saiu: false });
+  function eventoPix(nome: Parameters<typeof trackIosEvent>[0]) {
+    const id = funilRef.current.id;
+    if (!id) return;
+    const decorrido = pixMostradoEm.current ? Date.now() - pixMostradoEm.current : undefined;
+    void trackIosEvent(nome, id, decorrido);
+  }
+  useEffect(() => {
+    if (!pixCode || !atendimentoId) return;
+    funilRef.current.id = atendimentoId;
+    if (!pixMostradoEm.current) pixMostradoEm.current = Date.now();
+    eventoPix('ios_pix_shown');
+    const sub = AppState.addEventListener('change', (estado) => {
+      if (pagamentoConcluidoRef.current) return;
+      if (estado === 'background') { funilRef.current.saiu = true; eventoPix('ios_pix_app_left'); }
+      if (estado === 'active' && funilRef.current.saiu) eventoPix('ios_pix_app_returned');
+    });
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pixCode, atendimentoId]);
+  useEffect(() => () => {
+    if (funilRef.current.id && !pagamentoConcluidoRef.current) eventoPix('ios_pix_screen_closed');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [valor, setValor] = useState<number | undefined>();
   const [status, setStatus] = useState('');
   const [copiado, setCopiado] = useState(false);
@@ -402,12 +429,14 @@ export default function PagamentoConsulta({
   async function copiarPix() {
     if (!pixCode) return;
     await Clipboard.setStringAsync(pixCode);
+    eventoPix('ios_pix_copied');
     setCopiado(true);
     setTimeout(() => setCopiado(false), 1800);
   }
 
   async function verificarAgora() {
     if (!atendimentoId) return;
+    eventoPix('ios_pix_verify_tapped');
     setStatus('Verificando pagamento…');
     try {
       if (orderId) {
@@ -463,7 +492,7 @@ export default function PagamentoConsulta({
               <Text style={styles.tabHint}>PagBank</Text>
             </Pressable>
             <Pressable
-              onPress={() => { if (cardEnabled) setMetodo('cartao'); }}
+              onPress={() => { if (cardEnabled) { setMetodo('cartao'); if (atendimentoId) void trackIosEvent('ios_card_selected', atendimentoId); } }}
               disabled={!cardEnabled}
               accessibilityState={{ disabled: !cardEnabled }}
               style={[styles.tab, metodo === 'cartao' && styles.tabActive, !cardEnabled && styles.tabDisabled]}

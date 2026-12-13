@@ -9,7 +9,15 @@ export type IosTelemetryEvent =
   | 'ios_first_open'
   | 'ios_login'
   | 'ios_consulta_started'
-  | 'ios_payment_confirmed';
+  | 'ios_payment_confirmed'
+  // Funil do Pix no iPhone: onde o paciente para entre ver o código e pagar.
+  | 'ios_pix_shown'
+  | 'ios_pix_copied'
+  | 'ios_pix_app_left'
+  | 'ios_pix_app_returned'
+  | 'ios_pix_verify_tapped'
+  | 'ios_pix_screen_closed'
+  | 'ios_card_selected';
 
 let installIdPromise: Promise<string> | null = null;
 
@@ -27,7 +35,7 @@ async function getInstallId(): Promise<string> {
 }
 
 /** Passive telemetry: never interferes with the patient flow. */
-export async function trackIosEvent(eventName: IosTelemetryEvent, atendimentoId?: number): Promise<void> {
+export async function trackIosEvent(eventName: IosTelemetryEvent, atendimentoId?: number, elapsedMs?: number): Promise<void> {
   if (Platform.OS !== 'ios') return;
   try {
     const installId = await getInstallId();
@@ -41,6 +49,7 @@ export async function trackIosEvent(eventName: IosTelemetryEvent, atendimentoId?
         event_name: eventName,
         install_id: installId,
         atendimento_id: atendimentoId || undefined,
+        elapsed_ms: typeof elapsedMs === 'number' && elapsedMs >= 0 ? Math.round(elapsedMs) : undefined,
         captured_at: new Date().toISOString(),
       }),
     });
