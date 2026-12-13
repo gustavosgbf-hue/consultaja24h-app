@@ -4,6 +4,7 @@ import {
   Alert,
   BackHandler,
   Animated,
+  Dimensions,
   DynamicColorIOS,
   Image,
   KeyboardAvoidingView,
@@ -22,6 +23,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
+
+// Telas estreitas (iPhone SE, Androids de 360 dp): fontes e espaços um pouco menores na home.
+const COMPACTO = Dimensions.get('window').width < 375;
 
 function themeColor(light: string, dark: string) {
   return Platform.OS === 'ios' ? DynamicColorIOS({ light, dark }) : dark;
@@ -203,6 +207,9 @@ async function abrirSuporte() {
 function usePageSlide(onClose: () => void) {
   const x = useRef(new Animated.Value(28)).current;
   const opacity = useRef(new Animated.Value(0)).current;
+  const largura = Dimensions.get('window').width;
+  const fechar = useRef(onClose);
+  fechar.current = onClose;
 
   useEffect(() => {
     Animated.parallel([
@@ -216,13 +223,31 @@ function usePageSlide(onClose: () => void) {
       Animated.timing(x, { toValue: 34, duration: 170, useNativeDriver: true }),
       Animated.timing(opacity, { toValue: 0, duration: 145, useNativeDriver: true }),
     ]).start(({ finished }) => {
-      if (finished) onClose();
+      if (finished) fechar.current();
     });
   }
+
+  // Deslizar da borda esquerda para a direita volta para a tela anterior, como no iOS.
+  const pan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_e, g) => g.x0 < 36 && g.dx > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.4,
+    onPanResponderMove: (_e, g) => { x.setValue(Math.max(0, g.dx)); },
+    onPanResponderRelease: (_e, g) => {
+      if (g.dx > largura * 0.32 || g.vx > 0.6) {
+        Animated.parallel([
+          Animated.timing(x, { toValue: largura, duration: 180, useNativeDriver: true }),
+          Animated.timing(opacity, { toValue: 0, duration: 180, useNativeDriver: true }),
+        ]).start(() => fechar.current());
+      } else {
+        Animated.spring(x, { toValue: 0, damping: 22, stiffness: 260, useNativeDriver: true }).start();
+      }
+    },
+    onPanResponderTerminate: () => { Animated.spring(x, { toValue: 0, useNativeDriver: true }).start(); },
+  }), [largura, opacity, x]);
 
   return {
     style: { flex: 1, opacity, transform: [{ translateX: x }] },
     close,
+    panHandlers: pan.panHandlers,
   };
 }
 
@@ -887,7 +912,7 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
 function HistoricoChatPage({ item, onVoltar }: { item: AtendimentoHistorico; onVoltar: () => void }) {
   const motion = usePageSlide(onVoltar);
   return (
-    <Animated.View style={motion.style}>
+    <Animated.View style={motion.style} {...motion.panHandlers}>
       <ChatPaciente
         atendimentoId={item.id}
         medicoNome={item.medico_nome || item.profissional_nome}
@@ -913,7 +938,7 @@ function RenovacaoAcompanhamento({ renovacao, onVoltar, onAtualizar }: { renovac
   const fisica = renovacao?.tipo === 'renovacao_fisica';
 
   return (
-    <Animated.View style={motion.style}>
+    <Animated.View style={motion.style} {...motion.panHandlers}>
       <SafeAreaView style={styles.safe}>
         <ScrollView contentContainerStyle={styles.pageWrap} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={atualizar} tintColor="#12a875" colors={["#12a875"]} />}>
           <PageHeader title="Renovação de receita" onVoltar={motion.close} />
@@ -981,7 +1006,7 @@ function DocumentosPaciente({ documentos, onVoltar, onAbrirConsulta }: {
   const motion = usePageSlide(onVoltar);
 
   return (
-    <Animated.View style={motion.style}>
+    <Animated.View style={motion.style} {...motion.panHandlers}>
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.pageWrap}>
         <PageHeader title="Meus documentos" onVoltar={motion.close} />
@@ -1066,7 +1091,7 @@ function Perfil({ paciente, onVoltar, onSair }: { paciente: Paciente; onVoltar: 
     finally { setMarketingReady(true); }
   }
   return (
-    <Animated.View style={motion.style}>
+    <Animated.View style={motion.style} {...motion.panHandlers}>
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.pageWrap}>
         <PageHeader title="Meu perfil" onVoltar={motion.close} />
@@ -1639,7 +1664,7 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
 
   if (etapaConsulta === 'fila') {
     return (
-      <Animated.View style={motion.style}>
+      <Animated.View style={motion.style} {...motion.panHandlers}>
       <SafeAreaView style={styles.safe}>
         <Animated.View style={[{ flex: 1 }, stageStyle]}>
         <ScrollView contentContainerStyle={styles.pageWrap}>
@@ -1664,7 +1689,7 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
   }
 
   return (
-    <Animated.View style={motion.style}>
+    <Animated.View style={motion.style} {...motion.panHandlers}>
       <SafeAreaView style={styles.safe}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <Animated.View style={[{ flex: 1 }, stageStyle]}>
@@ -1767,7 +1792,7 @@ function ServicosSaude({ onVoltar, onAbrir }: { onVoltar: () => void; onAbrir: (
     { title: 'Endocrinologia', text: 'Hormônios, metabolismo e acompanhamento', code: '03', url: 'https://consultaja24h.com.br/especialistas/endocrinologia' },
   ];
   return (
-    <Animated.View style={motion.style}>
+    <Animated.View style={motion.style} {...motion.panHandlers}>
       <SafeAreaView style={styles.safe}>
         <ScrollView contentContainerStyle={styles.pageWrap}>
           <PageHeader title="Especialistas" onVoltar={motion.close} />
@@ -1849,7 +1874,7 @@ function InternalWebScreen({ title, url, onVoltar }: { title: string; url: strin
     else motion.close();
   }
   return (
-    <Animated.View style={motion.style}>
+    <Animated.View style={motion.style} {...motion.panHandlers}>
       <SafeAreaView style={styles.safe}>
         <View style={styles.internalWebHeader}>
           <Pressable onPress={voltar} style={styles.backButton}><Text style={styles.backText}>‹</Text></Pressable>
@@ -2015,15 +2040,15 @@ const styles = StyleSheet.create({
   loginPriceTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 15, fontWeight: '600' },
   loginPriceHint: { color: themeColor('#716e68', '#a9a6a0'), fontSize: 12.5, marginTop: 2 },
   loginPriceValue: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 20, fontWeight: '700', letterSpacing: -.3 },
-  card: { backgroundColor: themeColor('#ffffff', '#161618'), borderWidth: StyleSheet.hairlineWidth, borderColor: themeColor('#ffffff', '#26262a'), borderRadius: 24, padding: 22 },
+  card: { backgroundColor: themeColor('#ffffff', '#161618'), borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.07)', borderRadius: 24, padding: 22 },
   badge: { alignSelf: 'flex-start', backgroundColor: themeColor('#eafaf3', '#13241d'), borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 14 },
   badgeText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 10, fontWeight: '700', letterSpacing: .9 },
   cardTitle: { color: themeColor('#1b1a19', '#ffffff'), fontWeight: '700', fontSize: 25, letterSpacing: -.5 },
   cardSubtitle: { color: themeColor('#716e68', '#a9a6a0'), marginTop: 7, marginBottom: 20, lineHeight: 21 },
   inputLabel: { color: themeColor('#2d2c2a', '#e6e4e0'), fontSize: 13, fontWeight: '700', marginBottom: 7 },
-  input: { backgroundColor: themeColor('#f9f9f9', '#1f1f22'), borderWidth: 1, borderColor: themeColor('#e5e4e3', '#2e2e33'), borderRadius: 14, paddingHorizontal: 14, paddingVertical: 15, marginBottom: 12, color: themeColor('#1b1a19', '#ffffff'), fontSize: 17 },
+  input: { backgroundColor: themeColor('#f9f9f9', '#1f1f22'), borderWidth: 1, borderColor: 'rgba(128,140,134,0.28)', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 15, marginBottom: 12, color: themeColor('#1b1a19', '#ffffff'), fontSize: 17 },
   phoneRow: { flexDirection: 'row', gap: 8 },
-  countryBox: { minWidth: 58, height: 54, borderWidth: 1, borderColor: themeColor('#e5e4e3', '#2e2e33'), borderRadius: 14, backgroundColor: themeColor('#f3f3f2', '#1f1f22'), alignItems: 'center', justifyContent: 'center' },
+  countryBox: { minWidth: 58, height: 54, borderWidth: 1, borderColor: 'rgba(128,140,134,0.28)', borderRadius: 14, backgroundColor: themeColor('#f3f3f2', '#1f1f22'), alignItems: 'center', justifyContent: 'center' },
   countryText: { color: themeColor('#2d2c2a', '#e6e4e0'), fontSize: 16, fontWeight: '700' },
   phoneInput: { flex: 1, height: 54 },
   codeInput: { textAlign: 'center', fontSize: 28, fontWeight: '700', letterSpacing: 10, paddingLeft: 24 },
@@ -2047,21 +2072,21 @@ const styles = StyleSheet.create({
   headNoteRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingHorizontal: 4 },
   headNoteStrong: { color: '#ffffff', fontWeight: '700' },
   headNoteLink: { color: '#8BDD86', fontSize: 13, fontWeight: '600' },
-  tabBar: { flexDirection: 'row', backgroundColor: themeColor('#ffffff', '#111816'), borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: themeColor('#d6ddd8', '#26302c'), paddingTop: 9, paddingBottom: Platform.OS === 'ios' ? 28 : 12 },
+  tabBar: { flexDirection: 'row', backgroundColor: themeColor('#ffffff', '#111816'), borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(128,140,134,0.28)', paddingTop: 9, paddingBottom: Platform.OS === 'ios' ? 28 : 12 },
   tabItem: { flex: 1, alignItems: 'center', gap: 4 },
   tabText: { color: themeColor('#5E6B65', '#94a39c'), fontSize: 11 },
   tabTextOn: { color: themeColor('#123D2D', '#8BDD86'), fontWeight: '700' },
   tabIconColor: { color: '#7d8a84' },
-  renewBand: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: themeColor('#ffffff', '#111a16'), borderRadius: 20, padding: 18, marginTop: 6, marginBottom: 12, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: themeColor('#cfe6cb', '#24493a') },
+  renewBand: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: themeColor('#ffffff', '#111a16'), borderRadius: 20, padding: 18, marginTop: 6, marginBottom: 12, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(139,221,134,0.34)' },
   sheetHandle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: themeColor('#d3d9d4', '#2b3631'), marginBottom: 12 },
-  renewTitle: { color: themeColor('#123D2D', '#ffffff'), fontSize: 18, fontWeight: '800', letterSpacing: -.4 },
+  renewTitle: { color: themeColor('#123D2D', '#ffffff'), fontSize: COMPACTO ? 16 : 18, fontWeight: '800', letterSpacing: -.4 },
   renewText: { color: themeColor('#2f5e4a', '#a7d9b7'), fontSize: 13, lineHeight: 18, marginTop: 4 },
   renewButton: { backgroundColor: themeColor('#123D2D', '#1F6B4D'), borderRadius: 14, paddingHorizontal: 16, paddingVertical: 11 },
   renewButtonText: { color: themeColor('#8BDD86', '#ffffff'), fontSize: 14.5, fontWeight: '800' },
   trustLine: { color: '#7FAE95', fontSize: 11.5, marginTop: 14, paddingHorizontal: 4 },
   rateLink: { marginTop: 4, alignSelf: 'flex-start' },
   rateLinkText: { color: '#8BDD86', fontSize: 13, fontWeight: '600' },
-  docCard: { backgroundColor: themeColor('#ffffff', '#141c18'), borderRadius: 18, paddingHorizontal: 16, marginBottom: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: themeColor('#e1e6e2', '#222c27') },
+  docCard: { backgroundColor: themeColor('#ffffff', '#141c18'), borderRadius: 18, paddingHorizontal: 16, marginBottom: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(128,140,134,0.28)' },
   testeLink: { alignSelf: 'center', marginTop: 14 },
   testeLinkText: { color: '#8BDD86', fontSize: 13.5, fontWeight: '600', textDecorationLine: 'underline' },
   homeRoot: { flex: 1, backgroundColor: themeColor('#F3F5F1', '#0c1110') },
@@ -2070,11 +2095,11 @@ const styles = StyleSheet.create({
   homeScroll: { paddingBottom: 48 },
   homeHead: { backgroundColor: '#123D2D', paddingHorizontal: 20, paddingTop: 4, paddingBottom: 34 },
   homeHeadOverscroll: { position: 'absolute', left: 0, right: 0, top: -800, height: 800, backgroundColor: '#123D2D' },
-  bubbleRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 18 },
+  bubbleRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: COMPACTO ? 12 : 18 },
   bubbleAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#1C5240', alignItems: 'center', justifyContent: 'center' },
   bubbleAvatarText: { color: '#8BDD86', fontSize: 15, fontWeight: '900', letterSpacing: -.6 },
   bubble: { flexShrink: 1, backgroundColor: '#1C5240', borderRadius: 18, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 11 },
-  bubbleText: { color: '#ffffff', fontSize: 16, lineHeight: 22, fontWeight: '500', letterSpacing: -.2 },
+  bubbleText: { color: '#ffffff', fontSize: COMPACTO ? 15 : 16, lineHeight: COMPACTO ? 20 : 22, fontWeight: '500', letterSpacing: -.2 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 58, borderRadius: 24, backgroundColor: '#F3F5F1', paddingLeft: 18, paddingRight: 7, paddingBottom: 7, marginTop: 22 },
   composerPlaceholder: { flex: 1, color: '#5E6B65', fontSize: 16 },
   composerSend: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#1F6B4D', alignItems: 'center', justifyContent: 'center' },
@@ -2092,10 +2117,10 @@ const styles = StyleSheet.create({
   lineDivider: { height: StyleSheet.hairlineWidth, backgroundColor: themeColor('#d6ddd8', '#26302c'), marginLeft: 36 },
   lineCount: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: '#8BDD86', alignItems: 'center', justifyContent: 'center' },
   lineCountText: { color: '#123D2D', fontSize: 12.5, fontWeight: '800' },
-  homeHello: { color: '#ffffff', fontSize: 20, fontWeight: '700', letterSpacing: -.4 },
+  homeHello: { color: '#ffffff', fontSize: COMPACTO ? 18 : 20, fontWeight: '700', letterSpacing: -.4 },
   brandAvatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1C5240' },
   brandAvatarText: { color: '#8BDD86', fontSize: 17, fontWeight: '800' },
-  heroBrand: { backgroundColor: '#123D2D', borderRadius: 28, padding: 22, paddingTop: 20, marginTop: 20, marginBottom: 12, overflow: 'hidden', borderWidth: 1, borderColor: themeColor('#123D2D', '#1d5a43') },
+  heroBrand: { backgroundColor: '#123D2D', borderRadius: 28, padding: 22, paddingTop: 20, marginTop: 20, marginBottom: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#1d5a43' },
   heroBrandMark: { position: 'absolute', right: -18, bottom: -64, fontSize: 230, fontWeight: '900', color: '#8BDD86', opacity: .07, letterSpacing: -12 },
   heroBrandPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 99, backgroundColor: 'rgba(139,221,134,.13)' },
   heroBrandPillText: { color: '#8BDD86', fontSize: 12.5, fontWeight: '700' },
@@ -2107,8 +2132,8 @@ const styles = StyleSheet.create({
   heroBrandCtaPrice: { backgroundColor: '#123D2D', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
   heroBrandCtaPriceText: { color: '#8BDD86', fontSize: 14.5, fontWeight: '800' },
   tileRow: { flexDirection: 'row', gap: 12, marginBottom: 24 },
-  tile: { flex: 1, borderRadius: 22, padding: 16, minHeight: 136, backgroundColor: themeColor('#ffffff', '#141917'), borderWidth: StyleSheet.hairlineWidth, borderColor: themeColor('#e6e3dc', '#222a26') },
-  tileMint: { backgroundColor: themeColor('#DDF3DA', '#173a2c'), borderColor: themeColor('#c9ebc4', '#215040') },
+  tile: { flex: 1, borderRadius: 22, padding: 16, minHeight: 136, backgroundColor: themeColor('#ffffff', '#141917'), borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(128,140,134,0.28)' },
+  tileMint: { backgroundColor: themeColor('#DDF3DA', '#173a2c'), borderColor: 'rgba(139,221,134,0.34)' },
   tileIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#eef5ef', '#1b2622') },
   tileIconMint: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#8BDD86' },
   tileTitle: { color: themeColor('#141413', '#ffffff'), fontSize: 16, fontWeight: '800', marginTop: 'auto', letterSpacing: -.3 },
@@ -2132,7 +2157,7 @@ const styles = StyleSheet.create({
   heroTrustRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 6, marginTop: 15 },
   heroTrustItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   heroTrustText: { color: 'rgba(255,255,255,.75)', fontSize: 11.5 },
-  homeServiceList: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 20, marginBottom: 22, borderWidth: StyleSheet.hairlineWidth, borderColor: themeColor('#ebe9e4', '#26262a') },
+  homeServiceList: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 20, marginBottom: 22, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(128,140,134,0.28)' },
   homeServiceRow: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 16, paddingVertical: 15 },
   homeServiceRowPressed: { opacity: .6 },
   homeServiceIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#e8f5ef', '#13241d') },
@@ -2165,7 +2190,7 @@ const styles = StyleSheet.create({
   activeCareAction: { color: '#12a875', fontSize: 12.5, fontWeight: '600', marginTop: 11 },
   quickGrid: { flexDirection: 'row', gap: 10, marginBottom: 10 },
   quickCard: { flex: 1, minHeight: 100, borderRadius: 18, backgroundColor: themeColor('#ffffff', '#161618'), padding: 15 },
-  quickCardFeatured: { borderColor: themeColor('#dad8d6', '#4f4c48'), backgroundColor: themeColor('#ffffff', '#161618') },
+  quickCardFeatured: { borderColor: 'rgba(128,140,134,0.28)', backgroundColor: themeColor('#ffffff', '#161618') },
   quickTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 15, fontWeight: '700' },
   quickTitleFeatured: { color: themeColor('#0b7a56', '#9be7c6') },
   quickSubtitle: { color: themeColor('#716e68', '#8f8b85'), fontSize: 12, lineHeight: 17, marginTop: 5 },
@@ -2204,8 +2229,8 @@ const styles = StyleSheet.create({
   docsCard: { flexDirection: 'row', gap: 13, alignItems: 'center', backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 18, padding: 16, marginTop: 25 },
   docsIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: themeColor('#efefee', '#1d1c1a'), alignItems: 'center', justifyContent: 'center' },
   docsIconText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 25, fontWeight: '400', marginTop: -2 },
-  docsGlyph: { width: 18, height: 22, borderWidth: 1.7, borderColor: themeColor('#0b7a56', '#5fd4a4'), borderRadius: 3, paddingTop: 8, paddingHorizontal: 3 },
-  docsGlyphFold: { position: 'absolute', right: -1.7, top: -1.7, width: 7, height: 7, borderLeftWidth: 1.7, borderBottomWidth: 1.7, borderColor: themeColor('#0b7a56', '#5fd4a4'), backgroundColor: themeColor('#efefee', '#1d1c1a'), borderBottomLeftRadius: 2 },
+  docsGlyph: { width: 18, height: 22, borderWidth: 1.7, borderColor: '#1f9a6c', borderRadius: 3, paddingTop: 8, paddingHorizontal: 3 },
+  docsGlyphFold: { position: 'absolute', right: -1.7, top: -1.7, width: 7, height: 7, borderLeftWidth: 1.7, borderBottomWidth: 1.7, borderColor: '#1f9a6c', backgroundColor: themeColor('#efefee', '#1d1c1a'), borderBottomLeftRadius: 2 },
   docsGlyphLine: { height: 1.5, borderRadius: 1, backgroundColor: themeColor('#0b7a56', '#5fd4a4'), marginBottom: 3 },
   docsGlyphLineShort: { width: '65%' },
   docsTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 15, fontWeight: '700' },
@@ -2255,7 +2280,7 @@ const styles = StyleSheet.create({
   renewalTimeline: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 18, padding: 17, marginBottom: 14 },
   renewalStep: { flexDirection: 'row', minHeight: 48, marginBottom: 2 },
   renewalStepRail: { width: 30, alignItems: 'center' },
-  renewalStepDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: themeColor('#c1bfbc', '#3c3a37'), alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },
+  renewalStepDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: 'rgba(128,140,134,0.28)', alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },
   renewalStepDotDone: { borderColor: '#12a875', backgroundColor: '#12a875' },
   renewalStepDotActive: { borderColor: '#12a875' },
   renewalStepCheck: { color: '#ffffff', fontSize: 12, fontWeight: '700' },
@@ -2307,12 +2332,12 @@ const styles = StyleSheet.create({
   profileName: { color: themeColor('#1b1a19', '#fff'), fontSize: 22, fontWeight: '700', marginTop: 13, textAlign: 'center' },
   profileHint: { color: themeColor('#716e68', '#8d8a85'), fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 5, maxWidth: 290 },
   profileCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 18, paddingHorizontal: 17 },
-  infoRow: { paddingVertical: 15, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: themeColor('#dad8d6', '#292826') },
+  infoRow: { paddingVertical: 15, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(128,140,134,0.28)' },
   infoLabel: { color: themeColor('#716e68', '#7d7a74'), fontSize: 11, fontWeight: '700', letterSpacing: .6, textTransform: 'uppercase' },
   infoValue: { color: themeColor('#1b1a19', '#fff'), fontSize: 15, fontWeight: '700', marginTop: 5 },
   supportButton: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, borderRadius: 18, paddingHorizontal: 15, marginTop: 14, backgroundColor: themeColor('#ffffff', '#161618') },
   supportIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },
-  supportBubble: { width: 19, height: 15, borderWidth: 1.6, borderColor: themeColor('#0b7a56', '#5fd4a4'), borderRadius: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2.2 },
+  supportBubble: { width: 19, height: 15, borderWidth: 1.6, borderColor: '#1f9a6c', borderRadius: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2.2 },
   supportBubbleDot: { width: 2.5, height: 2.5, borderRadius: 2, backgroundColor: themeColor('#0b7a56', '#5fd4a4') },
   supportTitle: { color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 14.5, fontWeight: '700' },
   supportText: { color: themeColor('#716e68', '#8d8a85'), fontSize: 11.5, marginTop: 3 },
@@ -2393,11 +2418,11 @@ const styles = StyleSheet.create({
   typingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#12a875', opacity: .65 },
 
   queueHero: { alignItems: 'center', paddingVertical: 22, paddingHorizontal: 8 },
-  queueCheck: { width: 68, height: 68, borderRadius: 34, backgroundColor: themeColor('#efefee', '#1d1c1a'), borderWidth: 1, borderColor: themeColor('#cbcac7', '#42403d'), alignItems: 'center', justifyContent: 'center' },
+  queueCheck: { width: 68, height: 68, borderRadius: 34, backgroundColor: themeColor('#efefee', '#1d1c1a'), borderWidth: 1, borderColor: 'rgba(128,140,134,0.28)', alignItems: 'center', justifyContent: 'center' },
   queueCheckText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 31, fontWeight: '700' },
   queueTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 25, fontWeight: '700', marginTop: 15 },
   queueText: { color: themeColor('#6a6761', '#b2b0ac'), fontSize: 13.5, lineHeight: 20, textAlign: 'center', marginTop: 8 },
-  queueCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderWidth: 1, borderColor: themeColor('#cbcac7', '#42403d'), borderRadius: 18, padding: 17, marginBottom: 15 },
+  queueCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderWidth: 1, borderColor: 'rgba(128,140,134,0.28)', borderRadius: 18, padding: 17, marginBottom: 15 },
   queueKicker: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 10, fontWeight: '700', letterSpacing: .8 },
   queueCardTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 18, fontWeight: '700', marginTop: 12 },
   queueCardText: { color: themeColor('#716e68', '#8d8a85'), fontSize: 12.5, lineHeight: 19, marginTop: 6 },
