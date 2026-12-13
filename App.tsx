@@ -26,6 +26,7 @@ import {
 
 // Telas estreitas (iPhone SE, Androids de 360 dp): fontes e espaços um pouco menores na home.
 const COMPACTO = Dimensions.get('window').width < 375;
+const VARIANTE_CTA: 'A' | 'B' | 'C' = 'B';
 
 function themeColor(light: string, dark: string) {
   return Platform.OS === 'ios' ? DynamicColorIOS({ light, dark }) : dark;
@@ -61,7 +62,7 @@ import PagamentoConsulta from './src/components/PagamentoConsulta';
 import ChatPaciente from './src/components/ChatPaciente';
 import { abrirAvaliacaoNaLoja, verificarAvaliacaoPendenteNoRetorno } from './src/storeReview';
 import ThemeToggle from './src/components/ThemeToggle';
-import { IconReceita, IconPasta, IconSeta, IconEnviar } from './src/components/HomeIcons';
+import { IconReceita, IconPasta, IconSeta, IconEnviar, VidroPilula } from './src/components/HomeIcons';
 import TypingText from './src/components/TypingText';
 import { FadeMenta } from './src/components/HomeIcons';
 import AuroraBackground from './src/components/AuroraBackground';
@@ -799,10 +800,29 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
                   numberOfLines={1}
                   maxLength={1200}
                 />
-                <Pressable onPress={enviarQueixa} style={({ pressed }) => [styles.composerSend, !queixaPronta && styles.composerSendOff, pressed && styles.primaryPressed]} accessibilityRole="button" accessibilityLabel="Começar consulta">
-                  <IconEnviar color="#ffffff" size={20} />
-                </Pressable>
+                {VARIANTE_CTA === 'B' ? (
+                  <Pressable onPress={enviarQueixa} style={({ pressed }) => [styles.composerPill, pressed && styles.primaryPressed]} accessibilityRole="button" accessibilityLabel="Começar consulta">
+                    <VidroPilula raio={22} />
+                    <View style={styles.composerPillInner}>
+                      <Text style={styles.composerPillText}>Consultar</Text>
+                      <IconEnviar color="#ffffff" size={16} />
+                    </View>
+                  </Pressable>
+                ) : (
+                  <Pressable onPress={enviarQueixa} style={({ pressed }) => [styles.composerSend, !queixaPronta && styles.composerSendOff, pressed && styles.primaryPressed]} accessibilityRole="button" accessibilityLabel="Começar consulta">
+                    <IconEnviar color="#ffffff" size={20} />
+                  </Pressable>
+                )}
               </View>
+              {VARIANTE_CTA === 'A' ? (
+                <Pressable onPress={enviarQueixa} style={({ pressed }) => [styles.headCtaA, pressed && styles.primaryPressed]} accessibilityRole="button">
+                  <Text style={styles.headCtaAText}>Falar com um médico agora</Text>
+                </Pressable>
+              ) : VARIANTE_CTA === 'C' ? (
+                <Pressable onPress={enviarQueixa} style={({ pressed }) => [styles.headCtaC, pressed && styles.primaryPressed]} accessibilityRole="button">
+                  <Text style={styles.headCtaCText}>Falar com um médico agora</Text>
+                </Pressable>
+              ) : null}
               <View style={styles.headNoteRow}>
                 <Text style={styles.headNote}><Text style={styles.headNoteStrong}>R$ 49,90</Text> sem mensalidade</Text>
                 <Pressable onPress={() => onNovaConsulta()} hitSlop={8}><Text style={styles.headNoteLink}>É para outra pessoa?</Text></Pressable>
@@ -2089,6 +2109,15 @@ const styles = StyleSheet.create({
   docCard: { backgroundColor: themeColor('#ffffff', '#141c18'), borderRadius: 18, paddingHorizontal: 16, marginBottom: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(128,140,134,0.28)' },
   testeLink: { alignSelf: 'center', marginTop: 14 },
   testeLinkText: { color: '#8BDD86', fontSize: 13.5, fontWeight: '600', textDecorationLine: 'underline' },
+  headCta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, minHeight: 54, borderRadius: 18, backgroundColor: '#8BDD86', marginTop: 12 },
+  headCtaText: { color: '#123D2D', fontSize: 16.5, fontWeight: '800', letterSpacing: -.2 },
+  headCtaA: { alignItems: 'center', justifyContent: 'center', minHeight: 52, borderRadius: 18, backgroundColor: '#ffffff', marginTop: 10 },
+  headCtaAText: { color: '#123D2D', fontSize: 16, fontWeight: '700', letterSpacing: -.2 },
+  headCtaC: { alignItems: 'center', justifyContent: 'center', minHeight: 50, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', marginTop: 10 },
+  headCtaCText: { color: '#ffffff', fontSize: 16, fontWeight: '600', letterSpacing: -.2 },
+  composerPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, borderRadius: 22, paddingHorizontal: 17, overflow: 'hidden', shadowColor: '#1F6B4D', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  composerPillInner: { flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 1 },
+  composerPillText: { color: '#ffffff', fontSize: 15, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.18)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } },
   homeRoot: { flex: 1, backgroundColor: themeColor('#F3F5F1', '#0c1110') },
   homeStatusBand: { position: 'absolute', top: 0, left: 0, right: 0, height: 120, backgroundColor: '#123D2D' },
   homeSafe: { flex: 1 },
@@ -2100,7 +2129,7 @@ const styles = StyleSheet.create({
   bubbleAvatarText: { color: '#8BDD86', fontSize: 15, fontWeight: '900', letterSpacing: -.6 },
   bubble: { flexShrink: 1, backgroundColor: '#1C5240', borderRadius: 18, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 11 },
   bubbleText: { color: '#ffffff', fontSize: COMPACTO ? 15 : 16, lineHeight: COMPACTO ? 20 : 22, fontWeight: '500', letterSpacing: -.2 },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 58, borderRadius: 24, backgroundColor: '#F3F5F1', paddingLeft: 18, paddingRight: 7, paddingBottom: 7, marginTop: 22 },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 58, borderRadius: 24, backgroundColor: '#F3F5F1', paddingLeft: 18, paddingRight: 7, paddingBottom: 7, marginTop: COMPACTO ? 16 : 20 },
   composerPlaceholder: { flex: 1, color: '#5E6B65', fontSize: 16 },
   composerSend: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#1F6B4D', alignItems: 'center', justifyContent: 'center' },
   headNote: { color: '#9FC7B1', fontSize: 13 },

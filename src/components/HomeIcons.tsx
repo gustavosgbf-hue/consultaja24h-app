@@ -118,3 +118,33 @@ export function FadeMenta() {
     </View>
   );
 }
+
+// Efeito "vidro" desenhado em SVG (não depende de módulo nativo, sai por OTA):
+// verde translúcido, reflexo claro no topo, brilho na base e borda clara.
+export function VidroPilula({ raio = 22 }: { raio?: number }) {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id="vpBase" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#2f8f66" stopOpacity={0.92} />
+            <Stop offset="1" stopColor="#174f3a" stopOpacity={0.94} />
+          </LinearGradient>
+          <LinearGradient id="vpTopo" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#ffffff" stopOpacity={0.5} />
+            <Stop offset="0.48" stopColor="#ffffff" stopOpacity={0.08} />
+            <Stop offset="0.5" stopColor="#ffffff" stopOpacity={0} />
+          </LinearGradient>
+          <RadialGradient id="vpBase2" cx="50%" cy="115%" r="70%">
+            <Stop offset="0" stopColor="#8BDD86" stopOpacity={0.55} />
+            <Stop offset="1" stopColor="#8BDD86" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" rx={raio} fill="url(#vpBase)" />
+        <Rect x="0" y="0" width="100%" height="100%" rx={raio} fill="url(#vpBase2)" />
+        <Rect x="1.5" y="1.5" width="97%" height="52%" rx={raio - 2} fill="url(#vpTopo)" />
+        <Rect x="0.5" y="0.5" width="99%" height="96%" rx={raio - 0.5} fill="none" stroke="#ffffff" strokeOpacity={0.45} strokeWidth={1} />
+      </Svg>
+    </View>
+  );
+}
