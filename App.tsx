@@ -45,6 +45,8 @@ import {
   type RenovacaoPaciente,
   type TriageMessage,
   type AtendimentoEmAndamento,
+  encerrarTesteBeta,
+  isContaTeste,
 } from './src/api/client';
 import {
   clearSessionToken,
@@ -747,7 +749,13 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
               <Text style={styles.headActiveText}>{atendimentoEmAndamento?.etapa === 'pagamento' ? 'Seu pagamento ainda precisa ser concluído.' : atendimentoEmAndamento?.etapa === 'triagem' ? 'Pagamento confirmado. Continue sua triagem.' : atendimentoEmAndamento?.etapa === 'fila' ? 'Triagem concluída. Acompanhe o atendimento.' : atendimentoAtivo.medico_nome ? 'Voltar para a conversa com ' + atendimentoAtivo.medico_nome + '.' : 'Retome de onde você parou.'}</Text>
               <View style={styles.headActiveButton}><Text style={styles.headActiveButtonText}>Continuar atendimento</Text></View>
             </Pressable>
-          ) : (
+          ) : null}
+          {atendimentoAtivo && isContaTeste(paciente.tel) ? (
+            <Pressable onPress={() => confirmarEncerrarTeste(onAtualizar)} hitSlop={8} style={styles.testeLink}>
+              <Text style={styles.testeLinkText}>Encerrar teste e voltar ao início</Text>
+            </Pressable>
+          ) : null}
+          {atendimentoAtivo ? null : (
             <>
               <View style={styles.bubbleRow}>
                 <View style={styles.bubbleAvatar}><Text style={styles.bubbleAvatarText}>Já</Text></View>
@@ -1482,6 +1490,7 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
     if (etapaConsulta === 'pagamento') return mudarEtapa('dados', -1);
     if (etapaConsulta === 'fila') return motion.close();
     if (etapaConsulta === 'triagem') {
+      if (isContaTeste(paciente.tel)) return confirmarEncerrarTeste(onVoltar);
       Alert.alert('Pagamento já confirmado', 'Conclua a triagem para seguir ao atendimento.');
     }
   }
@@ -1869,6 +1878,21 @@ function InternalWebScreen({ title, url, onVoltar }: { title: string; url: strin
   );
 }
 
+function confirmarEncerrarTeste(aoEncerrar: () => void) {
+  Alert.alert('Conta de teste', 'Encerrar este atendimento de teste e voltar ao início?', [
+    { text: 'Cancelar', style: 'cancel' },
+    {
+      text: 'Encerrar teste',
+      style: 'destructive',
+      onPress: () => {
+        encerrarTesteBeta()
+          .then(() => aoEncerrar())
+          .catch(() => Alert.alert('Conta de teste', 'Não foi possível encerrar o teste agora.'));
+      },
+    },
+  ]);
+}
+
 function PageHeader({ title, onVoltar }: { title: string; onVoltar: () => void }) {
   return <View style={styles.pageHeader}><Pressable onPress={onVoltar} style={styles.backButton}><Text style={styles.backText}>‹</Text></Pressable><Text style={styles.pageTitle}>{title}</Text><View style={{ width: 42 }} /></View>;
 }
@@ -2038,6 +2062,8 @@ const styles = StyleSheet.create({
   rateLink: { marginTop: 4, alignSelf: 'flex-start' },
   rateLinkText: { color: '#8BDD86', fontSize: 13, fontWeight: '600' },
   docCard: { backgroundColor: themeColor('#ffffff', '#141c18'), borderRadius: 18, paddingHorizontal: 16, marginBottom: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: themeColor('#e1e6e2', '#222c27') },
+  testeLink: { alignSelf: 'center', marginTop: 14 },
+  testeLinkText: { color: '#8BDD86', fontSize: 13.5, fontWeight: '600', textDecorationLine: 'underline' },
   homeRoot: { flex: 1, backgroundColor: themeColor('#F3F5F1', '#0c1110') },
   homeStatusBand: { position: 'absolute', top: 0, left: 0, right: 0, height: 120, backgroundColor: '#123D2D' },
   homeSafe: { flex: 1 },

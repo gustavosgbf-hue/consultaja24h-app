@@ -427,3 +427,12 @@ export async function carregarPushMarketing() {
 export async function salvarPushMarketing(autorizado:boolean) {
   return postJson<{ok:boolean; autorizado:boolean}>('/api/paciente/push-marketing',{autorizado},true);
 }
+
+// Conta de teste (telefone 98900000000): encerra atendimentos demonstrativos abertos.
+export const TELEFONE_CONTA_TESTE = '98900000000';
+export function isContaTeste(tel?: string | null) {
+  return String(tel || '').replace(/\D/g, '').slice(-11) === TELEFONE_CONTA_TESTE;
+}
+export async function encerrarTesteBeta() {
+  return postJson<{ ok: boolean; encerrados: number }>('/api/paciente/beta/encerrar', {}, true);
+}
