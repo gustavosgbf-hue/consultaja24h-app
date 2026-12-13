@@ -62,7 +62,7 @@ import PagamentoConsulta from './src/components/PagamentoConsulta';
 import ChatPaciente from './src/components/ChatPaciente';
 import { abrirAvaliacaoNaLoja, verificarAvaliacaoPendenteNoRetorno } from './src/storeReview';
 import ThemeToggle from './src/components/ThemeToggle';
-import { IconReceita, IconPasta, IconSeta, IconEnviar, VidroPilula } from './src/components/HomeIcons';
+import { IconReceita, IconPasta, IconSeta, IconEnviar } from './src/components/HomeIcons';
 import TypingText from './src/components/TypingText';
 import { FadeMenta } from './src/components/HomeIcons';
 import AuroraBackground from './src/components/AuroraBackground';
@@ -802,7 +802,6 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
                 />
                 {VARIANTE_CTA === 'B' ? (
                   <Pressable onPress={enviarQueixa} style={({ pressed }) => [styles.composerPill, pressed && styles.primaryPressed]} accessibilityRole="button" accessibilityLabel="Começar consulta">
-                    <VidroPilula raio={22} />
                     <View style={styles.composerPillInner}>
                       <Text style={styles.composerPillText}>Consultar</Text>
                       <IconEnviar color="#ffffff" size={16} />
@@ -2115,9 +2114,9 @@ const styles = StyleSheet.create({
   headCtaAText: { color: '#123D2D', fontSize: 16, fontWeight: '700', letterSpacing: -.2 },
   headCtaC: { alignItems: 'center', justifyContent: 'center', minHeight: 50, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', marginTop: 10 },
   headCtaCText: { color: '#ffffff', fontSize: 16, fontWeight: '600', letterSpacing: -.2 },
-  composerPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, borderRadius: 22, paddingHorizontal: 17, overflow: 'hidden', shadowColor: '#1F6B4D', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  composerPill: { flexDirection: 'row', alignItems: 'center', height: 44, borderRadius: 22, paddingHorizontal: 18, backgroundColor: '#123D2D' },
   composerPillInner: { flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 1 },
-  composerPillText: { color: '#ffffff', fontSize: 15, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.18)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } },
+  composerPillText: { color: '#ffffff', fontSize: 15, fontWeight: '600', letterSpacing: -.1 },
   homeRoot: { flex: 1, backgroundColor: themeColor('#F3F5F1', '#0c1110') },
   homeStatusBand: { position: 'absolute', top: 0, left: 0, right: 0, height: 120, backgroundColor: '#123D2D' },
   homeSafe: { flex: 1 },
