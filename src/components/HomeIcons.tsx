@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 type P = { color?: string; size?: number };
@@ -146,5 +147,34 @@ export function VidroPilula({ raio = 22 }: { raio?: number }) {
         <Rect x="0.5" y="0.5" width="99%" height="96%" rx={raio - 0.5} fill="none" stroke="#ffffff" strokeOpacity={0.45} strokeWidth={1} />
       </Svg>
     </View>
+  );
+}
+
+// Seta que dá um "pulinho" para cima a cada poucos segundos, chamando para a ação.
+// Para quando o paciente começa a digitar e respeita "Reduzir movimento".
+export function SetaChamativa({ ativa = true, color = '#ffffff', size = 16 }: { ativa?: boolean; color?: string; size?: number }) {
+  const y = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!ativa) { y.setValue(0); return; }
+    let loop: Animated.CompositeAnimation | null = null;
+    let vivo = true;
+    AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then((reduzir) => {
+      if (!vivo || reduzir) return;
+      loop = Animated.loop(Animated.sequence([
+        Animated.delay(2600),
+        Animated.timing(y, { toValue: -4, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(y, { toValue: 0, duration: 260, easing: Easing.bounce, useNativeDriver: true }),
+        Animated.delay(140),
+        Animated.timing(y, { toValue: -4, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(y, { toValue: 0, duration: 260, easing: Easing.bounce, useNativeDriver: true }),
+      ]));
+      loop.start();
+    });
+    return () => { vivo = false; loop?.stop(); };
+  }, [ativa, y]);
+  return (
+    <Animated.View style={{ transform: [{ translateY: y }] }}>
+      <IconEnviar color={color} size={size} />
+    </Animated.View>
   );
 }

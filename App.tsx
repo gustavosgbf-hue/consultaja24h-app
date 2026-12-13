@@ -62,7 +62,7 @@ import PagamentoConsulta from './src/components/PagamentoConsulta';
 import ChatPaciente from './src/components/ChatPaciente';
 import { abrirAvaliacaoNaLoja, verificarAvaliacaoPendenteNoRetorno } from './src/storeReview';
 import ThemeToggle from './src/components/ThemeToggle';
-import { IconReceita, IconPasta, IconSeta, IconEnviar } from './src/components/HomeIcons';
+import { IconReceita, IconPasta, IconSeta, IconEnviar, SetaChamativa } from './src/components/HomeIcons';
 import TypingText from './src/components/TypingText';
 import { FadeMenta } from './src/components/HomeIcons';
 import AuroraBackground from './src/components/AuroraBackground';
@@ -804,7 +804,7 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
                   <Pressable onPress={enviarQueixa} style={({ pressed }) => [styles.composerPill, pressed && styles.primaryPressed]} accessibilityRole="button" accessibilityLabel="Começar consulta">
                     <View style={styles.composerPillInner}>
                       <Text style={styles.composerPillText}>Consultar</Text>
-                      <IconEnviar color="#ffffff" size={16} />
+                      <SetaChamativa ativa={!queixaRascunho} />
                     </View>
                   </Pressable>
                 ) : (
