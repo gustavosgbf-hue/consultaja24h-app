@@ -8,7 +8,7 @@
 //  - nenhuma aba com informação clínica abre sem login.
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator, Alert, DynamicColorIOS, KeyboardAvoidingView, Platform, Pressable, SafeAreaView,
+  ActivityIndicator, Alert, DynamicColorIOS, KeyboardAvoidingView, Linking, Platform, Pressable, SafeAreaView,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import ThemeToggle from './ThemeToggle';
@@ -341,6 +341,10 @@ export default function Visitante({ onEntrar, onConcluido }: {
                   <View style={{ flex: 1 }}><Text style={s.passoT}>{t}</Text><Text style={s.passoD}>{d}</Text></View>
                 </View>
               ))}
+              <Pressable onPress={() => { void Linking.openURL('https://consultaja24h.com.br/renovacao-de-receita'); }} style={({ pressed }) => [s.renova, pressed && s.btnPressed]}>
+                <View style={{ flex: 1 }}><Text style={s.passoT}>Sua receita acabou?</Text><Text style={s.passoD}>Renove a receita de uso contínuo.</Text></View>
+                <Text style={s.renovaBtn}>Renovar</Text>
+              </Pressable>
               <View style={s.selos}>
                 {['Médicos com CRM', '24 horas', 'Sigilo médico'].map((t) => (
                   <View key={t} style={s.selo}><IconCheck color="#2E8A5E" size={13} /><Text style={s.seloText}>{t}</Text></View>
@@ -394,6 +398,8 @@ const s = StyleSheet.create({
   selos: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 8, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(128,140,134,0.35)' },
   selo: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   seloText: { color: MUTED, fontSize: 12.5 },
+  renova: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 15, marginTop: 4, marginBottom: 6, backgroundColor: themeColor('#e6f4e3', '#132a21') },
+  renovaBtn: { color: themeColor('#123D2D', '#8BDD86'), fontSize: 14.5, fontWeight: '700' },
   voltar: { alignSelf: 'flex-start', paddingVertical: 6, marginBottom: 10 },
   voltarText: { color: MUTED, fontSize: 15, fontWeight: '600' },
   resumo: { flexDirection: 'row', alignItems: 'center', backgroundColor: CAMPO, borderRadius: 18, padding: 15, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(128,140,134,0.28)' },
