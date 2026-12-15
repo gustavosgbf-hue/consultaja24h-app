@@ -17,7 +17,14 @@ export type IosTelemetryEvent =
   | 'ios_pix_app_returned'
   | 'ios_pix_verify_tapped'
   | 'ios_pix_screen_closed'
-  | 'ios_card_selected';
+  | 'ios_card_selected'
+  // Fluxo do visitante (entrada sem login)
+  | 'ios_guest_home_view'
+  | 'ios_guest_complaint_submitted'
+  | 'ios_guest_phone_submitted'
+  | 'ios_guest_identity_submitted'
+  | 'ios_guest_paid'
+  | 'ios_guest_access_confirmed';
 
 let installIdPromise: Promise<string> | null = null;
 

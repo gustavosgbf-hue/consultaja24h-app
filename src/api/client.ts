@@ -67,6 +67,8 @@ export type IniciarAtendimentoInput = {
   dataNascimento?: string;
   triagem: string;
   atendimentoParaTerceiro?: boolean;
+  // Visitante: cria o atendimento sem sessão, como o site (chave de acesso por atendimento).
+  visitante?: boolean;
 };
 
 export type IniciarAtendimentoResponse = {
@@ -245,7 +247,7 @@ export async function iniciarAtendimento(input: IniciarAtendimentoInput) {
     atendimento_para_terceiro: !!input.atendimentoParaTerceiro,
     origem: `app_${Platform.OS}`,
     attribution,
-  }, true);
+  }, !input.visitante);
   if (result.atendimentoId) void trackIosEvent('ios_consulta_started', result.atendimentoId);
   return result;
 }

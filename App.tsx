@@ -62,6 +62,8 @@ import PagamentoConsulta from './src/components/PagamentoConsulta';
 import ChatPaciente from './src/components/ChatPaciente';
 import { abrirAvaliacaoNaLoja, verificarAvaliacaoPendenteNoRetorno } from './src/storeReview';
 import ThemeToggle from './src/components/ThemeToggle';
+import Visitante from './src/components/Visitante';
+import BarraInferior, { type AbaInferior } from './src/components/BarraInferior';
 import { IconReceita, IconPasta, IconSeta, IconEnviar, SetaChamativa } from './src/components/HomeIcons';
 import TypingText from './src/components/TypingText';
 import { FadeMenta } from './src/components/HomeIcons';
@@ -88,7 +90,10 @@ Se houver um sinal de alarme importante, deixe isso claro sem alarmismo e ainda 
 Nunca presuma ausência de alergias, medicamentos, comorbidades ou gestação: se não foram perguntados ou respondidos, escreva "Não informado". Preserve o relato original e não transforme suposições em fatos. Depois que a solicitação de documento tiver sido respondida, NÃO faça outra pergunta. Responda exatamente começando por TRIAGEM_CONCLUIDA: e depois gere um resumo clínico objetivo com: Queixa principal; Tempo/evolução; Intensidade/febre; Sintomas associados; Alergias; Comorbidades; Medicações em uso; Sinais de alarme; Solicitação/observações.
 Nunca use o prefixo TRIAGEM_CONCLUIDA: antes de ter feito pelo menos uma pergunta clínica adicional e antes de o paciente responder sobre atestado/receita/declaração/outro documento.`;
 
-type Tela = 'home' | 'finalizacao' | 'perfil' | 'nova-consulta' | 'documentos' | 'historico-chat' | 'servicos' | 'web' | 'renovacao';
+type Tela = 'home' | 'finalizacao' | 'perfil' | 'nova-consulta' | 'documentos' | 'historico-chat' | 'servicos' | 'web' | 'renovacao' | 'consultas';
+
+// Fluxo de visitante (sem login na entrada). Em teste nesta branch.
+const FLUXO_VISITANTE = true;
 type AtendimentoPara = 'mim' | 'outra-pessoa';
 type EtapaConsulta = 'dados' | 'pagamento' | 'triagem' | 'fila' | 'chat';
 const finalNavigationPolishApplied = true;
@@ -271,12 +276,13 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   const [renovacoes, setRenovacoes] = useState<RenovacaoPaciente[]>([]);
   const [renovacaoSelecionada, setRenovacaoSelecionada] = useState<RenovacaoPaciente | null>(null);
   const [historicoSelecionado, setHistoricoSelecionado] = useState<AtendimentoHistorico | null>(null);
-  const [historicoOrigem, setHistoricoOrigem] = useState<'home' | 'documentos'>('home');
+  const [historicoOrigem, setHistoricoOrigem] = useState<'home' | 'documentos' | 'consultas'>('home');
   const [mostrarHistoricoCompleto, setMostrarHistoricoCompleto] = useState(false);
   const [webPage, setWebPage] = useState<{ title: string; url: string } | null>(null);
   const [atendimentoEmAndamento, setAtendimentoEmAndamento] = useState<AtendimentoEmAndamento | null>(null);
   const [retomarAtendimento, setRetomarAtendimento] = useState<AtendimentoEmAndamento | null>(null);
   const [queixaHome, setQueixaHome] = useState('');
+  const [mostrarLogin, setMostrarLogin] = useState(!FLUXO_VISITANTE);
   const homeScrollOffsetRef = useRef(0);
 
   useEffect(() => {
@@ -510,9 +516,17 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     setEmailMascarado('');
   }
 
+  function irParaAba(aba: AbaInferior) {
+    if (aba === 'inicio') setTela('home');
+    if (aba === 'consultas') setTela('consultas');
+    if (aba === 'documentos') setTela('documentos');
+    if (aba === 'conta') setTela('perfil');
+  }
+
   async function sair() {
     await clearSessionToken();
     setPaciente(null);
+    setMostrarLogin(!FLUXO_VISITANTE);
     setAgendamentos([]);
     setHistorico([]);
     setDocumentos([]);
@@ -530,6 +544,25 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
 
   if (booting) {
     return <AppSkeleton />;
+  }
+
+  if (!paciente && !mostrarLogin) {
+    return (
+      <Visitante
+        onEntrar={() => setMostrarLogin(true)}
+        onConcluido={async (r) => {
+          await saveSessionToken(r.token);
+          setPaciente(r.paciente);
+          setQueixaHome(r.queixa);
+          try {
+            const ativo = await carregarAtendimentoEmAndamento();
+            setRetomarAtendimento(ativo?.atendimento || null);
+          } catch { setRetomarAtendimento(null); }
+          setTela('nova-consulta');
+          void carregarHome();
+        }}
+      />
+    );
   }
 
   if (!paciente) {
@@ -557,14 +590,15 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
               <View style={styles.card}>
                 <Badge text="ACESSO DO PACIENTE" />
                 <Text style={styles.cardTitle}>Entre com seu celular</Text>
-                <Text style={styles.cardSubtitle}>Use o número informado nas suas consultas. Se já houver um cadastro vinculado, enviaremos o código para o e-mail cadastrado.</Text>
+                <Text style={styles.cardSubtitle}>Enviaremos um código de acesso para o e-mail do seu cadastro.</Text>
                 <Text style={styles.inputLabel}>Número de celular</Text>
                 <View style={styles.phoneRow}>
                   <View style={styles.countryBox}><Text style={styles.countryText}>+55</Text></View>
                   <TextInput value={telefone} onChangeText={(valor) => setTelefone(formatarTelefone(valor))} placeholder="(98) 99999-9999" placeholderTextColor="#9e9b96" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" style={[styles.input, styles.phoneInput]} maxLength={15} />
                 </View>
                 <PrimaryButton label="Continuar" loading={loading} onPress={continuarComTelefone} />
-                <Text style={styles.privacyText}>Seu celular é usado para localizar o cadastro do paciente. Dados do pagador não são usados como identidade clínica.</Text>
+                {FLUXO_VISITANTE ? <Pressable onPress={() => setMostrarLogin(false)} style={styles.singleSecondary}><Text style={styles.secondaryActionText}>Voltar ao início</Text></Pressable> : null}
+                <Text style={styles.privacyText}>Seu histórico fica protegido por sigilo médico.</Text>
               </View>
               <Text style={styles.helperText}>Primeiro acesso ao app? Confirmaremos seus dados antes de vincular seu histórico.</Text>
             </>
@@ -625,7 +659,12 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   }
 
   if (tela === 'perfil') {
-    return <Perfil paciente={paciente} onVoltar={() => setTela('home')} onSair={sair} />;
+    return (
+      <View style={{ flex: 1 }}>
+        <Perfil paciente={paciente} onVoltar={() => setTela('home')} onSair={sair} />
+        <BarraInferior ativa="conta" onSelecionar={irParaAba} />
+      </View>
+    );
   }
 
   if (tela === 'nova-consulta') {
@@ -633,10 +672,15 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   }
 
   if (tela === 'documentos') {
-    return <DocumentosPaciente documentos={documentos} onVoltar={() => setTela('home')} onAbrirConsulta={(id) => {
-      const item = historico.find((h) => h.id === id) || null;
-      if (item) { setHistoricoOrigem('documentos'); setHistoricoSelecionado(item); setTela('historico-chat'); }
-    }} />;
+    return (
+      <View style={{ flex: 1 }}>
+        <DocumentosPaciente documentos={documentos} onVoltar={() => setTela('home')} onAbrirConsulta={(id) => {
+          const item = historico.find((h) => h.id === id) || null;
+          if (item) { setHistoricoOrigem('documentos'); setHistoricoSelecionado(item); setTela('historico-chat'); }
+        }} />
+        <BarraInferior ativa="documentos" onSelecionar={irParaAba} />
+      </View>
+    );
   }
 
   if (tela === 'renovacao') {
@@ -651,11 +695,25 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     return <InternalWebScreen title={webPage.title} url={webPage.url} onVoltar={() => { const voltarHome = webPage.title === 'Renovar receita' || webPage.title === 'Psicologia'; const eraRenovacao = webPage.title === 'Renovar receita'; setWebPage(null); setTela(voltarHome ? 'home' : 'servicos'); if (eraRenovacao) carregarHome(); }} />;
   }
 
+  if (tela === 'consultas') {
+    return (
+      <View style={{ flex: 1 }}>
+        <ConsultasPaciente
+          historico={historico}
+          atendimentoEmAndamento={atendimentoEmAndamento}
+          onRetomar={(item) => { setRetomarAtendimento(item); setTela('nova-consulta'); }}
+          onAbrir={(item) => { setHistoricoOrigem('consultas'); setHistoricoSelecionado(item); setTela('historico-chat'); }}
+        />
+        <BarraInferior ativa="consultas" onSelecionar={irParaAba} />
+      </View>
+    );
+  }
+
   if (tela === 'historico-chat' && historicoSelecionado) {
     return (
       <HistoricoChatPage
         item={historicoSelecionado}
-        onVoltar={() => { setTela(historicoOrigem === 'documentos' ? 'documentos' : 'home'); setHistoricoSelecionado(null); }}
+        onVoltar={() => { setTela(historicoOrigem === 'documentos' ? 'documentos' : historicoOrigem === 'consultas' ? 'consultas' : 'home'); setHistoricoSelecionado(null); }}
       />
     );
   }
@@ -683,11 +741,12 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       onPsicologia={() => { setWebPage({ title: 'Psicologia', url: 'https://consultaja24h.com.br/psicologo-online' }); setTela('web'); }}
       onAbrirRenovacao={(item) => { setRenovacaoSelecionada(item); setTela('renovacao'); }}
       onAbrirAtendimento={(item) => { setHistoricoOrigem('home'); setHistoricoSelecionado(item); setTela('historico-chat'); }}
+      onAba={irParaAba}
     />
   );
 }
 
-function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndamento, documentos, renovacoes, loading, initialScrollOffset, onScrollOffset, mostrarTudo, onMostrarTudo, onAtualizar, onPerfil, onNovaConsulta, onRetomarAtendimento, onDocumentos, onRenovacao, onEspecialistas, onPsicologia, onAbrirRenovacao, onAbrirAtendimento }: {
+function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndamento, documentos, renovacoes, loading, initialScrollOffset, onScrollOffset, mostrarTudo, onMostrarTudo, onAtualizar, onPerfil, onNovaConsulta, onRetomarAtendimento, onDocumentos, onRenovacao, onEspecialistas, onPsicologia, onAbrirRenovacao, onAbrirAtendimento, onAba }: {
   paciente: Paciente;
   agendamentos: Agendamento[];
   historico: AtendimentoHistorico[];
@@ -709,6 +768,7 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
   onPsicologia: () => void;
   onAbrirRenovacao: (item: RenovacaoPaciente) => void;
   onAbrirAtendimento: (item: AtendimentoHistorico) => void;
+  onAba: (aba: AbaInferior) => void;
 }) {
   const primeiroNome = paciente.nome?.split(' ')[0] || 'Paciente';
   const historicoConsultas = historico.filter((item) => !String(item.tipo || '').toLowerCase().startsWith('renovacao_'));
@@ -924,6 +984,7 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
 
       </ScrollView>
     </SafeAreaView>
+    <BarraInferior ativa="inicio" onSelecionar={onAba} />
     </View>
   );
 }
@@ -1014,6 +1075,38 @@ function RenewalStep({ title, done, active, last }: { title: string; done?: bool
     </View>
     <Text style={[styles.renewalStepText, (done || active) && styles.renewalStepTextActive]}>{title}</Text>
   </View>;
+}
+
+function ConsultasPaciente({ historico, atendimentoEmAndamento, onRetomar, onAbrir }: {
+  historico: AtendimentoHistorico[];
+  atendimentoEmAndamento: AtendimentoEmAndamento | null;
+  onRetomar: (item: AtendimentoEmAndamento) => void;
+  onAbrir: (item: AtendimentoHistorico) => void;
+}) {
+  return (
+    <SafeAreaView style={styles.safe}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
+        <Text style={styles.consultasTitulo}>Consultas</Text>
+        {atendimentoEmAndamento ? (
+          <Pressable onPress={() => onRetomar(atendimentoEmAndamento)} style={({ pressed }) => [styles.consultaAtiva, pressed && styles.primaryPressed]}>
+            <Text style={styles.consultaAtivaRotulo}>Em andamento</Text>
+            <Text style={styles.consultaAtivaTexto}>Continuar atendimento</Text>
+          </Pressable>
+        ) : null}
+        {historico.length === 0 ? (
+          <Text style={styles.consultasVazio}>Suas consultas aparecem aqui depois do primeiro atendimento.</Text>
+        ) : historico.map((item) => (
+          <Pressable key={item.id} onPress={() => onAbrir(item)} style={({ pressed }) => [styles.lineRow, styles.docCard, pressed && styles.homeServiceRowPressed]}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.lineTitle}>{item.medico_nome ? 'Consulta com ' + item.medico_nome : 'Consulta médica'}</Text>
+              <Text style={styles.lineText}>{formatarData(item.criado_em) || 'Atendimento'}</Text>
+            </View>
+            <IconSeta />
+          </Pressable>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
+  );
 }
 
 function DocumentosPaciente({ documentos, onVoltar, onAbrirConsulta }: {
@@ -1251,7 +1344,7 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
     }
     const queixaSalva = String(atendimentoInicial.queixa || atendimentoInicial.triagem || '').trim();
     const queixaBase = queixaSalva && !queixaSalva.startsWith('(') && !/^(queixa (não |nao )?informada|queixa informada anteriormente)$/i.test(queixaSalva) ? queixaSalva : '';
-    setQueixa(queixaBase);
+    setQueixa(queixaBase || String(queixaInicial || '').trim());
 
     setPagamentoRecuperado(atendimentoInicial);
     if (atendimentoInicial.etapa === 'pagamento') {
@@ -1283,7 +1376,8 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
         setTriagemLoading(false);
         return;
       }
-      const history: TriageMessage[] = [{ role: 'user', content: queixaBase ? `Queixa inicial informada pelo paciente: ${queixaBase}` : 'O paciente não conseguiu registrar sua queixa inicial. Pergunte qual é o motivo da consulta antes das outras perguntas.' }];
+      const queixaTriagem = queixaBase || String(queixaInicial || '').trim();
+      const history: TriageMessage[] = [{ role: 'user', content: queixaTriagem ? `Queixa inicial informada pelo paciente: ${queixaTriagem}` : 'O paciente não conseguiu registrar sua queixa inicial. Pergunte qual é o motivo da consulta antes das outras perguntas.' }];
       setTriageMessages(history);
       setPerguntaAtual('');
       setRespostaTriagem('');
@@ -2117,6 +2211,11 @@ const styles = StyleSheet.create({
   composerPill: { flexDirection: 'row', alignItems: 'center', height: 44, borderRadius: 22, paddingHorizontal: 18, backgroundColor: '#123D2D' },
   composerPillInner: { flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 1 },
   composerPillText: { color: '#ffffff', fontSize: 15, fontWeight: '600', letterSpacing: -.1 },
+  consultasTitulo: { color: themeColor('#10231B', '#ffffff'), fontSize: 28, fontWeight: '800', letterSpacing: -0.8, marginBottom: 16 },
+  consultasVazio: { color: themeColor('#5E6B65', '#94a39c'), fontSize: 14.5, lineHeight: 20, marginTop: 8 },
+  consultaAtiva: { backgroundColor: '#123D2D', borderRadius: 18, padding: 16, marginBottom: 14 },
+  consultaAtivaRotulo: { color: '#8BDD86', fontSize: 12.5, fontWeight: '700' },
+  consultaAtivaTexto: { color: '#ffffff', fontSize: 16.5, fontWeight: '700', marginTop: 4 },
   homeRoot: { flex: 1, backgroundColor: themeColor('#F3F5F1', '#0c1110') },
   homeStatusBand: { position: 'absolute', top: 0, left: 0, right: 0, height: 120, backgroundColor: '#123D2D' },
   homeSafe: { flex: 1 },

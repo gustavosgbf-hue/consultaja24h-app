@@ -21,6 +21,7 @@ import StripeCardForm from './StripeCardForm';
 
 type Props = {
   pacienteLogado: Paciente;
+  visitante?: boolean;
   atendimentoParaTerceiro: boolean;
   pacienteNome: string;
   pacienteCpf: string;
@@ -50,6 +51,7 @@ function formatarValor(valor?: number) {
 
 export default function PagamentoConsulta({
   pacienteLogado,
+  visitante = false,
   atendimentoParaTerceiro,
   pacienteNome,
   pacienteCpf,
@@ -146,6 +148,7 @@ export default function PagamentoConsulta({
       dataNascimento: pacienteNascimento || undefined,
       triagem: '(aguardando pagamento)',
       atendimentoParaTerceiro,
+      visitante,
     });
     if (!criado.atendimentoId) throw new Error('Não foi possível criar o atendimento.');
     setAtendimentoId(criado.atendimentoId);
