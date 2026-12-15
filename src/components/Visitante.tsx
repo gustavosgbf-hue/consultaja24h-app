@@ -346,7 +346,7 @@ export default function Visitante({ onEntrar, onConcluido }: {
                 <Text style={s.renovaBtn}>Renovar</Text>
               </Pressable>
               <View style={s.selos}>
-                {['Médicos com CRM', '24 horas', 'Sigilo médico'].map((t) => (
+                {['Atendimento médico', '24 horas', 'Sigilo médico'].map((t) => (
                   <View key={t} style={s.selo}><IconCheck color="#2E8A5E" size={13} /><Text style={s.seloText}>{t}</Text></View>
                 ))}
               </View>
