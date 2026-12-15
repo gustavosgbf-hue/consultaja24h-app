@@ -23,4 +23,4 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           CI: "1"
-        run: npx eas-cli@latest update --channel production --environment production --platform all --message "Home nova: chat na entrada, queixa direto ao pagamento"
+        run: npx eas-cli@latest update --channel production --environment production --platform all --message "Home nova e telemetria do Pix no iPhone"
