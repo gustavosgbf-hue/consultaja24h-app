@@ -577,10 +577,16 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     );
   }
 
+  // Renovação de receita do visitante: dentro do app, como para quem está logado.
+  if (!paciente && !mostrarLogin && webPage) {
+    return <InternalWebScreen title={webPage.title} url={webPage.url} onVoltar={() => setWebPage(null)} />;
+  }
+
   if (!paciente && !mostrarLogin) {
     return (
       <Visitante
         onEntrar={() => setMostrarLogin(true)}
+        onRenovar={() => setWebPage({ title: 'Renovar receita', url: URL_RENOVACAO })}
         onConsulta={setConsultaVisitante}
       />
     );

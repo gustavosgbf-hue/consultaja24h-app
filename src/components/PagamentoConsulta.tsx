@@ -18,7 +18,23 @@ import {
 import type { Paciente } from '../types';
 import { trackIosEvent } from '../attribution/iosTelemetry';
 import StripeCardForm from './StripeCardForm';
-import { BotaoPrincipal, COR, j, LinkSecundario, Pulso, Segmento, themeColor } from './Jornada';
+import Svg, { Path, Rect } from 'react-native-svg';
+import { BotaoPrincipal, COR, j, LinkSecundario, Pulso, themeColor } from './Jornada';
+
+// Símbolo do Pix (traço oficial simplificado) e cartão, minimalistas.
+const PIX_D = 'M5.283 18.36a3.505 3.505 0 0 0 2.493-1.032l3.6-3.6a.684.684 0 0 1 .946 0l3.613 3.613a3.504 3.504 0 0 0 2.493 1.032h.71l-4.56 4.56a3.647 3.647 0 0 1-5.156 0L4.85 18.36ZM18.428 5.627a3.505 3.505 0 0 0-2.493 1.032l-3.613 3.614a.67.67 0 0 1-.946 0l-3.6-3.6A3.505 3.505 0 0 0 5.283 5.64h-.434l4.573-4.572a3.646 3.646 0 0 1 5.156 0l4.559 4.559ZM1.068 9.422 3.79 6.699h1.492a2.483 2.483 0 0 1 1.744.722l3.6 3.6a1.73 1.73 0 0 0 2.443 0l3.614-3.613a2.482 2.482 0 0 1 1.744-.723h1.767l2.737 2.737a3.646 3.646 0 0 1 0 5.156l-2.736 2.736h-1.768a2.482 2.482 0 0 1-1.744-.722l-3.613-3.613a1.77 1.77 0 0 0-2.444 0l-3.6 3.6a2.483 2.483 0 0 1-1.744.722H3.791l-2.723-2.723a3.646 3.646 0 0 1 0-5.156';
+function IconePix({ ativo }: { ativo: boolean }) {
+  return <Svg width={22} height={22} viewBox="0 0 24 24"><Path d={PIX_D} fill={ativo ? '#32BCAD' : '#8A958F'} /></Svg>;
+}
+function IconeCartao({ ativo }: { ativo: boolean }) {
+  const c = ativo ? '#19845f' : '#8A958F';
+  return (
+    <Svg width={24} height={22} viewBox="0 0 24 24" fill="none">
+      <Rect x="2.5" y="5" width="19" height="14" rx="2.6" stroke={c} strokeWidth={1.8} />
+      <Path d="M2.5 9.5h19 M6 15h4" stroke={c} strokeWidth={1.8} strokeLinecap="round" />
+    </Svg>
+  );
+}
 import { FONTE, fw } from '../theme/fontes';
 
 type Props = {
@@ -484,18 +500,28 @@ export default function PagamentoConsulta({
             <Text style={p.preco}>{formatarValor(valor)}</Text>
           </View>
 
-          <Text style={[j.rotulo, { marginTop: 22 }]}>Como você quer pagar?</Text>
-          <Segmento
-            opcoes={[{ valor: 'pix', rotulo: 'Pix' }, { valor: 'cartao', rotulo: cardEnabled ? 'Cartão de crédito' : 'Cartão indisponível' }]}
-            valor={metodo}
-            onMudar={(m) => {
-              if (m === 'cartao') {
-                if (!cardEnabled) return;
-                setMetodo('cartao');
-                if (atendimentoId) void trackIosEvent('ios_card_selected', atendimentoId);
-              } else setMetodo('pix');
-            }}
-          />
+          <View style={p.metodos} accessibilityRole="radiogroup">
+            {(['pix', 'cartao'] as const).map((m) => {
+              const ativo = metodo === m;
+              const off = m === 'cartao' && !cardEnabled;
+              return (
+                <Pressable
+                  key={m}
+                  disabled={off}
+                  onPress={() => {
+                    setMetodo(m);
+                    if (m === 'cartao' && atendimentoId) void trackIosEvent('ios_card_selected', atendimentoId);
+                  }}
+                  style={({ pressed }) => [p.metodo, ativo && p.metodoOn, off && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.97 }] }]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: ativo, disabled: off }}
+                >
+                  {m === 'pix' ? <IconePix ativo={ativo} /> : <IconeCartao ativo={ativo} />}
+                  <Text style={[p.metodoT, ativo && p.metodoTOn]}>{m === 'pix' ? 'Pix' : 'Cartão'}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
 
           {metodo === 'pix' ? (
             <>
@@ -581,6 +607,11 @@ export default function PagamentoConsulta({
 
 const p = StyleSheet.create({
   resumo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  metodos: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  metodo: { flex: 1, height: 70, borderRadius: 16, borderWidth: 1.5, borderColor: COR.linha, backgroundColor: COR.campo, alignItems: 'center', justifyContent: 'center', gap: 5 },
+  metodoOn: { borderColor: themeColor('#19845f', '#9AD88C'), backgroundColor: COR.suave },
+  metodoT: { color: COR.apagado, fontSize: 14, fontFamily: fw('600') },
+  metodoTOn: { color: COR.tinta, fontFamily: fw('800') },
   cardT: { color: COR.tinta, fontSize: 15.5, fontFamily: fw('700'), letterSpacing: -0.2 },
   cardD: { fontFamily: FONTE.r, color: COR.apagado, fontSize: 13, lineHeight: 18, marginTop: 3 },
   preco: { color: COR.destaque, fontSize: 19, fontFamily: fw('800') },

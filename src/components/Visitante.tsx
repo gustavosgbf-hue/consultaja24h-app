@@ -97,8 +97,9 @@ function consultaDoAcesso(a: AcessoVisitante, etapa: ConsultaVisitante['etapa'],
   };
 }
 
-export default function Visitante({ onEntrar, onConsulta }: {
+export default function Visitante({ onEntrar, onConsulta, onRenovar }: {
   onEntrar: () => void;
+  onRenovar: () => void;
   onConsulta: (c: ConsultaVisitante) => void;
 }) {
   const [etapa, setEtapa] = useState<Etapa>('inicio');
@@ -386,7 +387,7 @@ export default function Visitante({ onEntrar, onConsulta }: {
                   <Text style={v.passoT}>{t}</Text>
                 </View>
               ))}
-              <Pressable onPress={() => { void Linking.openURL('https://consultaja24h.com.br/renovacao-de-receita'); }} style={({ pressed }) => [v.renova, pressed && { opacity: 0.85 }]}>
+              <Pressable onPress={onRenovar} style={({ pressed }) => [v.renova, pressed && { opacity: 0.85 }]}>
                 <Text style={[v.passoT, { flex: 1 }]}>Receita acabou?</Text>
                 <Text style={v.renovaBtn}>Renovar</Text>
               </Pressable>
