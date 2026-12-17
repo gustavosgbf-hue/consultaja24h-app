@@ -1784,7 +1784,7 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
                       onSubmitEditing={() => { if (!triagemLoading && respostaTriagem.trim()) enviarRespostaTriagem(); }}
                     />
                     <Pressable onPress={() => { void enviarRespostaTriagem(); }} disabled={triagemLoading || !respostaTriagem.trim()} style={[tj.enviar, (triagemLoading || !respostaTriagem.trim()) && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel="Enviar resposta">
-                      {triagemLoading ? <ActivityIndicator color="#0E2119" /> : <IconEnviar color="#0E2119" size={18} />}
+                      {triagemLoading ? <ActivityIndicator color="#ffffff" /> : <IconEnviar color="#ffffff" size={18} />}
                     </Pressable>
                   </View>
                 </>
@@ -2593,7 +2593,7 @@ const tj = StyleSheet.create({
   tentarT: { color: '#fff', fontFamily: fw('700') },
   composer: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 14, marginBottom: 10, marginTop: 4, minHeight: 56, borderRadius: 24, backgroundColor: COR.campo, paddingLeft: 16, paddingRight: 6, borderWidth: StyleSheet.hairlineWidth, borderColor: COR.linha },
   input: { fontFamily: FONTE.r, flex: 1, minWidth: 0, color: COR.tinta, fontSize: 16, paddingVertical: 12 },
-  enviar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#9AD88C', alignItems: 'center', justifyContent: 'center' },
+  enviar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#116848', alignItems: 'center', justifyContent: 'center' },
   cardT: { color: COR.tinta, fontSize: 16, fontFamily: fw('700'), letterSpacing: -0.2 },
   cardD: { fontFamily: FONTE.r, color: COR.apagado, fontSize: 14, lineHeight: 20, marginTop: 6 },
   vivoRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: -6 },

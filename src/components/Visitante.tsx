@@ -18,7 +18,7 @@ import BarraInferior, { type AbaInferior } from './BarraInferior';
 import PagamentoConsulta from './PagamentoConsulta';
 import { IconCheck, SetaChamativa } from './HomeIcons';
 import {
-  BotaoPrincipal, CabecalhoJornada, Campo, CartaoSelo, COR, FundoMarca, j, LinkSecundario, Logo, Pulso, RodapeInstitucional, Segmento, TelaJornada, themeColor,
+  BotaoPrincipal, CabecalhoJornada, Campo, CartaoSelo, COR, FundoMarca, j, LinkSecundario, Logo, Pulso, Segmento, TelaJornada, themeColor,
 } from './Jornada';
 import ThemeToggle from './ThemeToggle';
 import { consultarStatusAtendimento } from '../api/client';
@@ -243,7 +243,7 @@ export default function Visitante({ onEntrar, onConsulta }: {
         <StatusBar barStyle="light-content" />
         <FundoMarca />
         <Animated.View style={[v.okCirculo, { opacity: check, transform: [{ scale: check.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
-          <IconCheck color={COR.ctaTexto} size={34} />
+          <IconCheck color="#0E2119" size={34} />
         </Animated.View>
         <Animated.Text style={[v.okTitulo, { opacity: check }]}>Pagamento confirmado</Animated.Text>
         <Animated.Text style={[v.okSub, { opacity: check }]}>Agora, a triagem rápida.</Animated.Text>
@@ -268,7 +268,6 @@ export default function Visitante({ onEntrar, onConsulta }: {
             onVoltar={() => setEtapa('dados')}
             onPagamentoConfirmado={pagamentoConfirmado}
           />
-          <RodapeInstitucional />
         </ScrollView>
       </TelaJornada>
     );
@@ -391,7 +390,6 @@ export default function Visitante({ onEntrar, onConsulta }: {
                 <Text style={[v.passoT, { flex: 1 }]}>Receita acabou?</Text>
                 <Text style={v.renovaBtn}>Renovar</Text>
               </Pressable>
-              <RodapeInstitucional />
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -409,7 +407,7 @@ const v = StyleSheet.create({
   topo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   topoAcoes: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   confirmado: { backgroundColor: COR.noite, alignItems: 'center', justifyContent: 'center', padding: 30 },
-  okCirculo: { width: 84, height: 84, borderRadius: 42, backgroundColor: COR.cta, alignItems: 'center', justifyContent: 'center' },
+  okCirculo: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#9AD88C', alignItems: 'center', justifyContent: 'center' },
   okTitulo: { color: '#fff', fontSize: 26, fontFamily: fw('800'), letterSpacing: -0.7, marginTop: 22 },
   okSub: { fontFamily: FONTE.r, color: COR.nevoa, fontSize: 15.5, marginTop: 6 },
   entrar: { backgroundColor: '#F8FBF9', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 },

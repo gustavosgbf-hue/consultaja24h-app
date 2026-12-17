@@ -17,8 +17,8 @@ export function themeColor(light: string, dark: string) {
 export const COR = {
   // Identidade da landing: verde quase preto, CTA verde-claro com texto escuro.
   noite: '#08130F',
-  cta: '#9AD88C',
-  ctaTexto: '#0E2119',
+  cta: '#116848',
+  ctaTexto: '#FFFFFF',
   floresta: '#14402F',
   musgo: '#1C5240',
   folha: '#8BDD86',
@@ -52,7 +52,7 @@ export function FundoMarca() {
 export function Logo({ tamanho = 20 }: { tamanho?: number }) {
   return (
     <Text accessibilityRole="header" accessibilityLabel="ConsultaJá24h" style={{ color: '#ffffff', fontSize: tamanho, fontFamily: fw('800'), letterSpacing: -0.035 * tamanho }}>
-      Consulta<Text style={{ color: COR.cta }}>Já</Text>
+      Consulta<Text style={{ color: '#9AD88C' }}>Já</Text>
       <Text style={{ color: 'rgba(255,255,255,0.48)', fontSize: tamanho * 0.7, fontFamily: fw('700'), letterSpacing: -0.02 * tamanho }}>24h</Text>
     </Text>
   );
@@ -182,7 +182,7 @@ export function BotaoPrincipal({ texto, onPress, carregando, desativado, cor, se
         accessibilityRole="button"
         style={[j.btn, cor ? { backgroundColor: cor } : null, desativado && { opacity: 0.45 }]}
       >
-        {carregando ? <ActivityIndicator color={COR.ctaTexto} /> : <Text style={j.btnText}>{texto}{seta ? '  →' : ''}</Text>}
+        {carregando ? <ActivityIndicator color={COR.ctaTexto} /> : <Text style={[j.btnText, cor && cor !== COR.cta ? { color: '#0E2119' } : null]}>{texto}{seta ? '  →' : ''}</Text>}
       </Pressable>
     </Animated.View>
   );
@@ -264,7 +264,7 @@ export const j = StyleSheet.create({
   voltarSeta: { color: '#fff', fontSize: 26, lineHeight: 28, marginTop: -2, fontFamily: fw('400') },
   progresso: { flexDirection: 'row', gap: 6, marginTop: 18 },
   barra: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.16)', overflow: 'hidden' },
-  barraCheia: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '100%', borderRadius: 2, backgroundColor: COR.cta },
+  barraCheia: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '100%', borderRadius: 2, backgroundColor: '#9AD88C' },
   titulo: { color: '#F8FBF9', fontSize: 30, fontFamily: fw('800'), letterSpacing: -1.4, lineHeight: 32, marginTop: 16 },
   sub: { fontFamily: FONTE.r, color: 'rgba(244,249,246,0.72)', fontSize: 15, lineHeight: 21, marginTop: 6 },
   folha: { flex: 1, backgroundColor: COR.papel, borderTopLeftRadius: 26, borderTopRightRadius: 26, marginTop: -22 },
@@ -283,7 +283,7 @@ export const j = StyleSheet.create({
   segItem: { flex: 1, height: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   segText: { color: COR.apagado, fontSize: 14.5, fontFamily: fw('600') },
   segTextOn: { color: COR.tinta, fontFamily: fw('700') },
-  btn: { height: 56, borderRadius: 16, backgroundColor: COR.cta, alignItems: 'center', justifyContent: 'center', marginTop: 24, shadowColor: '#2d6b3e', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } },
+  btn: { height: 56, borderRadius: 16, backgroundColor: COR.cta, alignItems: 'center', justifyContent: 'center', marginTop: 24, shadowColor: '#0b3d2a', shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } },
   btnText: { color: COR.ctaTexto, fontSize: 16.5, fontFamily: fw('800'), letterSpacing: -0.2 },
   link: { alignSelf: 'center', paddingVertical: 14 },
   linkText: { color: COR.destaque, fontSize: 14.5, fontFamily: fw('600') },
