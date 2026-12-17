@@ -18,13 +18,14 @@ import BarraInferior, { type AbaInferior } from './BarraInferior';
 import PagamentoConsulta from './PagamentoConsulta';
 import { IconCheck, SetaChamativa } from './HomeIcons';
 import {
-  BotaoPrincipal, CabecalhoJornada, Campo, COR, j, LinkSecundario, Logo, Pulso, RodapeInstitucional, Segmento, TelaJornada, themeColor,
+  BotaoPrincipal, CabecalhoJornada, Campo, CartaoSelo, COR, FundoMarca, j, LinkSecundario, Logo, Pulso, RodapeInstitucional, Segmento, TelaJornada, themeColor,
 } from './Jornada';
 import ThemeToggle from './ThemeToggle';
 import { consultarStatusAtendimento } from '../api/client';
 import { lerAcessoVisitante, limparAcessoVisitante, prepararAcessoVisitante, type AcessoVisitante } from '../auth/guestAccess';
 import { trackIosEvent } from '../attribution/iosTelemetry';
 import type { Paciente } from '../types';
+import { FONTE, fw } from '../theme/fontes';
 
 const digits = (v?: string | null) => String(v || '').replace(/\D/g, '');
 function fmtTel(v: string) {
@@ -240,8 +241,9 @@ export default function Visitante({ onEntrar, onConsulta }: {
     return (
       <View style={[v.root, v.confirmado]}>
         <StatusBar barStyle="light-content" />
+        <FundoMarca />
         <Animated.View style={[v.okCirculo, { opacity: check, transform: [{ scale: check.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
-          <IconCheck color={COR.floresta} size={34} />
+          <IconCheck color={COR.ctaTexto} size={34} />
         </Animated.View>
         <Animated.Text style={[v.okTitulo, { opacity: check }]}>Pagamento confirmado</Animated.Text>
         <Animated.Text style={[v.okSub, { opacity: check }]}>Agora, a triagem rápida.</Animated.Text>
@@ -301,7 +303,7 @@ export default function Visitante({ onEntrar, onConsulta }: {
               </>
             ) : null}
 
-            <BotaoPrincipal texto="Continuar para o pagamento" onPress={irParaPagamento} />
+            <BotaoPrincipal seta texto="Continuar para o pagamento" onPress={irParaPagamento} />
             <Text style={j.nota}>Protegido por sigilo médico.</Text>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -335,6 +337,7 @@ export default function Visitante({ onEntrar, onConsulta }: {
           <ScrollView contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
             <View style={v.head}>
               <View style={v.over} pointerEvents="none" />
+              <FundoMarca />
               <View style={v.topo}>
                 <Logo tamanho={23} />
                 <View style={v.topoAcoes}>
@@ -354,10 +357,18 @@ export default function Visitante({ onEntrar, onConsulta }: {
                 <TextInput value={queixa} onChangeText={setQueixa} placeholder="Descreva seus sintomas" placeholderTextColor="#5E6B65" multiline numberOfLines={1} maxLength={1200} style={v.composerInput} />
                 <Pressable onPress={consultar} style={({ pressed }) => [v.pill, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel="Consultar">
                   <Text style={v.pillText}>Consultar</Text>
-                  <SetaChamativa ativa={!queixa} />
+                  <SetaChamativa ativa={!queixa} color={COR.ctaTexto} />
                 </Pressable>
               </View>
-              <Text style={v.nota}><Text style={{ color: '#fff', fontWeight: '700' }}>R$ 49,90</Text> por consulta, sem mensalidade</Text>
+              <View style={v.precoRow}>
+                <Text style={v.preco}>R$ 49,90</Text>
+                <Text style={v.precoSub}>Pagamento único,{'\n'}sem mensalidade</Text>
+              </View>
+              <View style={v.selosRow}>
+                <CartaoSelo icone="escudo" titulo="CRM ativo" />
+                <CartaoSelo icone="relogio" titulo="Sem agendar" />
+                <CartaoSelo icone="doc" titulo="Receita digital" />
+              </View>
             </View>
             <View style={v.corpo}>
               <View style={v.handle} />
@@ -380,11 +391,6 @@ export default function Visitante({ onEntrar, onConsulta }: {
                 <Text style={[v.passoT, { flex: 1 }]}>Receita acabou?</Text>
                 <Text style={v.renovaBtn}>Renovar</Text>
               </Pressable>
-              <View style={v.selos}>
-                {['Atendimento médico', '24 horas', 'Sigilo médico'].map((t) => (
-                  <View key={t} style={v.selo}><IconCheck color="#2E8A5E" size={13} /><Text style={v.seloText}>{t}</Text></View>
-                ))}
-              </View>
               <RodapeInstitucional />
             </View>
           </ScrollView>
@@ -397,44 +403,48 @@ export default function Visitante({ onEntrar, onConsulta }: {
 
 const v = StyleSheet.create({
   root: { flex: 1, backgroundColor: COR.papel },
-  band: { position: 'absolute', top: 0, left: 0, right: 0, height: 120, backgroundColor: COR.floresta },
-  head: { backgroundColor: COR.floresta, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 34 },
-  over: { position: 'absolute', left: 0, right: 0, top: -800, height: 800, backgroundColor: COR.floresta },
+  band: { position: 'absolute', top: 0, left: 0, right: 0, height: 120, backgroundColor: COR.noite },
+  head: { backgroundColor: COR.noite, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 40 },
+  over: { position: 'absolute', left: 0, right: 0, top: -800, height: 800, backgroundColor: COR.noite },
   topo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   topoAcoes: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  confirmado: { backgroundColor: COR.floresta, alignItems: 'center', justifyContent: 'center', padding: 30 },
-  okCirculo: { width: 84, height: 84, borderRadius: 42, backgroundColor: COR.folha, alignItems: 'center', justifyContent: 'center' },
-  okTitulo: { color: '#fff', fontSize: 26, fontWeight: '800', letterSpacing: -0.7, marginTop: 22 },
-  okSub: { color: COR.nevoa, fontSize: 15.5, marginTop: 6 },
-  entrar: { backgroundColor: 'rgba(139,221,134,0.16)', borderWidth: 1, borderColor: 'rgba(139,221,134,0.55)', borderRadius: 99, paddingHorizontal: 16, paddingVertical: 8 },
-  entrarText: { color: '#E6F7E4', fontSize: 14, fontWeight: '700' },
+  confirmado: { backgroundColor: COR.noite, alignItems: 'center', justifyContent: 'center', padding: 30 },
+  okCirculo: { width: 84, height: 84, borderRadius: 42, backgroundColor: COR.cta, alignItems: 'center', justifyContent: 'center' },
+  okTitulo: { color: '#fff', fontSize: 26, fontFamily: fw('800'), letterSpacing: -0.7, marginTop: 22 },
+  okSub: { fontFamily: FONTE.r, color: COR.nevoa, fontSize: 15.5, marginTop: 6 },
+  entrar: { backgroundColor: '#F8FBF9', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 },
+  entrarText: { color: '#0e2119', fontSize: 14, fontFamily: fw('800') },
   bolhaRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 18 },
-  av: { width: 36, height: 36, borderRadius: 18, backgroundColor: COR.musgo, alignItems: 'center', justifyContent: 'center' },
-  avText: { color: COR.folha, fontSize: 15, fontWeight: '900', letterSpacing: -0.6 },
-  bolha: { flexShrink: 1, backgroundColor: COR.musgo, borderRadius: 18, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 11 },
-  bolhaText: { color: '#fff', fontSize: 16, lineHeight: 22, fontWeight: '500', letterSpacing: -0.2 },
+  av: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(154,216,140,0.16)', alignItems: 'center', justifyContent: 'center' },
+  avText: { color: COR.folha, fontSize: 15, fontFamily: fw('900'), letterSpacing: -0.6 },
+  bolha: { flexShrink: 1, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 18, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 11 },
+  bolhaText: { color: '#fff', fontSize: 16, lineHeight: 22, fontFamily: fw('500'), letterSpacing: -0.2 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 58, borderRadius: 24, backgroundColor: '#F3F5F1', paddingLeft: 18, paddingRight: 7, paddingBottom: 7, marginTop: 20 },
-  composerInput: { flex: 1, minWidth: 0, color: '#10231B', fontSize: 16, minHeight: 44, maxHeight: 96, paddingTop: 12, paddingBottom: 10 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, borderRadius: 22, paddingHorizontal: 18, backgroundColor: COR.floresta },
-  pillText: { color: '#fff', fontSize: 15, fontWeight: '600' },
-  nota: { color: COR.nevoa, fontSize: 13, marginTop: 12, marginLeft: 4 },
+  composerInput: { fontFamily: FONTE.r, flex: 1, minWidth: 0, color: '#10231B', fontSize: 16, minHeight: 44, maxHeight: 96, paddingTop: 12, paddingBottom: 10 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, borderRadius: 14, paddingHorizontal: 16, backgroundColor: COR.cta },
+  pillText: { color: COR.ctaTexto, fontSize: 15, fontFamily: fw('800') },
+  nota: { fontFamily: FONTE.r, color: COR.nevoa, fontSize: 13, marginTop: 12, marginLeft: 4 },
+  precoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, marginLeft: 2 },
+  preco: { color: '#F8FBF9', fontSize: 30, fontFamily: fw('800'), letterSpacing: -1.6 },
+  precoSub: { color: 'rgba(244,249,246,0.66)', fontSize: 12.5, lineHeight: 16, fontFamily: FONTE.r, paddingLeft: 12, borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.18)' },
+  selosRow: { flexDirection: 'row', gap: 6, marginTop: 16 },
   corpo: { backgroundColor: COR.papel, borderTopLeftRadius: 26, borderTopRightRadius: 26, marginTop: -22, paddingHorizontal: 22, paddingTop: 12 },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(128,140,134,0.35)', marginBottom: 18 },
-  retomar: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 15, marginBottom: 18, backgroundColor: COR.floresta },
+  retomar: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 15, marginBottom: 18, backgroundColor: COR.noite },
   vivo: { width: 10, height: 10, borderRadius: 5, backgroundColor: COR.folha },
-  retomarT: { color: '#fff', fontSize: 15.5, fontWeight: '700' },
-  retomarD: { color: COR.nevoa, fontSize: 13, marginTop: 2 },
-  retomarBtn: { color: COR.folha, fontSize: 14.5, fontWeight: '700' },
+  retomarT: { color: '#fff', fontSize: 15.5, fontFamily: fw('700') },
+  retomarD: { fontFamily: FONTE.r, color: COR.nevoa, fontSize: 13, marginTop: 2 },
+  retomarBtn: { color: COR.folha, fontSize: 14.5, fontFamily: fw('700') },
   passoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
   num: { width: 26, height: 26, borderRadius: 13, backgroundColor: themeColor('#DDF3DA', '#173a2c'), alignItems: 'center', justifyContent: 'center' },
-  numText: { color: COR.destaque, fontSize: 12.5, fontWeight: '800' },
-  passoT: { color: COR.tinta, fontSize: 15.5, fontWeight: '700', letterSpacing: -0.2 },
-  passoD: { color: COR.apagado, fontSize: 13, marginTop: 2 },
+  numText: { color: COR.destaque, fontSize: 12.5, fontFamily: fw('800') },
+  passoT: { color: COR.tinta, fontSize: 15.5, fontFamily: fw('700'), letterSpacing: -0.2 },
+  passoD: { fontFamily: FONTE.r, color: COR.apagado, fontSize: 13, marginTop: 2 },
   renova: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 15, marginTop: 4, backgroundColor: COR.suave },
   jaSou: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 15, marginTop: 10, marginBottom: 6, backgroundColor: COR.campo, borderWidth: StyleSheet.hairlineWidth, borderColor: COR.linha },
-  renovaBtn: { color: COR.destaque, fontSize: 14.5, fontWeight: '700' },
+  renovaBtn: { color: COR.destaque, fontSize: 14.5, fontFamily: fw('700') },
   selos: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 14, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: COR.linha },
   selo: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  seloText: { color: COR.apagado, fontSize: 12.5 },
+  seloText: { fontFamily: FONTE.r, color: COR.apagado, fontSize: 12.5 },
   duas: { flexDirection: 'row', gap: 10 },
 });

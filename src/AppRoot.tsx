@@ -27,6 +27,7 @@ import { emitPushNavigation } from './navigation/pushNavigation';
 import { initializeAndroidAttribution } from './attribution/installAttribution';
 import { trackIosEvent } from './attribution/iosTelemetry';
 import { tentarAvaliacaoAposEncerramento } from './storeReview';
+import { FONTE, fw } from './theme/fontes';
 
 function AtendimentoAtualAnimado({ atendimento, onVoltar, onAtualizado }: {
   atendimento: AtendimentoEmAndamento;
@@ -308,10 +309,10 @@ const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
   wrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 20 },
   brandBlock: { marginBottom: 22 },
-  brand: { color: themeColor('#1b1a19', '#fff'), fontSize: 30, fontWeight: '700', letterSpacing: -1 },
-  subtitle: { color: themeColor('#716e68', '#8d8a85'), fontSize: 14, marginTop: 6 },
+  brand: { color: themeColor('#1b1a19', '#fff'), fontSize: 30, fontFamily: fw('700'), letterSpacing: -1 },
+  subtitle: { fontFamily: FONTE.r, color: themeColor('#716e68', '#8d8a85'), fontSize: 14, marginTop: 6 },
   secondaryButton: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  secondaryText: { color: '#9c9993', fontSize: 13, fontWeight: '700' },
+  secondaryText: { color: '#9c9993', fontSize: 13, fontFamily: fw('700') },
   resumeButton: {
     position: 'absolute',
     left: 16,
@@ -331,7 +332,7 @@ const styles = StyleSheet.create({
   },
   resumeDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#5fd4a4', marginRight: 11 },
   resumeTextWrap: { flex: 1 },
-  resumeTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 14, fontWeight: '700' },
-  resumeText: { color: themeColor('#716e68', '#9e9b95'), fontSize: 11.5, marginTop: 3 },
-  resumeArrow: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 28, lineHeight: 30, marginLeft: 8 },
+  resumeTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 14, fontFamily: fw('700') },
+  resumeText: { fontFamily: FONTE.r, color: themeColor('#716e68', '#9e9b95'), fontSize: 11.5, marginTop: 3 },
+  resumeArrow: { fontFamily: FONTE.r, color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 28, lineHeight: 30, marginLeft: 8 },
 });

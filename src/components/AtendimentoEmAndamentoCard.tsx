@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { AtendimentoEmAndamento } from '../api/client';
+import { FONTE, fw } from '../theme/fontes';
 
 type Props = {
   atendimento: AtendimentoEmAndamento;
@@ -45,12 +46,12 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   live: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#12a875' },
-  eyebrow: { color: '#9e9b95', fontSize: 9, fontWeight: '700', letterSpacing: 1.1 },
-  id: { color: '#6c6964', fontSize: 11, fontWeight: '600' },
-  title: { color: '#f3f3f3', fontSize: 19, fontWeight: '700' },
-  text: { color: '#a6a49f', fontSize: 13, lineHeight: 19, marginTop: 6 },
-  patient: { color: '#7f7c75', fontSize: 11, marginTop: 10 },
+  eyebrow: { color: '#9e9b95', fontSize: 9, fontFamily: fw('700'), letterSpacing: 1.1 },
+  id: { color: '#6c6964', fontSize: 11, fontFamily: fw('600') },
+  title: { color: '#f3f3f3', fontSize: 19, fontFamily: fw('700') },
+  text: { fontFamily: FONTE.r, color: '#a6a49f', fontSize: 13, lineHeight: 19, marginTop: 6 },
+  patient: { fontFamily: FONTE.r, color: '#7f7c75', fontSize: 11, marginTop: 10 },
   button: { height: 48, marginTop: 16, borderRadius: 14, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#12a875' },
-  buttonText: { color: '#ffffff', fontSize: 14, fontWeight: '700' },
-  arrow: { color: '#ffffff', fontSize: 25, lineHeight: 26, marginTop: -2 },
+  buttonText: { color: '#ffffff', fontSize: 14, fontFamily: fw('700') },
+  arrow: { fontFamily: FONTE.r, color: '#ffffff', fontSize: 25, lineHeight: 26, marginTop: -2 },
 });

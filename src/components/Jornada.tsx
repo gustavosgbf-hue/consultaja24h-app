@@ -6,14 +6,20 @@ import {
   ActivityIndicator, Animated, DynamicColorIOS, Easing, Platform, Pressable, SafeAreaView, StatusBar, StyleSheet, Text,
   TextInput, type TextInputProps, View,
 } from 'react-native';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import ThemeToggle from './ThemeToggle';
+import { FONTE, fw } from '../theme/fontes';
 
 export function themeColor(light: string, dark: string) {
   return Platform.OS === 'ios' ? DynamicColorIOS({ light, dark }) : dark;
 }
 
 export const COR = {
-  floresta: '#123D2D',
+  // Identidade da landing: verde quase preto, CTA verde-claro com texto escuro.
+  noite: '#08130F',
+  cta: '#9AD88C',
+  ctaTexto: '#0E2119',
+  floresta: '#14402F',
   musgo: '#1C5240',
   folha: '#8BDD86',
   nevoa: '#9FC7B1',
@@ -22,16 +28,32 @@ export const COR = {
   apagado: themeColor('#5E6B65', '#94a39c'),
   campo: themeColor('#ffffff', '#151c19'),
   linha: 'rgba(128,140,134,0.32)',
-  destaque: themeColor('#123D2D', '#8BDD86'),
+  destaque: themeColor('#116848', '#9AD88C'),
   suave: themeColor('#e6f4e3', '#132a21'),
 };
 
-// ── Logo do app: sem serifa, "Já" em verde, "24h" pequeno ──
+// Fundo da landing: gradiente verde quase preto.
+export function FundoMarca() {
+  return (
+    <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100" pointerEvents="none">
+      <Defs>
+        <LinearGradient id="cjFundo" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#07110D" />
+          <Stop offset="0.55" stopColor="#0E241B" />
+          <Stop offset="1" stopColor="#1A3B2D" />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100" height="100" fill="url(#cjFundo)" />
+    </Svg>
+  );
+}
+
+// ── Logo: a da landing (Outfit, "Já" verde, "24h" pequeno e apagado) ──
 export function Logo({ tamanho = 20 }: { tamanho?: number }) {
   return (
-    <Text accessibilityRole="header" accessibilityLabel="ConsultaJá24h" style={{ color: '#fff', fontSize: tamanho, fontWeight: '800', letterSpacing: -0.6 }}>
-      Consulta<Text style={{ color: COR.folha }}>Já</Text>
-      <Text style={{ color: COR.nevoa, fontSize: tamanho * 0.65, fontWeight: '600', letterSpacing: 0 }}>24h</Text>
+    <Text accessibilityRole="header" accessibilityLabel="ConsultaJá24h" style={{ color: '#ffffff', fontSize: tamanho, fontFamily: fw('800'), letterSpacing: -0.035 * tamanho }}>
+      Consulta<Text style={{ color: COR.cta }}>Já</Text>
+      <Text style={{ color: 'rgba(255,255,255,0.48)', fontSize: tamanho * 0.7, fontFamily: fw('700'), letterSpacing: -0.02 * tamanho }}>24h</Text>
     </Text>
   );
 }
@@ -58,6 +80,7 @@ export function CabecalhoJornada({ passo, titulo, sub, onVoltar }: {
     <View style={j.head}>
       <StatusBar barStyle="light-content" />
       <View style={j.over} pointerEvents="none" />
+      <FundoMarca />
       <View style={j.topo}>
         {onVoltar ? (
           <Pressable onPress={onVoltar} hitSlop={10} style={({ pressed }) => [j.voltar, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel="Voltar">
@@ -146,7 +169,7 @@ export function Segmento<T extends string>({ opcoes, valor, onMudar }: {
 }
 
 // Botão principal: afunda levemente ao toque.
-export function BotaoPrincipal({ texto, onPress, carregando, desativado, cor }: { texto: string; onPress: () => void; carregando?: boolean; desativado?: boolean; cor?: string }) {
+export function BotaoPrincipal({ texto, onPress, carregando, desativado, cor, seta }: { texto: string; onPress: () => void; carregando?: boolean; desativado?: boolean; cor?: string; seta?: boolean }) {
   const escala = useRef(new Animated.Value(1)).current;
   const mola = (v: number) => Animated.spring(escala, { toValue: v, damping: 14, stiffness: 320, mass: 0.6, useNativeDriver: true }).start();
   return (
@@ -159,7 +182,7 @@ export function BotaoPrincipal({ texto, onPress, carregando, desativado, cor }: 
         accessibilityRole="button"
         style={[j.btn, cor ? { backgroundColor: cor } : null, desativado && { opacity: 0.45 }]}
       >
-        {carregando ? <ActivityIndicator color="#fff" /> : <Text style={[j.btnText, cor === COR.folha && { color: COR.floresta }]}>{texto}</Text>}
+        {carregando ? <ActivityIndicator color={COR.ctaTexto} /> : <Text style={j.btnText}>{texto}{seta ? '  →' : ''}</Text>}
       </Pressable>
     </Animated.View>
   );
@@ -202,6 +225,25 @@ export function Chips({ opcoes, onEscolher, desativado }: { opcoes: string[]; on
   );
 }
 
+// Cartões claros sobre o fundo escuro, como os da landing (CRM ativo, Sem agendar...).
+const ICONES = {
+  escudo: 'M12 3l7 3v5c0 4.5-3 8.3-7 9.5C8 19.3 5 15.5 5 11V6l7-3z M9 12l2 2 4-4',
+  relogio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2',
+  doc: 'M7 3h7l4 4v14H7z M14 3v4h4 M10 12h6 M10 16h6',
+};
+export function CartaoSelo({ icone, titulo }: { icone: keyof typeof ICONES; titulo: string }) {
+  return (
+    <View style={j.selo}>
+      <View style={j.seloIcone}>
+        <Svg width={13} height={13} viewBox="0 0 24 24" fill="none">
+          <Path d={ICONES[icone]} stroke="#19845f" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      </View>
+      <Text style={j.seloTexto} numberOfLines={1}>{titulo}</Text>
+    </View>
+  );
+}
+
 // Identificação institucional exigida em publicidade e cobrança médica.
 export function RodapeInstitucional() {
   return (
@@ -214,43 +256,46 @@ export function RodapeInstitucional() {
 
 export const j = StyleSheet.create({
   root: { flex: 1, backgroundColor: COR.papel },
-  band: { position: 'absolute', top: 0, left: 0, right: 0, height: 160, backgroundColor: COR.floresta },
-  over: { position: 'absolute', left: 0, right: 0, top: -800, height: 800, backgroundColor: COR.floresta },
-  head: { backgroundColor: COR.floresta, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 36 },
+  band: { position: 'absolute', top: 0, left: 0, right: 0, height: 160, backgroundColor: COR.noite },
+  over: { position: 'absolute', left: 0, right: 0, top: -800, height: 800, backgroundColor: COR.noite },
+  head: { backgroundColor: COR.noite, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 36, overflow: 'visible' },
   topo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   voltar: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.10)', alignItems: 'center', justifyContent: 'center' },
-  voltarSeta: { color: '#fff', fontSize: 26, lineHeight: 28, marginTop: -2, fontWeight: '400' },
+  voltarSeta: { color: '#fff', fontSize: 26, lineHeight: 28, marginTop: -2, fontFamily: fw('400') },
   progresso: { flexDirection: 'row', gap: 6, marginTop: 18 },
   barra: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.16)', overflow: 'hidden' },
-  barraCheia: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '100%', borderRadius: 2, backgroundColor: COR.folha },
-  titulo: { color: '#fff', fontSize: 27, fontWeight: '800', letterSpacing: -0.8, marginTop: 16 },
-  sub: { color: COR.nevoa, fontSize: 14.5, lineHeight: 20, marginTop: 4 },
+  barraCheia: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '100%', borderRadius: 2, backgroundColor: COR.cta },
+  titulo: { color: '#F8FBF9', fontSize: 30, fontFamily: fw('800'), letterSpacing: -1.4, lineHeight: 32, marginTop: 16 },
+  sub: { fontFamily: FONTE.r, color: 'rgba(244,249,246,0.72)', fontSize: 15, lineHeight: 21, marginTop: 6 },
   folha: { flex: 1, backgroundColor: COR.papel, borderTopLeftRadius: 26, borderTopRightRadius: 26, marginTop: -22 },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(128,140,134,0.35)', marginTop: 10, marginBottom: 4 },
   pad: { paddingHorizontal: 22, paddingTop: 14, paddingBottom: 40 },
   campoBox: { marginTop: 14 },
-  rotulo: { color: COR.tinta, fontSize: 13.5, fontWeight: '700', marginBottom: 6 },
-  input: { height: 52, borderRadius: 14, paddingHorizontal: 15, fontSize: 16, color: COR.tinta, backgroundColor: COR.campo, borderWidth: 1.5, borderColor: COR.linha },
-  inputFoco: { borderColor: themeColor('#2E8A5E', '#8BDD86') },
+  rotulo: { color: COR.tinta, fontSize: 13.5, fontFamily: fw('700'), marginBottom: 6 },
+  input: { fontFamily: FONTE.r, height: 52, borderRadius: 14, paddingHorizontal: 15, fontSize: 16, color: COR.tinta, backgroundColor: COR.campo, borderWidth: 1.5, borderColor: COR.linha },
+  inputFoco: { borderColor: themeColor('#19845f', '#9AD88C') },
   inputErro: { borderColor: '#c4473a' },
-  dica: { color: COR.apagado, fontSize: 12.5, lineHeight: 17, marginTop: 6 },
-  erro: { color: '#c4473a', fontSize: 12.5, marginTop: 6, fontWeight: '600' },
-  secao: { color: COR.tinta, fontSize: 16, fontWeight: '800', letterSpacing: -0.3, marginTop: 26 },
+  dica: { fontFamily: FONTE.r, color: COR.apagado, fontSize: 12.5, lineHeight: 17, marginTop: 6 },
+  erro: { color: '#c4473a', fontSize: 12.5, marginTop: 6, fontFamily: fw('600') },
+  secao: { color: COR.tinta, fontSize: 16, fontFamily: fw('800'), letterSpacing: -0.3, marginTop: 26 },
   segmento: { flexDirection: 'row', backgroundColor: themeColor('#e4e9e4', '#0f1513'), borderRadius: 14, padding: 4, borderWidth: StyleSheet.hairlineWidth, borderColor: COR.linha },
   segIndicador: { position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: 11, backgroundColor: themeColor('#ffffff', '#24362d'), shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 5, shadowOffset: { width: 0, height: 1 } },
   segItem: { flex: 1, height: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  segText: { color: COR.apagado, fontSize: 14.5, fontWeight: '600' },
-  segTextOn: { color: COR.tinta, fontWeight: '700' },
-  btn: { height: 54, borderRadius: 16, backgroundColor: COR.floresta, alignItems: 'center', justifyContent: 'center', marginTop: 24 },
-  btnText: { color: '#fff', fontSize: 16.5, fontWeight: '700' },
+  segText: { color: COR.apagado, fontSize: 14.5, fontFamily: fw('600') },
+  segTextOn: { color: COR.tinta, fontFamily: fw('700') },
+  btn: { height: 56, borderRadius: 16, backgroundColor: COR.cta, alignItems: 'center', justifyContent: 'center', marginTop: 24, shadowColor: '#2d6b3e', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } },
+  btnText: { color: COR.ctaTexto, fontSize: 16.5, fontFamily: fw('800'), letterSpacing: -0.2 },
   link: { alignSelf: 'center', paddingVertical: 14 },
-  linkText: { color: COR.destaque, fontSize: 14.5, fontWeight: '600' },
-  nota: { color: COR.apagado, fontSize: 12.5, lineHeight: 18, textAlign: 'center', marginTop: 10 },
+  linkText: { color: COR.destaque, fontSize: 14.5, fontFamily: fw('600') },
+  nota: { fontFamily: FONTE.r, color: COR.apagado, fontSize: 12.5, lineHeight: 18, textAlign: 'center', marginTop: 10 },
   cartao: { backgroundColor: COR.campo, borderRadius: 18, padding: 16, borderWidth: StyleSheet.hairlineWidth, borderColor: COR.linha },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' },
-  chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 99, borderWidth: 1.5, borderColor: themeColor('#2E8A5E', '#8BDD86'), backgroundColor: COR.campo },
+  chip: { paddingHorizontal: 15, paddingVertical: 10, borderRadius: 99, borderWidth: 1.5, borderColor: themeColor('#19845f', '#9AD88C'), backgroundColor: COR.campo },
   chipOn: { backgroundColor: COR.suave },
-  chipText: { color: COR.destaque, fontSize: 14.5, fontWeight: '700' },
+  chipText: { color: COR.destaque, fontSize: 14.5, fontFamily: fw('700') },
+  selo: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#EEF2EC', borderRadius: 12, paddingVertical: 7, paddingLeft: 6, paddingRight: 9, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 6 } },
+  seloIcone: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#DDEBE2', alignItems: 'center', justifyContent: 'center' },
+  seloTexto: { color: '#15211d', fontSize: 12, fontFamily: fw('700'), letterSpacing: -0.2 },
   inst: { marginTop: 26, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: COR.linha, gap: 2 },
-  instText: { color: COR.apagado, fontSize: 11, lineHeight: 15, textAlign: 'center', opacity: 0.85 },
+  instText: { fontFamily: FONTE.r, color: COR.apagado, fontSize: 11, lineHeight: 15, textAlign: 'center', opacity: 0.85 },
 });

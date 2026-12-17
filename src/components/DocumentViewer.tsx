@@ -15,6 +15,7 @@ import {
 import { WebView } from 'react-native-webview';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+import { FONTE, fw } from '../theme/fontes';
 
 type Props = {
   visible: boolean;
@@ -101,12 +102,12 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
   header: { minHeight: 64, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   back: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },
-  backText: { color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 34, lineHeight: 36, marginTop: -3 },
-  title: { flex: 1, marginHorizontal: 10, textAlign: 'center', color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 15, fontWeight: '700' },
+  backText: { fontFamily: FONTE.r, color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 34, lineHeight: 36, marginTop: -3 },
+  title: { flex: 1, marginHorizontal: 10, textAlign: 'center', color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 15, fontFamily: fw('700') },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   external: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },
-  saveText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 24, fontWeight: '600', marginTop: -2 },
-  externalText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 22, fontWeight: '500', marginTop: -2 },
+  saveText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 24, fontFamily: fw('600'), marginTop: -2 },
+  externalText: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 22, fontFamily: fw('500'), marginTop: -2 },
   webview: { flex: 1, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
   loading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
   imageWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },

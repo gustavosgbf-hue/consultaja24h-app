@@ -19,6 +19,7 @@ import type { Paciente } from '../types';
 import { trackIosEvent } from '../attribution/iosTelemetry';
 import StripeCardForm from './StripeCardForm';
 import { BotaoPrincipal, COR, j, LinkSecundario, Pulso, Segmento, themeColor } from './Jornada';
+import { FONTE, fw } from '../theme/fontes';
 
 type Props = {
   pacienteLogado: Paciente;
@@ -498,7 +499,7 @@ export default function PagamentoConsulta({
 
           {metodo === 'pix' ? (
             <>
-              <BotaoPrincipal texto="Pagar com Pix" onPress={() => { void gerarPix(); }} carregando={loading} />
+              <BotaoPrincipal seta texto="Pagar com Pix" onPress={() => { void gerarPix(); }} carregando={loading} />
               {loading && status ? <Text style={j.nota}>{status}</Text> : null}
             </>
           ) : (
@@ -541,7 +542,7 @@ export default function PagamentoConsulta({
           {modoReview ? <Text style={j.nota}>Código demonstrativo para App Review. A confirmação acontece automaticamente e não gera cobrança.</Text> : null}
           {!pixExpirado ? (
             <>
-              <BotaoPrincipal texto={copiado ? '✓ Copiado. Agora cole no banco' : 'Copiar código Pix'} cor={copiado ? COR.folha : undefined} onPress={() => { void copiarPix(); }} />
+              <BotaoPrincipal texto={copiado ? '✓ Copiado. Agora cole no banco' : 'Copiar código Pix'} cor={copiado ? '#D3F0CB' : undefined} onPress={() => { void copiarPix(); }} />
               <View style={p.passos}>
                 {['Copie o código', 'Pague no app do banco', 'Volte aqui'].map((t, i) => (
                   <View key={t} style={p.passoRow}>
@@ -580,20 +581,20 @@ export default function PagamentoConsulta({
 
 const p = StyleSheet.create({
   resumo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  cardT: { color: COR.tinta, fontSize: 15.5, fontWeight: '700', letterSpacing: -0.2 },
-  cardD: { color: COR.apagado, fontSize: 13, lineHeight: 18, marginTop: 3 },
-  preco: { color: COR.destaque, fontSize: 19, fontWeight: '800' },
-  explica: { color: COR.apagado, fontSize: 13.5, lineHeight: 19, marginTop: 14 },
+  cardT: { color: COR.tinta, fontSize: 15.5, fontFamily: fw('700'), letterSpacing: -0.2 },
+  cardD: { fontFamily: FONTE.r, color: COR.apagado, fontSize: 13, lineHeight: 18, marginTop: 3 },
+  preco: { color: COR.destaque, fontSize: 19, fontFamily: fw('800') },
+  explica: { fontFamily: FONTE.r, color: COR.apagado, fontSize: 13.5, lineHeight: 19, marginTop: 14 },
   pixTopo: { alignItems: 'center', paddingVertical: 14 },
-  pixValor: { color: COR.tinta, fontSize: 32, fontWeight: '800', letterSpacing: -0.9 },
+  pixValor: { color: COR.tinta, fontSize: 32, fontFamily: fw('800'), letterSpacing: -0.9 },
   passos: { marginTop: 18, flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
   passoRow: { flex: 1, alignItems: 'center', gap: 7 },
   num: { width: 24, height: 24, borderRadius: 12, backgroundColor: themeColor('#DDF3DA', '#173a2c'), alignItems: 'center', justifyContent: 'center' },
-  numT: { color: COR.destaque, fontSize: 12.5, fontWeight: '800' },
-  passoT: { color: COR.tinta, fontSize: 13, lineHeight: 17, fontWeight: '600', textAlign: 'center' },
+  numT: { color: COR.destaque, fontSize: 12.5, fontFamily: fw('800') },
+  passoT: { color: COR.tinta, fontSize: 13, lineHeight: 17, fontFamily: fw('600'), textAlign: 'center' },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 20 },
-  statusText: { color: COR.tinta, fontSize: 13.5, fontWeight: '600' },
+  statusText: { color: COR.tinta, fontSize: 13.5, fontFamily: fw('600') },
   qrToggle: { alignSelf: 'center', paddingVertical: 8 },
-  qrToggleText: { color: COR.apagado, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
+  qrToggleText: { color: COR.apagado, fontSize: 13, fontFamily: fw('600'), textDecorationLine: 'underline' },
   qrWrap: { alignSelf: 'center', backgroundColor: '#fff', padding: 8, borderRadius: 16, marginTop: 8 },
 });

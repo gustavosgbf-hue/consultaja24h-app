@@ -20,6 +20,7 @@ import {
   type AtendimentoEmAndamento,
 } from '../api/client';
 import ChatPaciente from './ChatPaciente';
+import { FONTE, fw } from '../theme/fontes';
 
 type Props = {
   atendimentoInicial: AtendimentoEmAndamento;
@@ -146,19 +147,19 @@ const styles = StyleSheet.create({
   wrap: { flexGrow: 1, paddingHorizontal: 18, paddingBottom: 34 },
   header: { minHeight: 68, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   back: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },
-  backText: { color: themeColor('#1b1a19', '#f2f1f0'), fontSize: 34, lineHeight: 36, marginTop: -3 },
-  headerTitle: { color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 16, fontWeight: '700' },
+  backText: { fontFamily: FONTE.r, color: themeColor('#1b1a19', '#f2f1f0'), fontSize: 34, lineHeight: 36, marginTop: -3 },
+  headerTitle: { color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 16, fontFamily: fw('700') },
   hero: { marginTop: 38, alignItems: 'center', paddingHorizontal: 18 },
   pulseWrap: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1a1918' },
   pulse: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#12a875' },
-  eyebrow: { marginTop: 22, color: '#93908b', fontSize: 10, fontWeight: '700', letterSpacing: 1.2 },
-  title: { marginTop: 8, color: themeColor('#1b1a19', '#f5f5f4'), fontSize: 28, fontWeight: '700', textAlign: 'center' },
-  text: { marginTop: 10, color: themeColor('#716e68', '#9e9b95'), fontSize: 14, lineHeight: 21, textAlign: 'center', maxWidth: 330 },
-  position: { marginTop: 18, color: '#c7c6c3', fontSize: 13, fontWeight: '700' },
+  eyebrow: { marginTop: 22, color: '#93908b', fontSize: 10, fontFamily: fw('700'), letterSpacing: 1.2 },
+  title: { marginTop: 8, color: themeColor('#1b1a19', '#f5f5f4'), fontSize: 28, fontFamily: fw('700'), textAlign: 'center' },
+  text: { fontFamily: FONTE.r, marginTop: 10, color: themeColor('#716e68', '#9e9b95'), fontSize: 14, lineHeight: 21, textAlign: 'center', maxWidth: 330 },
+  position: { marginTop: 18, color: '#c7c6c3', fontSize: 13, fontFamily: fw('700') },
   infoCard: { marginTop: 38, flexDirection: 'row', gap: 12, borderRadius: 18, padding: 16, backgroundColor: themeColor('#ffffff', '#161618'), borderWidth: 1, borderColor: '#22211f' },
   infoDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#12a875', marginTop: 5 },
-  infoTitle: { color: themeColor('#2e2d2b', '#e3e2e1'), fontSize: 13, fontWeight: '700' },
-  infoText: { marginTop: 5, color: '#817e78', fontSize: 12, lineHeight: 18 },
+  infoTitle: { color: themeColor('#2e2d2b', '#e3e2e1'), fontSize: 13, fontFamily: fw('700') },
+  infoText: { fontFamily: FONTE.r, marginTop: 5, color: '#817e78', fontSize: 12, lineHeight: 18 },
   refresh: { marginTop: 20, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
-  refreshText: { color: '#12a875', fontSize: 13, fontWeight: '700' },
+  refreshText: { color: '#12a875', fontSize: 13, fontFamily: fw('700') },
 });

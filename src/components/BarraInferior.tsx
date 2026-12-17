@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { DynamicColorIOS, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { IconConta, IconInicio, IconPasta } from './HomeIcons';
+import { FONTE, fw } from '../theme/fontes';
 
 export type AbaInferior = 'inicio' | 'consultas' | 'documentos' | 'conta';
 
@@ -64,6 +65,6 @@ const styles = StyleSheet.create({
     paddingBottom: Platform.OS === 'ios' ? 26 : 10,
   },
   item: { flex: 1, alignItems: 'center', gap: 3 },
-  rotulo: { color: INATIVO, fontSize: 11 },
-  rotuloOn: { color: themeColor('#123D2D', '#8BDD86'), fontWeight: '700' },
+  rotulo: { fontFamily: FONTE.r, color: INATIVO, fontSize: 11 },
+  rotuloOn: { color: themeColor('#123D2D', '#8BDD86'), fontFamily: fw('700') },
 });
