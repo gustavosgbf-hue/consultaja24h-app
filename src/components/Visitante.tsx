@@ -365,7 +365,7 @@ export default function Visitante({ onEntrar, onConsulta, onRenovar }: {
                 <Text style={v.precoSub}>Pagamento único,{'\n'}sem mensalidade</Text>
               </View>
               <View style={v.selosRow}>
-                <CartaoSelo icone="escudo" titulo="CRM ativo" />
+                <CartaoSelo icone="escudo" titulo="Sigilo médico" />
                 <CartaoSelo icone="relogio" titulo="Sem agendar" />
                 <CartaoSelo icone="doc" titulo="Receita digital" />
               </View>
