@@ -34,7 +34,6 @@ import {
   type MensagemChatV2,
   type UploadChatPaciente,
 } from '../api/chatV2';
-import ThemeToggle from './ThemeToggle';
 import { carregarAvaliacaoAtendimento, salvarAvaliacaoAtendimento } from '../api/avaliacao';
 
 function themeColor(light: string, dark: string) {
@@ -547,15 +546,16 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
 
   return (
     <SafeAreaView style={styles.safe}>
+      <View style={styles.topBand} pointerEvents="none" />
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={0}>
         <View style={styles.header}>
           <Pressable onPress={onVoltar} style={styles.backButton} accessibilityLabel="Voltar"><Text style={styles.backText}>‹</Text></Pressable>
           <View style={styles.headerCenter}>
-            <View style={styles.statusRow}><View style={styles.dot} /><Text style={styles.status}>{somenteLeitura ? 'HISTÓRICO DA CONSULTA' : 'ATENDIMENTO EM ANDAMENTO'}</Text></View>
+            <View style={styles.statusRow}><View style={styles.dot} /><Text style={styles.status}>{somenteLeitura ? 'Histórico da consulta' : 'Em atendimento'}</Text></View>
             <Text style={styles.doctor} numberOfLines={1} ellipsizeMode="tail">{medicoNome || 'Médico da ConsultaJá24h'}</Text>
             <Text style={styles.id}>Atendimento #{atendimentoId}</Text>
           </View>
-          <View style={styles.headerToggle}><ThemeToggle /></View>
+          <View style={styles.headerToggle} />
         </View>
 
         {loading ? (
@@ -697,18 +697,19 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
-  screen: { flex: 1, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
-  header: { minHeight: 86, paddingHorizontal: 14, paddingTop: Platform.OS === 'android' ? 30 : 7, paddingBottom: 11, flexDirection: 'row', alignItems: 'center' },
-  backButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#efefec', '#1f1f22') },
-  backText: { color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 34, lineHeight: 36, marginTop: -3 },
+  safe: { flex: 1, backgroundColor: themeColor('#F3F5F1', '#0c1110') },
+  screen: { flex: 1, backgroundColor: themeColor('#F3F5F1', '#0c1110') },
+  topBand: { position: 'absolute', top: 0, left: 0, right: 0, height: 160, backgroundColor: '#123D2D' },
+  header: { minHeight: 86, paddingHorizontal: 14, paddingTop: Platform.OS === 'android' ? 30 : 7, paddingBottom: 13, flexDirection: 'row', alignItems: 'center', backgroundColor: '#123D2D' },
+  backButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.10)' },
+  backText: { color: '#ffffff', fontSize: 30, lineHeight: 32, marginTop: -3 },
   headerCenter: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 6 },
-  headerToggle: { width: 68, alignItems: 'flex-end' },
+  headerToggle: { width: 40 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#12a875' },
-  status: { flexShrink: 1, fontSize: 9, fontWeight: '700', letterSpacing: 1, color: themeColor('#0b7a56', '#93908a') },
-  doctor: { marginTop: 4, maxWidth: '100%', color: themeColor('#1b1a19', '#f5f5f4'), fontSize: 15, fontWeight: '700', textAlign: 'center' },
-  id: { marginTop: 2, color: themeColor('#716e68', '#7b7871'), fontSize: 10.5 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#8BDD86' },
+  status: { flexShrink: 1, fontSize: 12, fontWeight: '600', color: '#9FC7B1' },
+  doctor: { marginTop: 3, maxWidth: '100%', color: '#ffffff', fontSize: 16, fontWeight: '800', letterSpacing: -0.3, textAlign: 'center' },
+  id: { marginTop: 2, color: '#9FC7B1', fontSize: 11 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   messages: { flex: 1 },
   messagesContent: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 20 },
@@ -735,16 +736,16 @@ const styles = StyleSheet.create({
   mineRow: { alignItems: 'flex-end' },
   theirRow: { alignItems: 'flex-start' },
   bubble: { maxWidth: '84%', borderRadius: 17, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 6 },
-  mineBubble: { backgroundColor: themeColor('#efefee', '#1d1c1a'), borderBottomRightRadius: 6 },
+  mineBubble: { backgroundColor: '#123D2D', borderBottomRightRadius: 6 },
   theirBubble: { backgroundColor: themeColor('#ffffff', '#161618'), borderBottomLeftRadius: 6 },
   quotedMessage: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 9, paddingHorizontal: 9, paddingVertical: 7, marginBottom: 7, minWidth: 150 },
   quotedAuthor: { color: themeColor('#0b7a56', '#96938d'), fontSize: 10, fontWeight: '700', marginBottom: 2 },
   quotedText: { color: themeColor('#64615c', '#9cad a6'.replace(' ','')), fontSize: 11, lineHeight: 15 },
   messageText: { color: themeColor('#2e2d2b', '#e2e1e0'), fontSize: 14.5, lineHeight: 19 },
-  mineText: { color: themeColor('#2c2b29', '#f3f3f2') },
+  mineText: { color: '#ffffff' },
   metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6, marginTop: 4 },
   time: { color: themeColor('#86827b', '#7d7a74'), fontSize: 9.5 },
-  mineTime: { color: themeColor('#686560', '#88857e') },
+  mineTime: { color: '#9FC7B1' },
   delivery: { width: 18, alignItems: 'flex-end', justifyContent: 'center' },
   fileCard: { minWidth: 230, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 13, padding: 10, marginBottom: 7 },
   fileIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#efefee', '#1d1c1a') },
@@ -763,7 +764,7 @@ const styles = StyleSheet.create({
   composer: { minHeight: 52, flexDirection: 'row', alignItems: 'flex-end', gap: 7, backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 19, padding: 5 },
   iconButton: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   input: { flex: 1, minHeight: 42, maxHeight: 110, paddingHorizontal: 4, paddingVertical: 10, color: themeColor('#1b1a19', '#f2f2f1'), fontSize: 15 },
-  send: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#12a875', alignItems: 'center', justifyContent: 'center' },
+  send: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#123D2D', alignItems: 'center', justifyContent: 'center' },
   sendDisabled: { opacity: 0.55 },
   attachmentOverlay: { ...StyleSheet.absoluteFill, zIndex: 50 },
   attachmentBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'transparent' },
@@ -780,7 +781,7 @@ const styles = StyleSheet.create({
   recordCancel: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
   recordDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#e15b64', marginLeft: 3, marginRight: 8 },
   recordingText: { flex: 1, color: themeColor('#5d5a55', '#e2e1e0'), fontSize: 13.5, fontWeight: '700' },
-  recordSend: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#12a875', alignItems: 'center', justifyContent: 'center' },
+  recordSend: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#123D2D', alignItems: 'center', justifyContent: 'center' },
   viewerSafe: { flex: 1, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
   viewerHeader: { minHeight: 64, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   viewerBack: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#ffffff', '#161618') },

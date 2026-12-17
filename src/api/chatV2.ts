@@ -1,4 +1,5 @@
 import { getSessionToken } from '../auth/session';
+import { chaveDoAtendimento } from '../auth/guestAccess';
 import * as FileSystem from 'expo-file-system/legacy';
 
 const API_BASE_URL = 'https://triagem-api.onrender.com';
@@ -23,10 +24,13 @@ export type UploadChatPaciente = {
   type: string;
 };
 
-async function token() {
+// Paciente logado: sessão. Visitante que pagou: chave do próprio atendimento.
+async function credenciais(atendimentoId: number): Promise<Record<string, string>> {
   const value = await getSessionToken();
-  if (!value) throw new Error('Sessão não encontrada');
-  return value;
+  if (value) return { Authorization: `Bearer ${value}` };
+  const chave = await chaveDoAtendimento(atendimentoId);
+  if (chave) return { 'X-Atendimento-Chave': chave };
+  throw new Error('Sessão não encontrada');
 }
 
 async function parseJson<T>(response: Response): Promise<T> {
@@ -38,10 +42,10 @@ async function parseJson<T>(response: Response): Promise<T> {
 }
 
 export async function carregarChatPacienteV2(atendimentoId: number) {
-  const auth = await token();
+  const auth = await credenciais(atendimentoId);
   const response = await fetch(
     `${API_BASE_URL}/api/paciente/atendimento/${encodeURIComponent(String(atendimentoId))}/chat-v2`,
-    { headers: { Authorization: `Bearer ${auth}` } },
+    { headers: auth },
   );
   if (response.status === 401) throw new Error('Sessão expirada');
   return parseJson<{
@@ -56,13 +60,13 @@ export async function enviarMensagemChatPacienteV2(
   texto: string,
   replyToId?: number | null,
 ) {
-  const auth = await token();
+  const auth = await credenciais(atendimentoId);
   const response = await fetch(
     `${API_BASE_URL}/api/paciente/atendimento/${encodeURIComponent(String(atendimentoId))}/chat-v2`,
     {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${auth}`,
+        ...auth,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -80,7 +84,7 @@ export async function enviarAnexoChatPacienteV2(
   arquivo: UploadChatPaciente,
   replyToId?: number | null,
 ) {
-  const auth = await token();
+  const auth = await credenciais(atendimentoId);
   const result = await FileSystem.uploadAsync(
     `${API_BASE_URL}/api/paciente/atendimento/${encodeURIComponent(String(atendimentoId))}/upload-v2`,
     arquivo.uri,
@@ -89,9 +93,7 @@ export async function enviarAnexoChatPacienteV2(
       uploadType: FileSystem.FileSystemUploadType.MULTIPART,
       fieldName: 'arquivo',
       mimeType: arquivo.type || 'application/octet-stream',
-      headers: {
-        Authorization: `Bearer ${auth}`,
-      },
+      headers: auth,
       parameters: replyToId ? { reply_to_id: String(replyToId) } : {},
     },
   );

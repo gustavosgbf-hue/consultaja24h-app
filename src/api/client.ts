@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { getSessionToken } from '../auth/session';
+import { chaveDoAtendimento, registrarChaveVisitante } from '../auth/guestAccess';
 import { getAndroidAttributionPayload } from '../attribution/installAttribution';
 import { trackIosEvent } from '../attribution/iosTelemetry';
 import type { Agendamento, AtendimentoHistorico, DocumentoPaciente, Paciente } from '../types';
@@ -26,8 +27,18 @@ async function parseJson<T>(response: Response): Promise<T> {
   return data as T;
 }
 
-async function postJson<T>(path: string, body: unknown, authenticated = false): Promise<T> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+// Chave do atendimento (visitante) e, se houver, a sessão do paciente.
+export async function credenciaisAtendimento(atendimentoId: number): Promise<Record<string, string>> {
+  const h: Record<string, string> = {};
+  const chave = await chaveDoAtendimento(atendimentoId).catch(() => null);
+  if (chave) h['X-Atendimento-Chave'] = chave;
+  const token = await getSessionToken().catch(() => null);
+  if (token) h.Authorization = `Bearer ${token}`;
+  return h;
+}
+
+async function postJson<T>(path: string, body: unknown, authenticated = false, extra: Record<string, string> = {}): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', ...extra };
   headers['X-ConsultaJa-Platform'] = Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web';
   if (authenticated) {
     const token = await getSessionToken();
@@ -236,6 +247,7 @@ export async function enviarMensagemChatPaciente(atendimentoId: number, texto: s
 
 export async function iniciarAtendimento(input: IniciarAtendimentoInput) {
   const attribution = await getAndroidAttributionPayload().catch(() => undefined);
+  if (input.visitante) return iniciarAtendimentoVisitante(input, attribution);
   const result = await postJson<IniciarAtendimentoResponse>('/api/notify', {
     nome: input.nome,
     tel: input.telefone,
@@ -248,6 +260,36 @@ export async function iniciarAtendimento(input: IniciarAtendimentoInput) {
     origem: `app_${Platform.OS}`,
     attribution,
   }, !input.visitante);
+  if (result.atendimentoId) void trackIosEvent('ios_consulta_started', result.atendimentoId);
+  return result;
+}
+
+// Visitante: sem sessão. O servidor devolve a chave do atendimento no cabeçalho;
+// ela é a única credencial para acompanhar este atendimento.
+async function iniciarAtendimentoVisitante(input: IniciarAtendimentoInput, attribution: unknown) {
+  const response = await fetch(`${API_BASE_URL}/api/notify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-ConsultaJa-Platform': Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web' },
+    body: JSON.stringify({
+      nome: input.nome,
+      tel: input.telefone,
+      cpf: input.cpf,
+      triagem: input.triagem,
+      tipo: 'chat',
+      data_nascimento: input.dataNascimento || '',
+      email: input.email || '',
+      atendimento_para_terceiro: !!input.atendimentoParaTerceiro,
+      origem: `app_${Platform.OS}`,
+      attribution,
+    }),
+  });
+  const result = await parseJson<IniciarAtendimentoResponse>(response);
+  const chave = response.headers.get('X-Atendimento-Chave-Nova') || '';
+  const idChave = Number(response.headers.get('X-Atendimento-Id') || result.atendimentoId);
+  if (!chave || idChave !== Number(result.atendimentoId)) {
+    throw new Error('Não foi possível proteger o acesso a esta consulta. Tente novamente.');
+  }
+  await registrarChaveVisitante(idChave, chave);
   if (result.atendimentoId) void trackIosEvent('ios_consulta_started', result.atendimentoId);
   return result;
 }
@@ -275,7 +317,7 @@ export async function concluirTriagemAtendimento(atendimentoId: number, input: I
     triagem: input.triagem,
     data_nascimento: input.dataNascimento || '',
     email: input.email || '',
-  });
+  }, false, await credenciaisAtendimento(atendimentoId));
 }
 
 // Compatibilidade com o App atual: concluirTriagem ainda chama atualizarAtendimento.
@@ -350,7 +392,7 @@ export async function consultarStatusPix(orderId: string) {
 export async function consultarStatusAtendimento(atendimentoId: number) {
   const response = await fetch(`${API_BASE_URL}/api/atendimento/status/${atendimentoId}?_ts=${Date.now()}`, {
     cache: 'no-store',
-    headers: { 'Cache-Control': 'no-cache, no-store, max-age=0', Pragma: 'no-cache' },
+    headers: { 'Cache-Control': 'no-cache, no-store, max-age=0', Pragma: 'no-cache', ...(await credenciaisAtendimento(atendimentoId)) },
   });
   return parseJson<{
     ok: boolean;

@@ -44,6 +44,7 @@ import {
   carregarRenovacoesPaciente,
   carregarRenovacaoPaciente,
   conversarTriagem,
+  consultarStatusAtendimento,
   solicitarExclusaoConta,
   solicitarOtpPaciente,
   verificarOtpPaciente,
@@ -62,7 +63,8 @@ import PagamentoConsulta from './src/components/PagamentoConsulta';
 import ChatPaciente from './src/components/ChatPaciente';
 import { abrirAvaliacaoNaLoja, verificarAvaliacaoPendenteNoRetorno } from './src/storeReview';
 import ThemeToggle from './src/components/ThemeToggle';
-import Visitante from './src/components/Visitante';
+import Visitante, { type ConsultaVisitante } from './src/components/Visitante';
+import { BotaoPrincipal, CabecalhoJornada, COR, j as jornada, TelaJornada } from './src/components/Jornada';
 import BarraInferior, { type AbaInferior } from './src/components/BarraInferior';
 import { IconReceita, IconPasta, IconSeta, IconEnviar, SetaChamativa } from './src/components/HomeIcons';
 import TypingText from './src/components/TypingText';
@@ -283,6 +285,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   const [retomarAtendimento, setRetomarAtendimento] = useState<AtendimentoEmAndamento | null>(null);
   const [queixaHome, setQueixaHome] = useState('');
   const [mostrarLogin, setMostrarLogin] = useState(!FLUXO_VISITANTE);
+  const [consultaVisitante, setConsultaVisitante] = useState<ConsultaVisitante | null>(null);
   const homeScrollOffsetRef = useRef(0);
 
   useEffect(() => {
@@ -546,21 +549,38 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     return <AppSkeleton />;
   }
 
+  if (!paciente && !mostrarLogin && consultaVisitante) {
+    const c = consultaVisitante;
+    return (
+      <NovaConsulta
+        key={`visitante-${c.atendimentoId}`}
+        paciente={c.titular}
+        visitante
+        queixaInicial={c.queixa}
+        atendimentoInicial={{
+          id: c.atendimentoId,
+          etapa: c.etapa === 'pagamento' ? 'triagem' : c.etapa,
+          nome: c.pacienteNome,
+          cpf: c.pacienteCpf,
+          tel: c.titular.tel,
+          email: c.titular.email,
+          data_nascimento: c.pacienteNascimento,
+          atendimento_para_terceiro: c.paraTerceiro,
+          medico_nome: c.medicoNome || null,
+          queixa: c.queixa,
+          pagamento_status: 'confirmado',
+        }}
+        onVoltar={() => setConsultaVisitante(null)}
+        onPerfilAtualizado={() => {}}
+      />
+    );
+  }
+
   if (!paciente && !mostrarLogin) {
     return (
       <Visitante
         onEntrar={() => setMostrarLogin(true)}
-        onConcluido={async (r) => {
-          await saveSessionToken(r.token);
-          setPaciente(r.paciente);
-          setQueixaHome(r.queixa);
-          try {
-            const ativo = await carregarAtendimentoEmAndamento();
-            setRetomarAtendimento(ativo?.atendimento || null);
-          } catch { setRetomarAtendimento(null); }
-          setTela('nova-consulta');
-          void carregarHome();
-        }}
+        onConsulta={setConsultaVisitante}
       />
     );
   }
@@ -1267,7 +1287,7 @@ function Perfil({ paciente, onVoltar, onSair }: { paciente: Paciente; onVoltar: 
   );
 }
 
-function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, onPerfilAtualizado }: { paciente: Paciente; atendimentoInicial?: AtendimentoEmAndamento | null; queixaInicial?: string; onVoltar: () => void; onPerfilAtualizado: (paciente: Paciente) => void }) {
+function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, onPerfilAtualizado, visitante = false }: { paciente: Paciente; atendimentoInicial?: AtendimentoEmAndamento | null; queixaInicial?: string; onVoltar: () => void; onPerfilAtualizado: (paciente: Paciente) => void; visitante?: boolean }) {
   const [para, setPara] = useState<AtendimentoPara>('mim');
   const [etapaConsulta, setEtapaConsulta] = useState<EtapaConsulta>('dados');
   const [pagamentoRecuperado, setPagamentoRecuperado] = useState<AtendimentoEmAndamento | null>(atendimentoInicial || null);
@@ -1402,6 +1422,16 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
       if (!ativo || checking) return;
       checking = true;
       try {
+        if (visitante) {
+          // Sem login: só o status deste atendimento, pela chave dele.
+          const st = await consultarStatusAtendimento(atendimentoPagoId!);
+          if (!ativo) return;
+          if (String(st.atendimento?.status || '').toLowerCase() === 'assumido') {
+            setMedicoChat(st.atendimento?.medico_nome || null);
+            setEtapaConsulta('chat');
+          }
+          return;
+        }
         const { atendimento } = await carregarAtendimentoEmAndamento();
         if (!ativo || Number(atendimento?.id) !== atendimentoPagoId) return;
         if (atendimento?.etapa === 'chat') {
@@ -1629,6 +1659,13 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
     if (etapaConsulta === 'fila') return motion.close();
     if (etapaConsulta === 'triagem') {
       if (isContaTeste(paciente.tel)) return confirmarEncerrarTeste(onVoltar);
+      if (visitante) {
+        Alert.alert('Sua consulta já está paga', 'Você pode sair e voltar depois. Ela continua na tela inicial deste aparelho.', [
+          { text: 'Continuar triagem', style: 'cancel' },
+          { text: 'Sair por agora', onPress: onVoltar },
+        ]);
+        return;
+      }
       Alert.alert('Pagamento já confirmado', 'Conclua a triagem para seguir ao atendimento.');
     }
   }
@@ -1639,164 +1676,140 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
 
   if (etapaConsulta === 'pagamento') {
     return (
-      <Animated.View style={motion.style}>
-      <SafeAreaView style={styles.safe}>
-        <Animated.View style={[{ flex: 1 }, stageStyle]} {...stagePan.panHandlers}>
-        <ScrollView contentContainerStyle={styles.pageWrap} keyboardShouldPersistTaps="handled">
-          <PageHeader title="Pagamento" onVoltar={voltarEtapa} />
-          <ConsultaProgress current="pagamento" />
-          <PagamentoConsulta
-            pacienteLogado={paciente}
-            atendimentoParaTerceiro={para === 'outra-pessoa'}
-            pacienteNome={pacienteNomeSelecionado}
-            pacienteCpf={pacienteCpfSelecionado}
-            pacienteNascimento={pacienteNascimentoSelecionado}
-            atendimentoInicial={pagamentoRecuperado || atendimentoInicial}
-            onVoltar={voltarEtapa}
-            onPagamentoConfirmado={iniciarTriagemAposPagamento}
-          />
-        </ScrollView>
-        </Animated.View>
-      </SafeAreaView>
+      <Animated.View style={[{ flex: 1 }, motion.style]}>
+        <TelaJornada cabecalho={<CabecalhoJornada passo={2} titulo="Pagamento" sub="R$ 49,90, valor único. Sem mensalidade." onVoltar={voltarEtapa} />}>
+          <Animated.View style={[{ flex: 1 }, stageStyle]} {...stagePan.panHandlers}>
+            <ScrollView contentContainerStyle={jornada.pad} keyboardShouldPersistTaps="handled">
+              <PagamentoConsulta
+                pacienteLogado={paciente}
+                atendimentoParaTerceiro={para === 'outra-pessoa'}
+                pacienteNome={pacienteNomeSelecionado}
+                pacienteCpf={pacienteCpfSelecionado}
+                pacienteNascimento={pacienteNascimentoSelecionado}
+                atendimentoInicial={pagamentoRecuperado || atendimentoInicial}
+                onVoltar={voltarEtapa}
+                onPagamentoConfirmado={iniciarTriagemAposPagamento}
+              />
+            </ScrollView>
+          </Animated.View>
+        </TelaJornada>
       </Animated.View>
     );
   }
 
   if (etapaConsulta === 'triagem') {
-    const respostasPaciente = triageMessages.filter((m) => m.role === 'user').slice(1);
     return (
-      <Animated.View style={motion.style}>
-      <SafeAreaView style={styles.safe}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={0}>
-          <Animated.View style={[{ flex: 1 }, stageStyle]}>
-          <View style={styles.pageWrapFlex}>
-            <PageHeader title="Triagem" onVoltar={voltarEtapa} />
-            <ConsultaProgress current="triagem" />
-            <View style={styles.paidBadge}><Text style={styles.paidBadgeText}>✓ PAGAMENTO CONFIRMADO</Text></View>
-            <View style={styles.triageProgressRow}>
-              <View style={styles.liveDot} />
-              <Text style={styles.triageProgressText}>TRIAGEM RÁPIDA · {Math.min(respostasPaciente.length + 1, 4)}/4</Text>
-            </View>
-            <Text style={styles.pageLead}>{precisaConfirmarNome ? 'Triagem concluída. Confirme o nome do paciente para liberar a consulta já paga.' : 'Só mais algumas perguntas para organizar seu quadro antes do médico.'}</Text>
-
-            {precisaConfirmarNome ? (
-              <View style={{ backgroundColor: '#201f1e', borderRadius: 16, padding: 18, marginTop: 18, gap: 12 }}>
-                <Text style={{ color: '#e8f8ed', fontSize: 17, fontWeight: '700' }}>Nome completo do paciente</Text>
-                <Text style={{ color: '#c3c2bf', fontSize: 13 }}>O pagamento foi confirmado e a triagem foi preservada. Só falta confirmar o nome para enviar ao médico.</Text>
-                <TextInput
-                  value={nomeParaFinalizar}
-                  onChangeText={setNomeParaFinalizar}
-                  placeholder="Nome e sobrenome"
-                  placeholderTextColor="#928e88"
-                  autoCapitalize="words"
-                  autoComplete="name"
-                  accessibilityLabel="Nome completo do paciente"
-                  style={{ color: '#ffffff', backgroundColor: '#07140d', borderWidth: 1, borderColor: '#575551', borderRadius: 12, padding: 14, fontSize: 16 }}
-                />
-                <Pressable
-                  disabled={triagemLoading || !nomeClinicoValido(nomeParaFinalizar)}
-                  onPress={() => { if (atendimentoPagoId) concluirTriagem(resumoParaFinalizar || triagemResumo || queixa.trim(), triageMessages, atendimentoPagoId, nomeParaFinalizar); }}
-                  style={{ backgroundColor: '#12a875', opacity: triagemLoading || !nomeClinicoValido(nomeParaFinalizar) ? 0.5 : 1, padding: 15, borderRadius: 12, alignItems: 'center' }}
-                >
-                  <Text style={{ color: '#ffffff', fontWeight: '700' }}>{triagemLoading ? 'Enviando…' : 'Enviar triagem ao médico'}</Text>
-                </Pressable>
-              </View>
-            ) : null}
-
-            {!precisaConfirmarNome ? <ScrollView style={styles.triageChat} contentContainerStyle={styles.triageChatContent} keyboardShouldPersistTaps="handled">
-              <View style={styles.patientBubble}><Text style={styles.patientBubbleLabel}>VOCÊ INFORMOU</Text><Text style={styles.patientBubbleText}>{queixa.trim()}</Text></View>
-              {triageMessages.slice(1).map((msg, index) => (
-                msg.role === 'assistant' ? (
-                  <View key={`${index}-${msg.content.slice(0, 8)}`} style={styles.aiBubble}><Text style={styles.aiBubbleLabel}>TRIAGEM</Text><Text style={styles.aiBubbleText}>{msg.content}</Text></View>
-                ) : (
-                  <View key={`${index}-${msg.content.slice(0, 8)}`} style={styles.userBubble}><Text style={styles.userBubbleText}>{msg.content}</Text></View>
-                )
-              ))}
-              {triagemErro && !triagemLoading ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={async () => {
-                    if (!atendimentoPagoId) return;
-                    setTriagemErro(false);
-                    setTriagemLoading(true);
-                    try {
-                      const history = triageMessages.length ? triageMessages : [{ role: 'user' as const, content: 'Pergunte o motivo da consulta do paciente.' }];
-                      const data = await conversarTriagem(SYSTEM_TRIAGE, history);
-                      await tratarRetornoTriagem(data.text, history, atendimentoPagoId);
-                    } catch {
-                      setTriagemErro(true);
-                      Alert.alert('Não foi possível conectar', 'Sua consulta continua paga. Tente novamente.');
-                    } finally {
-                      setTriagemLoading(false);
-                    }
-                  }}
-                  style={{ alignSelf: 'center', backgroundColor: '#12a875', paddingVertical: 13, paddingHorizontal: 20, borderRadius: 14 }}
-                >
-                  <Text style={{ color: '#ffffff', fontWeight: '700' }}>Tentar novamente</Text>
-                </Pressable>
-              ) : null}
-              {triagemLoading && !perguntaAtual ? (
-                <View style={styles.aiBubble}>
-                  <Text style={styles.aiBubbleLabel}>TRIAGEM</Text>
-                  <View style={styles.typingRow}>
-                    <View style={styles.typingDot} />
-                    <View style={styles.typingDot} />
-                    <View style={styles.typingDot} />
+      <Animated.View style={[{ flex: 1 }, motion.style]}>
+        <TelaJornada cabecalho={<CabecalhoJornada passo={3} titulo="Triagem rápida" sub={precisaConfirmarNome ? 'Triagem concluída. Confirme o nome do paciente para enviar ao médico.' : 'Pagamento confirmado. Responda algumas perguntas para o médico já chegar sabendo do seu caso.'} onVoltar={voltarEtapa} />}>
+          <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={0}>
+            <Animated.View style={[{ flex: 1 }, stageStyle]}>
+              {precisaConfirmarNome ? (
+                <View style={jornada.pad}>
+                  <View style={jornada.cartao}>
+                    <Text style={tj.cardT}>Nome completo do paciente</Text>
+                    <Text style={tj.cardD}>O pagamento e as respostas estão guardados. Só falta o nome para enviar ao médico.</Text>
+                    <TextInput
+                      value={nomeParaFinalizar}
+                      onChangeText={setNomeParaFinalizar}
+                      placeholder="Nome e sobrenome"
+                      placeholderTextColor="#a3aca7"
+                      autoCapitalize="words"
+                      autoComplete="name"
+                      accessibilityLabel="Nome completo do paciente"
+                      style={[jornada.input, { marginTop: 12 }]}
+                    />
                   </View>
+                  <BotaoPrincipal
+                    texto="Enviar ao médico"
+                    carregando={triagemLoading}
+                    desativado={!nomeClinicoValido(nomeParaFinalizar)}
+                    onPress={() => { if (atendimentoPagoId) concluirTriagem(resumoParaFinalizar || triagemResumo || queixa.trim(), triageMessages, atendimentoPagoId, nomeParaFinalizar); }}
+                  />
                 </View>
-              ) : null}
-            </ScrollView> : null}
-
-            {!precisaConfirmarNome ? <View style={styles.triageComposer}>
-              <TextInput
-                value={respostaTriagem}
-                onChangeText={setRespostaTriagem}
-                placeholder={triagemLoading ? 'Prepare sua resposta...' : 'Digite sua resposta...'}
-                placeholderTextColor="#716e68"
-                style={styles.triageInput}
-                multiline={false}
-      editable={true}
-                maxLength={700}
-      returnKeyType="send"
-      blurOnSubmit={false}
-      onSubmitEditing={() => {
-        if (!triagemLoading && respostaTriagem.trim()) enviarRespostaTriagem();
-      }}
-              />
-              <Pressable onPress={enviarRespostaTriagem} disabled={triagemLoading || !respostaTriagem.trim()} style={[styles.sendButton, (triagemLoading || !respostaTriagem.trim()) && styles.sendButtonDisabled]}>
-                {triagemLoading ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.sendButtonText}>↑</Text>}
-              </Pressable>
-            </View> : null}
-          </View>
-          </Animated.View>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
+              ) : (
+                <>
+                  <ScrollView style={{ flex: 1 }} contentContainerStyle={tj.lista} keyboardShouldPersistTaps="handled">
+                    {queixa.trim() ? (
+                      <View style={tj.eu}><Text style={tj.euT}>{queixa.trim()}</Text></View>
+                    ) : null}
+                    {triageMessages.slice(1).map((msg, index) => (
+                      msg.role === 'assistant' ? (
+                        <View key={`${index}-${msg.content.slice(0, 8)}`} style={tj.ela}><Text style={tj.elaT}>{msg.content}</Text></View>
+                      ) : (
+                        <View key={`${index}-${msg.content.slice(0, 8)}`} style={tj.eu}><Text style={tj.euT}>{msg.content}</Text></View>
+                      )
+                    ))}
+                    {triagemErro && !triagemLoading ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={async () => {
+                          if (!atendimentoPagoId) return;
+                          setTriagemErro(false);
+                          setTriagemLoading(true);
+                          try {
+                            const history = triageMessages.length ? triageMessages : [{ role: 'user' as const, content: 'Pergunte o motivo da consulta do paciente.' }];
+                            const data = await conversarTriagem(SYSTEM_TRIAGE, history);
+                            await tratarRetornoTriagem(data.text, history, atendimentoPagoId);
+                          } catch {
+                            setTriagemErro(true);
+                            Alert.alert('Não foi possível conectar', 'Sua consulta continua paga. Tente novamente.');
+                          } finally {
+                            setTriagemLoading(false);
+                          }
+                        }}
+                        style={tj.tentar}
+                      >
+                        <Text style={tj.tentarT}>Tentar novamente</Text>
+                      </Pressable>
+                    ) : null}
+                    {triagemLoading && !perguntaAtual ? (
+                      <View style={[tj.ela, tj.digitando]}>
+                        <View style={tj.ponto} /><View style={tj.ponto} /><View style={tj.ponto} />
+                      </View>
+                    ) : null}
+                  </ScrollView>
+                  <View style={tj.composer}>
+                    <TextInput
+                      value={respostaTriagem}
+                      onChangeText={setRespostaTriagem}
+                      placeholder={triagemLoading ? 'Aguarde a próxima pergunta…' : 'Digite sua resposta'}
+                      placeholderTextColor="#7d8a84"
+                      style={tj.input}
+                      maxLength={700}
+                      returnKeyType="send"
+                      blurOnSubmit={false}
+                      onSubmitEditing={() => { if (!triagemLoading && respostaTriagem.trim()) enviarRespostaTriagem(); }}
+                    />
+                    <Pressable onPress={enviarRespostaTriagem} disabled={triagemLoading || !respostaTriagem.trim()} style={[tj.enviar, (triagemLoading || !respostaTriagem.trim()) && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel="Enviar resposta">
+                      {triagemLoading ? <ActivityIndicator color="#ffffff" /> : <IconEnviar color="#ffffff" size={18} />}
+                    </Pressable>
+                  </View>
+                </>
+              )}
+            </Animated.View>
+          </KeyboardAvoidingView>
+        </TelaJornada>
       </Animated.View>
     );
   }
 
   if (etapaConsulta === 'fila') {
     return (
-      <Animated.View style={motion.style} {...motion.panHandlers}>
-      <SafeAreaView style={styles.safe}>
-        <Animated.View style={[{ flex: 1 }, stageStyle]}>
-        <ScrollView contentContainerStyle={styles.pageWrap}>
-          <PageHeader title="Atendimento" onVoltar={motion.close} />
-          <ConsultaProgress current="fila" />
-          <View style={styles.queueHero}>
-            <View style={styles.queueCheck}><Text style={styles.queueCheckText}>✓</Text></View>
-            <Text style={styles.queueTitle}>Triagem concluída</Text>
-            <Text style={styles.queueText}>Pronto. Suas informações já foram enviadas para o médico. Agora é só aguardar por aqui.</Text>
-          </View>
-          <View style={styles.queueCard}>
-            <View style={styles.liveRow}><View style={styles.liveDot} /><Text style={styles.queueKicker}>ATENDIMENTO EM ANDAMENTO</Text></View>
-            <Text style={styles.queueCardTitle}>Aguardando um médico</Text>
-            <Text style={styles.queueCardText}>Quando um médico assumir, a conversa será aberta automaticamente no app. Você também pode voltar ao início e continuar depois sem perder o atendimento.</Text>
-          </View>
-          <PrimaryButton label="Voltar ao início" loading={false} onPress={onVoltar} />
-        </ScrollView>
-        </Animated.View>
-      </SafeAreaView>
+      <Animated.View style={[{ flex: 1 }, motion.style]} {...motion.panHandlers}>
+        <TelaJornada cabecalho={<CabecalhoJornada titulo="Tudo certo" sub="Suas respostas já estão com a equipe médica." onVoltar={motion.close} />}>
+          <Animated.View style={[{ flex: 1 }, stageStyle]}>
+            <ScrollView contentContainerStyle={jornada.pad}>
+              <View style={jornada.cartao}>
+                <View style={tj.vivoRow}><View style={tj.vivo} /><Text style={tj.cardT}>Aguardando um médico</Text></View>
+                <Text style={tj.cardD}>{visitante ? 'A conversa abre aqui sozinha quando o médico assumir. Mantenha o app aberto.' : 'A conversa abre aqui sozinha quando o médico assumir. Você também recebe uma notificação.'}</Text>
+              </View>
+              {visitante ? (
+                <Text style={jornada.nota}>Se sair do app, abra de novo: sua consulta aparece na tela inicial deste aparelho. Para ver receitas e histórico depois, entre com o mesmo celular e e-mail.</Text>
+              ) : null}
+              <BotaoPrincipal texto="Voltar ao início" onPress={onVoltar} />
+            </ScrollView>
+          </Animated.View>
+        </TelaJornada>
       </Animated.View>
     );
   }
@@ -2553,4 +2566,24 @@ const styles = StyleSheet.create({
   queueKicker: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 10, fontWeight: '700', letterSpacing: .8 },
   queueCardTitle: { color: themeColor('#1b1a19', '#fff'), fontSize: 18, fontWeight: '700', marginTop: 12 },
   queueCardText: { color: themeColor('#716e68', '#8d8a85'), fontSize: 12.5, lineHeight: 19, marginTop: 6 },
+});
+
+// Triagem e espera, na identidade da home.
+const tj = StyleSheet.create({
+  lista: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 18, gap: 10 },
+  eu: { alignSelf: 'flex-end', maxWidth: '84%', backgroundColor: '#123D2D', borderRadius: 18, borderBottomRightRadius: 6, paddingHorizontal: 14, paddingVertical: 10 },
+  euT: { color: '#fff', fontSize: 15.5, lineHeight: 21 },
+  ela: { alignSelf: 'flex-start', maxWidth: '88%', backgroundColor: COR.campo, borderRadius: 18, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 11, borderWidth: StyleSheet.hairlineWidth, borderColor: COR.linha },
+  elaT: { color: COR.tinta, fontSize: 15.5, lineHeight: 22 },
+  digitando: { flexDirection: 'row', gap: 5, paddingVertical: 15 },
+  ponto: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#9FC7B1' },
+  tentar: { alignSelf: 'center', backgroundColor: '#123D2D', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 14, marginTop: 6 },
+  tentarT: { color: '#fff', fontWeight: '700' },
+  composer: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 14, marginBottom: 10, marginTop: 4, minHeight: 56, borderRadius: 24, backgroundColor: COR.campo, paddingLeft: 16, paddingRight: 6, borderWidth: StyleSheet.hairlineWidth, borderColor: COR.linha },
+  input: { flex: 1, minWidth: 0, color: COR.tinta, fontSize: 16, paddingVertical: 12 },
+  enviar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#123D2D', alignItems: 'center', justifyContent: 'center' },
+  cardT: { color: COR.tinta, fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
+  cardD: { color: COR.apagado, fontSize: 14, lineHeight: 20, marginTop: 6 },
+  vivoRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  vivo: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#2E8A5E' },
 });
