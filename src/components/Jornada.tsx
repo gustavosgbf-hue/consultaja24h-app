@@ -6,7 +6,6 @@ import {
   ActivityIndicator, Animated, DynamicColorIOS, Easing, Platform, Pressable, SafeAreaView, StatusBar, StyleSheet, Text,
   TextInput, type TextInputProps, View,
 } from 'react-native';
-import * as Font from 'expo-font';
 import ThemeToggle from './ThemeToggle';
 
 export function themeColor(light: string, dark: string) {
@@ -27,23 +26,12 @@ export const COR = {
   suave: themeColor('#e6f4e3', '#132a21'),
 };
 
-// ── Logo: a mesma do site (Playfair Display itálico, "Já" verde, "24h" Outfit) ──
-let fontesProntas = false;
-const fontes = Font.loadAsync({
-  'PlayfairDisplay-BoldItalic': require('../assets/fonts/PlayfairDisplay_700Bold_Italic.ttf'),
-  'Outfit-Medium': require('../assets/fonts/Outfit_500Medium.ttf'),
-}).then(() => { fontesProntas = true; }).catch(() => {});
-
+// ── Logo do app: sem serifa, "Já" em verde, "24h" pequeno ──
 export function Logo({ tamanho = 20 }: { tamanho?: number }) {
-  const [pronta, setPronta] = useState(fontesProntas);
-  useEffect(() => { if (!pronta) void fontes.then(() => setPronta(fontesProntas)); }, [pronta]);
-  const serif = pronta
-    ? { fontFamily: 'PlayfairDisplay-BoldItalic' }
-    : { fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif', fontStyle: 'italic' as const, fontWeight: '700' as const };
   return (
-    <Text accessibilityRole="header" accessibilityLabel="ConsultaJá24h" style={[{ fontSize: tamanho, color: '#F2EEE4', letterSpacing: -0.3 }, serif]}>
+    <Text accessibilityRole="header" accessibilityLabel="ConsultaJá24h" style={{ color: '#fff', fontSize: tamanho, fontWeight: '800', letterSpacing: -0.6 }}>
       Consulta<Text style={{ color: COR.folha }}>Já</Text>
-      <Text style={[{ fontSize: tamanho * 0.6, color: 'rgba(255,255,255,0.45)', fontStyle: 'normal' }, pronta ? { fontFamily: 'Outfit-Medium' } : { fontWeight: '500' }]}> 24h</Text>
+      <Text style={{ color: COR.nevoa, fontSize: tamanho * 0.65, fontWeight: '600', letterSpacing: 0 }}>24h</Text>
     </Text>
   );
 }
