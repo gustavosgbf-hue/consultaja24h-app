@@ -8,9 +8,9 @@
 //  - depois de pagar, o acesso é pela chave daquele atendimento (emitida pelo
 //    servidor e guardada no armazenamento seguro): abre a triagem e o chat
 //    dessa consulta, nunca o histórico; histórico e documentos exigem login.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert, KeyboardAvoidingView, Linking, Platform, Pressable, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text,
+  Alert, Animated, Easing, KeyboardAvoidingView, Linking, Platform, Pressable, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text,
   TextInput, View,
 } from 'react-native';
 import TypingText from './TypingText';
@@ -18,8 +18,9 @@ import BarraInferior, { type AbaInferior } from './BarraInferior';
 import PagamentoConsulta from './PagamentoConsulta';
 import { IconCheck, SetaChamativa } from './HomeIcons';
 import {
-  BotaoPrincipal, CabecalhoJornada, Campo, COR, j, LinkSecundario, RodapeInstitucional, Segmento, TelaJornada, themeColor,
+  BotaoPrincipal, CabecalhoJornada, Campo, COR, j, LinkSecundario, Logo, Pulso, RodapeInstitucional, Segmento, TelaJornada, themeColor,
 } from './Jornada';
+import ThemeToggle from './ThemeToggle';
 import { consultarStatusAtendimento } from '../api/client';
 import { lerAcessoVisitante, limparAcessoVisitante, prepararAcessoVisitante, type AcessoVisitante } from '../auth/guestAccess';
 import { trackIosEvent } from '../attribution/iosTelemetry';
@@ -210,9 +211,18 @@ export default function Visitante({ onEntrar, onConsulta }: {
     id: 0, nome: nome.trim(), email: email.trim().toLowerCase(), cpf: digits(cpf), tel: digits(tel), data_nascimento: nasc,
   }), [nome, email, cpf, tel, nasc]);
 
+  const [confirmado, setConfirmado] = useState(false);
+  const check = useRef(new Animated.Value(0)).current;
+
   function pagamentoConfirmado(id: number) {
     void trackIosEvent('ios_guest_paid', id);
     void trackIosEvent('ios_guest_access_confirmed', id);
+    setConfirmado(true);
+    Animated.spring(check, { toValue: 1, damping: 11, stiffness: 180, mass: 0.8, useNativeDriver: true }).start();
+    setTimeout(() => seguirParaTriagem(id), 1300);
+  }
+
+  function seguirParaTriagem(id: number) {
     onConsulta({
       atendimentoId: id,
       queixa: queixa.trim(),
@@ -225,11 +235,25 @@ export default function Visitante({ onEntrar, onConsulta }: {
     });
   }
 
+  // ── Pagamento confirmado: um instante de alívio antes da triagem ──
+  if (confirmado) {
+    return (
+      <View style={[v.root, v.confirmado]}>
+        <StatusBar barStyle="light-content" />
+        <Animated.View style={[v.okCirculo, { opacity: check, transform: [{ scale: check.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
+          <IconCheck color={COR.floresta} size={34} />
+        </Animated.View>
+        <Animated.Text style={[v.okTitulo, { opacity: check }]}>Pagamento confirmado</Animated.Text>
+        <Animated.Text style={[v.okSub, { opacity: check }]}>Agora, a triagem rápida.</Animated.Text>
+      </View>
+    );
+  }
+
   // ── Pagamento ──
   if (etapa === 'pagamento') {
     const retomada = emAndamento?.etapa === 'pagamento' ? emAndamento.acesso.atendimentoId : null;
     return (
-      <TelaJornada cabecalho={<CabecalhoJornada passo={2} titulo="Pagamento" sub="R$ 49,90, valor único. Sem mensalidade." onVoltar={() => setEtapa(retomada ? 'inicio' : 'dados')} />}>
+      <TelaJornada cabecalho={<CabecalhoJornada passo={2} titulo="Pagamento" onVoltar={() => setEtapa(retomada ? 'inicio' : 'dados')} />}>
         <ScrollView contentContainerStyle={j.pad} keyboardShouldPersistTaps="handled">
           <PagamentoConsulta
             pacienteLogado={titular}
@@ -251,20 +275,20 @@ export default function Visitante({ onEntrar, onConsulta }: {
   // ── Dados (uma tela só) ──
   if (etapa === 'dados') {
     return (
-      <TelaJornada cabecalho={<CabecalhoJornada passo={1} titulo="Seus dados" sub="Para o atendimento e a receita. Leva menos de um minuto." onVoltar={() => setEtapa('inicio')} />}>
+      <TelaJornada cabecalho={<CabecalhoJornada passo={1} titulo="Seus dados" onVoltar={() => setEtapa('inicio')} />}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={j.pad} keyboardShouldPersistTaps="handled">
             <Text style={j.rotulo}>A consulta é para</Text>
             <Segmento opcoes={[{ valor: 'mim', rotulo: 'Mim' }, { valor: 'outra', rotulo: 'Outra pessoa' }]} valor={para} onMudar={setPara} />
 
-            {para === 'outra' ? <Text style={j.secao}>Seus dados, de quem paga</Text> : null}
-            <Campo rotulo="Celular com DDD" value={tel} onChangeText={(x) => { limpa('tel'); setTel(fmtTel(x)); }} placeholder="(98) 99999-9999" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={15} dica="Para a equipe médica falar com você, se precisar." erro={erros.tel} />
+            {para === 'outra' ? <Text style={j.secao}>Quem paga</Text> : null}
+            <Campo rotulo="Celular com DDD" value={tel} onChangeText={(x) => { limpa('tel'); setTel(fmtTel(x)); }} placeholder="(98) 99999-9999" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={15} erro={erros.tel} />
             <Campo rotulo="Nome completo" value={nome} onChangeText={(x) => { limpa('nome'); setNome(x); }} placeholder="Nome e sobrenome" autoComplete="name" textContentType="name" autoCapitalize="words" erro={erros.nome} />
             <View style={v.duas}>
               <View style={{ flex: 1, minWidth: 0 }}><Campo rotulo="CPF" value={cpf} onChangeText={(x) => { limpa('cpf'); setCpf(fmtCpf(x)); }} placeholder="000.000.000-00" keyboardType="number-pad" maxLength={14} erro={erros.cpf} /></View>
               <View style={{ flex: 1, minWidth: 0 }}><Campo rotulo="Nascimento" value={nasc} onChangeText={(x) => { limpa('nasc'); setNasc(fmtData(x)); }} placeholder="dd/mm/aaaa" keyboardType="number-pad" maxLength={10} erro={erros.nasc} /></View>
             </View>
-            <Campo rotulo="E-mail" value={email} onChangeText={(x) => { limpa('email'); setEmail(x); }} placeholder="voce@email.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" dica="Recebe o comprovante. Com ele você também entra depois para ver receitas e histórico." erro={erros.email} />
+            <Campo rotulo="E-mail" value={email} onChangeText={(x) => { limpa('email'); setEmail(x); }} placeholder="voce@email.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" dica="Para o comprovante." erro={erros.email} />
 
             {para === 'outra' ? (
               <>
@@ -278,7 +302,7 @@ export default function Visitante({ onEntrar, onConsulta }: {
             ) : null}
 
             <BotaoPrincipal texto="Continuar para o pagamento" onPress={irParaPagamento} />
-            <Text style={j.nota}>Seus dados ficam protegidos por sigilo médico e pela LGPD.</Text>
+            <Text style={j.nota}>Protegido por sigilo médico.</Text>
           </ScrollView>
         </KeyboardAvoidingView>
       </TelaJornada>
@@ -290,7 +314,7 @@ export default function Visitante({ onEntrar, onConsulta }: {
     const titulo = aba === 'consultas' ? 'Suas consultas' : aba === 'documentos' ? 'Seus documentos' : 'Sua conta';
     return (
       <View style={v.root}>
-        <TelaJornada cabecalho={<CabecalhoJornada titulo={titulo} sub="Entre com seu celular para ver seu histórico com segurança." />}>
+        <TelaJornada cabecalho={<CabecalhoJornada titulo={titulo} />}>
           <View style={j.pad}>
             <BotaoPrincipal texto="Entrar" onPress={onEntrar} />
             <LinkSecundario texto="Voltar ao início" onPress={() => selecionarAba('inicio')} />
@@ -312,10 +336,13 @@ export default function Visitante({ onEntrar, onConsulta }: {
             <View style={v.head}>
               <View style={v.over} pointerEvents="none" />
               <View style={v.topo}>
-                <Text style={v.marca}>Consulta<Text style={{ color: COR.folha }}>Já</Text><Text style={v.marca24}>24h</Text></Text>
+                <Logo tamanho={23} />
+                <View style={v.topoAcoes}>
+                <ThemeToggle sobreVerde />
                 <Pressable onPress={onEntrar} style={({ pressed }) => [v.entrar, pressed && { opacity: 0.8 }]} hitSlop={6} accessibilityRole="button">
                   <Text style={v.entrarText}>Entrar</Text>
                 </Pressable>
+                </View>
               </View>
               <View style={v.bolhaRow}>
                 <View style={v.av}><Text style={v.avText}>Já</Text></View>
@@ -336,31 +363,22 @@ export default function Visitante({ onEntrar, onConsulta }: {
               <View style={v.handle} />
               {emAndamento ? (
                 <Pressable onPress={continuarConsulta} disabled={retomando} style={({ pressed }) => [v.retomar, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-                  <View style={v.vivo} />
+                  <Pulso cor={COR.folha} tamanho={9} />
                   <View style={{ flex: 1 }}>
-                    <Text style={v.retomarT}>{emAndamento.etapa === 'pagamento' ? 'Seu pagamento está em aberto' : emAndamento.etapa === 'chat' ? 'O médico está te atendendo' : 'Sua consulta está em andamento'}</Text>
-                    <Text style={v.retomarD}>{emAndamento.etapa === 'pagamento' ? 'Já pagou? Toque para conferir e continuar.' : 'Toque para continuar de onde parou.'}</Text>
+                    <Text style={v.retomarT}>{emAndamento.etapa === 'pagamento' ? 'Pagamento em aberto' : emAndamento.etapa === 'chat' ? 'O médico está te atendendo' : 'Sua consulta continua'}</Text>
                   </View>
                   <Text style={v.retomarBtn}>Continuar</Text>
                 </Pressable>
               ) : null}
-              {[
-                ['Conte o que sente', 'Sem criar conta antes.'],
-                ['Pague por Pix ou cartão', 'R$ 49,90, valor único.'],
-                ['Converse com o médico', 'Receita e atestado digitais, se indicados.'],
-              ].map(([t, d], i) => (
+              {['Conte o que sente', 'Pague por Pix ou cartão', 'Converse com o médico'].map((t, i) => (
                 <View key={t} style={v.passoRow}>
                   <View style={v.num}><Text style={v.numText}>{i + 1}</Text></View>
-                  <View style={{ flex: 1 }}><Text style={v.passoT}>{t}</Text><Text style={v.passoD}>{d}</Text></View>
+                  <Text style={v.passoT}>{t}</Text>
                 </View>
               ))}
               <Pressable onPress={() => { void Linking.openURL('https://consultaja24h.com.br/renovacao-de-receita'); }} style={({ pressed }) => [v.renova, pressed && { opacity: 0.85 }]}>
-                <View style={{ flex: 1 }}><Text style={v.passoT}>Sua receita acabou?</Text><Text style={v.passoD}>Renove a receita de uso contínuo.</Text></View>
+                <Text style={[v.passoT, { flex: 1 }]}>Receita acabou?</Text>
                 <Text style={v.renovaBtn}>Renovar</Text>
-              </Pressable>
-              <Pressable onPress={onEntrar} style={({ pressed }) => [v.jaSou, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-                <View style={{ flex: 1 }}><Text style={v.passoT}>Já é paciente?</Text><Text style={v.passoD}>Entre para ver consultas, receitas e atestados.</Text></View>
-                <Text style={v.renovaBtn}>Entrar</Text>
               </Pressable>
               <View style={v.selos}>
                 {['Atendimento médico', '24 horas', 'Sigilo médico'].map((t) => (
@@ -383,8 +401,11 @@ const v = StyleSheet.create({
   head: { backgroundColor: COR.floresta, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 34 },
   over: { position: 'absolute', left: 0, right: 0, top: -800, height: 800, backgroundColor: COR.floresta },
   topo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  marca: { color: '#fff', fontSize: 20, fontWeight: '800', letterSpacing: -0.6 },
-  marca24: { color: COR.nevoa, fontSize: 13, fontWeight: '600' },
+  topoAcoes: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  confirmado: { backgroundColor: COR.floresta, alignItems: 'center', justifyContent: 'center', padding: 30 },
+  okCirculo: { width: 84, height: 84, borderRadius: 42, backgroundColor: COR.folha, alignItems: 'center', justifyContent: 'center' },
+  okTitulo: { color: '#fff', fontSize: 26, fontWeight: '800', letterSpacing: -0.7, marginTop: 22 },
+  okSub: { color: COR.nevoa, fontSize: 15.5, marginTop: 6 },
   entrar: { backgroundColor: 'rgba(139,221,134,0.16)', borderWidth: 1, borderColor: 'rgba(139,221,134,0.55)', borderRadius: 99, paddingHorizontal: 16, paddingVertical: 8 },
   entrarText: { color: '#E6F7E4', fontSize: 14, fontWeight: '700' },
   bolhaRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 18 },
@@ -404,8 +425,8 @@ const v = StyleSheet.create({
   retomarT: { color: '#fff', fontSize: 15.5, fontWeight: '700' },
   retomarD: { color: COR.nevoa, fontSize: 13, marginTop: 2 },
   retomarBtn: { color: COR.folha, fontSize: 14.5, fontWeight: '700' },
-  passoRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
-  num: { width: 24, height: 24, borderRadius: 12, backgroundColor: themeColor('#DDF3DA', '#173a2c'), alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  passoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
+  num: { width: 26, height: 26, borderRadius: 13, backgroundColor: themeColor('#DDF3DA', '#173a2c'), alignItems: 'center', justifyContent: 'center' },
   numText: { color: COR.destaque, fontSize: 12.5, fontWeight: '800' },
   passoT: { color: COR.tinta, fontSize: 15.5, fontWeight: '700', letterSpacing: -0.2 },
   passoD: { color: COR.apagado, fontSize: 13, marginTop: 2 },

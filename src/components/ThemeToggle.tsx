@@ -20,8 +20,8 @@ function dynamicColor(light: string, dark: string) {
   return Platform.OS === 'ios' ? DynamicColorIOS({ light, dark }) : dark;
 }
 
-function SunIcon({ active }: { active: boolean }) {
-  const color = active ? dynamicColor('#0b7a56', '#5fd4a4') : dynamicColor('#89867f', '#74716c');
+function SunIcon({ active, verde }: { active: boolean; verde?: boolean }) {
+  const color = verde ? (active ? '#123D2D' : 'rgba(255,255,255,0.55)') : active ? dynamicColor('#0b7a56', '#5fd4a4') : dynamicColor('#89867f', '#74716c');
   return (
     <Svg width={15} height={15} viewBox="0 0 24 24" fill="none">
       <Circle cx="12" cy="12" r="3.6" stroke={color} strokeWidth="1.8" />
@@ -37,8 +37,8 @@ function SunIcon({ active }: { active: boolean }) {
   );
 }
 
-function MoonIcon({ active }: { active: boolean }) {
-  const color = active ? dynamicColor('#0b7a56', '#5fd4a4') : dynamicColor('#89867f', '#74716c');
+function MoonIcon({ active, verde }: { active: boolean; verde?: boolean }) {
+  const color = verde ? (active ? '#123D2D' : 'rgba(255,255,255,0.55)') : active ? dynamicColor('#0b7a56', '#5fd4a4') : dynamicColor('#89867f', '#74716c');
   return (
     <Svg width={15} height={15} viewBox="0 0 24 24" fill="none">
       <Path d="M19.6 15.1A8.2 8.2 0 0 1 8.9 4.4 8.2 8.2 0 1 0 19.6 15.1Z" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -46,7 +46,8 @@ function MoonIcon({ active }: { active: boolean }) {
   );
 }
 
-export default function ThemeToggle() {
+// sobreVerde: versão para a faixa verde-floresta do topo (home e jornada).
+export default function ThemeToggle({ sobreVerde = false }: { sobreVerde?: boolean } = {}) {
   const [scheme, setScheme] = useState<ColorSchemeName>('dark');
   const thumb = useRef(new Animated.Value(1)).current;
 
@@ -123,14 +124,14 @@ export default function ThemeToggle() {
   return (
     <Pressable
       onPress={toggle}
-      style={({ pressed }) => [styles.root, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.root, sobreVerde && styles.rootVerde, pressed && styles.pressed]}
       accessibilityRole="switch"
       accessibilityState={{ checked: dark }}
       accessibilityLabel={dark ? 'Ativar modo claro' : 'Ativar modo escuro'}
     >
-      <Animated.View style={[styles.thumb, { transform: [{ translateX }] }]} />
-      <Animated.View style={[styles.side, { transform: [{ rotate: sunSpin }, { scale: sunScale }] }]}><SunIcon active={!dark} /></Animated.View>
-      <Animated.View style={[styles.side, { transform: [{ rotate: moonSpin }, { scale: moonScale }] }]}><MoonIcon active={dark} /></Animated.View>
+      <Animated.View style={[styles.thumb, sobreVerde && styles.thumbVerde, { transform: [{ translateX }] }]} />
+      <Animated.View style={[styles.side, { transform: [{ rotate: sunSpin }, { scale: sunScale }] }]}><SunIcon active={!dark} verde={sobreVerde} /></Animated.View>
+      <Animated.View style={[styles.side, { transform: [{ rotate: moonSpin }, { scale: moonScale }] }]}><MoonIcon active={dark} verde={sobreVerde} /></Animated.View>
     </Pressable>
   );
 }
@@ -170,4 +171,6 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.78,
   },
+  rootVerde: { backgroundColor: 'rgba(255,255,255,0.12)' },
+  thumbVerde: { backgroundColor: '#8BDD86' },
 });

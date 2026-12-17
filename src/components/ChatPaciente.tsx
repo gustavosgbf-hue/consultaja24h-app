@@ -27,6 +27,7 @@ import {
 } from 'expo-audio';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { WebView } from 'react-native-webview';
+import ThemeToggle from './ThemeToggle';
 import {
   carregarChatPacienteV2,
   enviarAnexoChatPacienteV2,
@@ -555,7 +556,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
             <Text style={styles.doctor} numberOfLines={1} ellipsizeMode="tail">{medicoNome || 'Médico da ConsultaJá24h'}</Text>
             <Text style={styles.id}>Atendimento #{atendimentoId}</Text>
           </View>
-          <View style={styles.headerToggle} />
+          <View style={styles.headerToggle}><ThemeToggle sobreVerde /></View>
         </View>
 
         {loading ? (
@@ -704,7 +705,7 @@ const styles = StyleSheet.create({
   backButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.10)' },
   backText: { color: '#ffffff', fontSize: 30, lineHeight: 32, marginTop: -3 },
   headerCenter: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 6 },
-  headerToggle: { width: 40 },
+  headerToggle: { width: 62, alignItems: 'flex-end' },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#8BDD86' },
   status: { flexShrink: 1, fontSize: 12, fontWeight: '600', color: '#9FC7B1' },

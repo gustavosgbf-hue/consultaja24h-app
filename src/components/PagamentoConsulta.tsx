@@ -18,7 +18,7 @@ import {
 import type { Paciente } from '../types';
 import { trackIosEvent } from '../attribution/iosTelemetry';
 import StripeCardForm from './StripeCardForm';
-import { BotaoPrincipal, COR, j, LinkSecundario, Segmento, themeColor } from './Jornada';
+import { BotaoPrincipal, COR, j, LinkSecundario, Pulso, Segmento, themeColor } from './Jornada';
 
 type Props = {
   pacienteLogado: Paciente;
@@ -432,7 +432,7 @@ export default function PagamentoConsulta({
     await Clipboard.setStringAsync(pixCode);
     eventoPix('ios_pix_copied');
     setCopiado(true);
-    setTimeout(() => setCopiado(false), 1800);
+    setTimeout(() => setCopiado(false), 4000);
   }
 
   async function verificarAgora() {
@@ -498,13 +498,12 @@ export default function PagamentoConsulta({
 
           {metodo === 'pix' ? (
             <>
-              <Text style={p.explica}>Aprovação em segundos. Você copia o código e paga no app do seu banco.</Text>
               <BotaoPrincipal texto="Pagar com Pix" onPress={() => { void gerarPix(); }} carregando={loading} />
               {loading && status ? <Text style={j.nota}>{status}</Text> : null}
             </>
           ) : (
             <>
-              <Text style={p.explica}>Os dados do cartão são processados pela Stripe e não passam pelos nossos servidores.</Text>
+              <Text style={p.explica}>Processado com segurança pela Stripe.</Text>
               {modoReview ? (
                 <>
                   <Text style={p.explica}>Para a revisão da App Store, use o cartão de teste abaixo. Nenhum dado real é necessário.</Text>
@@ -537,15 +536,14 @@ export default function PagamentoConsulta({
       ) : pixCode ? (
         <View>
           <View style={[j.cartao, p.pixTopo]}>
-            <Text style={p.cardD}>Pix da sua consulta</Text>
             <Text style={p.pixValor}>{formatarValor(valor)}</Text>
           </View>
           {modoReview ? <Text style={j.nota}>Código demonstrativo para App Review. A confirmação acontece automaticamente e não gera cobrança.</Text> : null}
           {!pixExpirado ? (
             <>
-              <BotaoPrincipal texto={copiado ? 'Código copiado' : 'Copiar código Pix'} onPress={() => { void copiarPix(); }} />
+              <BotaoPrincipal texto={copiado ? '✓ Copiado. Agora cole no banco' : 'Copiar código Pix'} cor={copiado ? COR.folha : undefined} onPress={() => { void copiarPix(); }} />
               <View style={p.passos}>
-                {['Abra o app do seu banco e escolha Pix copia e cola.', 'Cole o código e confirme o pagamento.', 'Volte para cá. A consulta continua sozinha.'].map((t, i) => (
+                {['Copie o código', 'Pague no app do banco', 'Volte aqui'].map((t, i) => (
                   <View key={t} style={p.passoRow}>
                     <View style={p.num}><Text style={p.numT}>{i + 1}</Text></View>
                     <Text style={p.passoT}>{t}</Text>
@@ -555,25 +553,24 @@ export default function PagamentoConsulta({
             </>
           ) : (
             <>
-              <Text style={p.explica}>Este Pix expirou. Antes de gerar outro, conferimos se o anterior foi pago.</Text>
+              <Text style={p.explica}>Este Pix expirou.</Text>
               <BotaoPrincipal texto="Gerar novo Pix para esta consulta" onPress={() => { void renovarPixExpirado(); }} carregando={loading} />
             </>
           )}
-          <View style={p.statusRow}><ActivityIndicator size="small" color="#2E8A5E" /><Text style={p.statusText}>{status || 'Aguardando pagamento…'}</Text></View>
-          <LinkSecundario texto="Já paguei, verificar agora" onPress={() => { void verificarAgora(); }} />
+          <View style={p.statusRow}><Pulso /><Text style={p.statusText}>{status || 'Aguardando pagamento…'}</Text></View>
+          <LinkSecundario texto="Já paguei" onPress={() => { void verificarAgora(); }} />
           {!pixExpirado ? (
             <Pressable onPress={() => setMostrarQr((x) => !x)} style={p.qrToggle} accessibilityRole="button">
-              <Text style={p.qrToggleText}>{mostrarQr ? 'Esconder QR Code' : 'Vai pagar de outro aparelho? Mostrar QR Code'}</Text>
+              <Text style={p.qrToggleText}>{mostrarQr ? 'Esconder QR Code' : 'Mostrar QR Code'}</Text>
             </Pressable>
           ) : null}
           {mostrarQr && !pixExpirado ? <View style={p.qrWrap}><QRCode value={pixCode} size={190} quietZone={10} /></View> : null}
-          <Text style={j.nota}>Se o app fechar, abra de novo: a consulta continua na tela inicial. Você não paga duas vezes.</Text>
         </View>
       ) : (
         <View style={[j.cartao, { alignItems: 'center' }]}>
           <Text style={p.cardT}>Cartão enviado para análise</Text>
-          <Text style={[p.cardD, { textAlign: 'center' }]}>{cartaoMask ? `Cartão ${cartaoMask}. ` : ''}Esta tela avança sozinha quando o pagamento for aprovado.</Text>
-          <View style={p.statusRow}><ActivityIndicator size="small" color="#2E8A5E" /><Text style={p.statusText}>{status || 'Aguardando confirmação…'}</Text></View>
+          {cartaoMask ? <Text style={[p.cardD, { textAlign: 'center' }]}>Cartão {cartaoMask}</Text> : null}
+          <View style={p.statusRow}><Pulso /><Text style={p.statusText}>{status || 'Aguardando confirmação…'}</Text></View>
           <LinkSecundario texto="Verificar agora" onPress={() => { void verificarAgora(); }} />
         </View>
       )}
@@ -587,14 +584,14 @@ const p = StyleSheet.create({
   cardD: { color: COR.apagado, fontSize: 13, lineHeight: 18, marginTop: 3 },
   preco: { color: COR.destaque, fontSize: 19, fontWeight: '800' },
   explica: { color: COR.apagado, fontSize: 13.5, lineHeight: 19, marginTop: 14 },
-  pixTopo: { alignItems: 'center', paddingVertical: 18 },
-  pixValor: { color: COR.tinta, fontSize: 30, fontWeight: '800', letterSpacing: -0.8, marginTop: 4 },
-  passos: { marginTop: 18, gap: 12 },
-  passoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  pixTopo: { alignItems: 'center', paddingVertical: 14 },
+  pixValor: { color: COR.tinta, fontSize: 32, fontWeight: '800', letterSpacing: -0.9 },
+  passos: { marginTop: 18, flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
+  passoRow: { flex: 1, alignItems: 'center', gap: 7 },
   num: { width: 24, height: 24, borderRadius: 12, backgroundColor: themeColor('#DDF3DA', '#173a2c'), alignItems: 'center', justifyContent: 'center' },
   numT: { color: COR.destaque, fontSize: 12.5, fontWeight: '800' },
-  passoT: { flex: 1, color: COR.tinta, fontSize: 14.5, lineHeight: 21 },
-  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 22 },
+  passoT: { color: COR.tinta, fontSize: 13, lineHeight: 17, fontWeight: '600', textAlign: 'center' },
+  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 20 },
   statusText: { color: COR.tinta, fontSize: 13.5, fontWeight: '600' },
   qrToggle: { alignSelf: 'center', paddingVertical: 8 },
   qrToggleText: { color: COR.apagado, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },

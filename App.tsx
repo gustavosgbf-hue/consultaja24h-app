@@ -64,7 +64,7 @@ import ChatPaciente from './src/components/ChatPaciente';
 import { abrirAvaliacaoNaLoja, verificarAvaliacaoPendenteNoRetorno } from './src/storeReview';
 import ThemeToggle from './src/components/ThemeToggle';
 import Visitante, { type ConsultaVisitante } from './src/components/Visitante';
-import { BotaoPrincipal, CabecalhoJornada, COR, j as jornada, TelaJornada } from './src/components/Jornada';
+import { BotaoPrincipal, CabecalhoJornada, Chips, COR, j as jornada, Logo, Pulso, TelaJornada } from './src/components/Jornada';
 import BarraInferior, { type AbaInferior } from './src/components/BarraInferior';
 import { IconReceita, IconPasta, IconSeta, IconEnviar, SetaChamativa } from './src/components/HomeIcons';
 import TypingText from './src/components/TypingText';
@@ -1631,8 +1631,8 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
     setTriageMessages([...history, { role: 'assistant', content: limpo }]);
   }
 
-  async function enviarRespostaTriagem() {
-    const resposta = respostaTriagem.trim();
+  async function enviarRespostaTriagem(direta?: string) {
+    const resposta = (direta ?? respostaTriagem).trim();
     if (!resposta || triagemLoading || !atendimentoPagoId) return;
     const perguntaAnterior = perguntaAtual;
     const history: TriageMessage[] = [...triageMessages, { role: 'user', content: resposta }];
@@ -1700,14 +1700,13 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
   if (etapaConsulta === 'triagem') {
     return (
       <Animated.View style={[{ flex: 1 }, motion.style]}>
-        <TelaJornada cabecalho={<CabecalhoJornada passo={3} titulo="Triagem rápida" sub={precisaConfirmarNome ? 'Triagem concluída. Confirme o nome do paciente para enviar ao médico.' : 'Pagamento confirmado. Responda algumas perguntas para o médico já chegar sabendo do seu caso.'} onVoltar={voltarEtapa} />}>
+        <TelaJornada cabecalho={<CabecalhoJornada passo={3} titulo="Triagem rápida" sub={precisaConfirmarNome ? 'Falta só o nome do paciente.' : 'Pago. Poucas perguntas e o médico já chega sabendo.'} onVoltar={voltarEtapa} />}>
           <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={0}>
             <Animated.View style={[{ flex: 1 }, stageStyle]}>
               {precisaConfirmarNome ? (
                 <View style={jornada.pad}>
                   <View style={jornada.cartao}>
                     <Text style={tj.cardT}>Nome completo do paciente</Text>
-                    <Text style={tj.cardD}>O pagamento e as respostas estão guardados. Só falta o nome para enviar ao médico.</Text>
                     <TextInput
                       value={nomeParaFinalizar}
                       onChangeText={setNomeParaFinalizar}
@@ -1762,6 +1761,9 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
                         <Text style={tj.tentarT}>Tentar novamente</Text>
                       </Pressable>
                     ) : null}
+                    {!triagemLoading && perguntaAtual && respostasRapidas(perguntaAtual).length ? (
+                      <Chips opcoes={respostasRapidas(perguntaAtual)} onEscolher={(t) => { void enviarRespostaTriagem(t); }} />
+                    ) : null}
                     {triagemLoading && !perguntaAtual ? (
                       <View style={[tj.ela, tj.digitando]}>
                         <View style={tj.ponto} /><View style={tj.ponto} /><View style={tj.ponto} />
@@ -1780,7 +1782,7 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
                       blurOnSubmit={false}
                       onSubmitEditing={() => { if (!triagemLoading && respostaTriagem.trim()) enviarRespostaTriagem(); }}
                     />
-                    <Pressable onPress={enviarRespostaTriagem} disabled={triagemLoading || !respostaTriagem.trim()} style={[tj.enviar, (triagemLoading || !respostaTriagem.trim()) && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel="Enviar resposta">
+                    <Pressable onPress={() => { void enviarRespostaTriagem(); }} disabled={triagemLoading || !respostaTriagem.trim()} style={[tj.enviar, (triagemLoading || !respostaTriagem.trim()) && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel="Enviar resposta">
                       {triagemLoading ? <ActivityIndicator color="#ffffff" /> : <IconEnviar color="#ffffff" size={18} />}
                     </Pressable>
                   </View>
@@ -1796,16 +1798,13 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
   if (etapaConsulta === 'fila') {
     return (
       <Animated.View style={[{ flex: 1 }, motion.style]} {...motion.panHandlers}>
-        <TelaJornada cabecalho={<CabecalhoJornada titulo="Tudo certo" sub="Suas respostas já estão com a equipe médica." onVoltar={motion.close} />}>
+        <TelaJornada cabecalho={<CabecalhoJornada titulo="Tudo certo" sub="A equipe médica já recebeu sua triagem." onVoltar={motion.close} />}>
           <Animated.View style={[{ flex: 1 }, stageStyle]}>
             <ScrollView contentContainerStyle={jornada.pad}>
               <View style={jornada.cartao}>
-                <View style={tj.vivoRow}><View style={tj.vivo} /><Text style={tj.cardT}>Aguardando um médico</Text></View>
-                <Text style={tj.cardD}>{visitante ? 'A conversa abre aqui sozinha quando o médico assumir. Mantenha o app aberto.' : 'A conversa abre aqui sozinha quando o médico assumir. Você também recebe uma notificação.'}</Text>
+                <View style={tj.vivoRow}><Pulso /><Text style={tj.cardT}>Chamando um médico</Text></View>
+                <Text style={tj.cardD}>{visitante ? 'A conversa abre aqui sozinha. Mantenha o app aberto.' : 'A conversa abre aqui sozinha. Você também recebe uma notificação.'}</Text>
               </View>
-              {visitante ? (
-                <Text style={jornada.nota}>Se sair do app, abra de novo: sua consulta aparece na tela inicial deste aparelho. Para ver receitas e histórico depois, entre com o mesmo celular e e-mail.</Text>
-              ) : null}
               <BotaoPrincipal texto="Voltar ao início" onPress={onVoltar} />
             </ScrollView>
           </Animated.View>
@@ -2568,6 +2567,18 @@ const styles = StyleSheet.create({
   queueCardText: { color: themeColor('#716e68', '#8d8a85'), fontSize: 12.5, lineHeight: 19, marginTop: 6 },
 });
 
+// Respostas de um toque para as perguntas mais comuns da triagem.
+function respostasRapidas(pergunta: string): string[] {
+  const q = pergunta.toLowerCase();
+  if (/atestado|receita|declara[çc][ãa]o|documento/.test(q)) return ['Atestado', 'Receita', 'Atestado e receita', 'Não preciso'];
+  if (/h[áa] quanto tempo|desde quando|quando (come[çc]ou|iniciou)/.test(q)) return ['Hoje', '1 a 3 dias', '4 a 7 dias', 'Mais de uma semana'];
+  if (/alergi/.test(q) && /medica|rem[ée]dio/.test(q)) return ['Não tenho alergia e não uso remédios', 'Tenho alergia', 'Uso remédio contínuo'];
+  if (/alergi/.test(q)) return ['Não tenho alergia', 'Tenho alergia'];
+  if (/(uso|usa|toma).*(medica|rem[ée]dio)|medica[çc][ãa]o cont[íi]nua/.test(q)) return ['Não uso', 'Uso remédio contínuo'];
+  if (/\?\s*$/.test(q) && /^(voc[êe] (tem|teve|est[áa]|sente)|tem |est[áa] |houve |teve )/.test(q)) return ['Sim', 'Não'];
+  return [];
+}
+
 // Triagem e espera, na identidade da home.
 const tj = StyleSheet.create({
   lista: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 18, gap: 10 },
@@ -2584,6 +2595,6 @@ const tj = StyleSheet.create({
   enviar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#123D2D', alignItems: 'center', justifyContent: 'center' },
   cardT: { color: COR.tinta, fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
   cardD: { color: COR.apagado, fontSize: 14, lineHeight: 20, marginTop: 6 },
-  vivoRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  vivoRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: -6 },
   vivo: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#2E8A5E' },
 });
