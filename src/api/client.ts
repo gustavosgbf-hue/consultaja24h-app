@@ -468,8 +468,9 @@ export async function consultarSessaoStripe(sessionId: string) {
 export async function carregarPushMarketing() {
   return authenticatedFetch<{ok:boolean; autorizado:boolean|null}>('/api/paciente/push-marketing');
 }
-export async function salvarPushMarketing(autorizado:boolean) {
-  return postJson<{ok:boolean; autorizado:boolean}>('/api/paciente/push-marketing',{autorizado},true);
+/** versao: v1 = chave do perfil; v2 = cartão "avisos e lembretes" da tela inicial. */
+export async function salvarPushMarketing(autorizado:boolean, versao: 'v1' | 'v2' = 'v1') {
+  return postJson<{ok:boolean; autorizado:boolean}>('/api/paciente/push-marketing',{autorizado, versao},true);
 }
 
 // Conta de teste (telefone 98900000000): encerra atendimentos demonstrativos abertos.

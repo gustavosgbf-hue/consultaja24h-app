@@ -62,6 +62,7 @@ import {
 import PagamentoConsulta from './src/components/PagamentoConsulta';
 import ChatPaciente from './src/components/ChatPaciente';
 import { abrirAvaliacaoNaLoja, verificarAvaliacaoPendenteNoRetorno } from './src/storeReview';
+import { aceitarAvisos, deveMostrarConsentimento, dispensarAvisos, registrarCartaoExibido, type OrigemConsentimento } from './src/consentimentoAvisos';
 import ThemeToggle from './src/components/ThemeToggle';
 import Visitante, { type ConsultaVisitante } from './src/components/Visitante';
 import { BotaoPrincipal, CabecalhoJornada, Chips, COR, j as jornada, Logo, Pulso, TelaJornada } from './src/components/Jornada';
@@ -812,6 +813,34 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
 
   const [queixaRascunho, setQueixaRascunho] = useState('');
   const queixaPronta = queixaRascunho.trim().length >= 5;
+
+  // Pedido único de permissão para avisos e lembretes (novos e antigos). Não bloqueia nada.
+  const [avisosOrigem, setAvisosOrigem] = useState<OrigemConsentimento | null>(null);
+  const [avisosResposta, setAvisosResposta] = useState<'aceito' | null>(null);
+  useEffect(() => {
+    if (loading || atendimentoAtivo || !historicoFinalizados.length) return;
+    let ativo = true;
+    void deveMostrarConsentimento(paciente.id, historicoFinalizados.length, false).then((mostrar) => {
+      if (!ativo || !mostrar) return;
+      const dataUltima = Date.parse(historicoFinalizados[0]?.criado_em || '');
+      const origem: OrigemConsentimento = Number.isFinite(dataUltima) && Date.now() - dataUltima <= 7 * 24 * 60 * 60 * 1000 ? 'pos_encerramento' : 'paciente_antigo';
+      setAvisosOrigem(origem);
+      registrarCartaoExibido(origem);
+    });
+    return () => { ativo = false; };
+  }, [paciente.id, loading, !!atendimentoAtivo, historicoFinalizados.length]);
+  function responderAvisos(aceitou: boolean) {
+    const origem = avisosOrigem;
+    if (!origem) return;
+    if (aceitou) {
+      setAvisosResposta('aceito');
+      void aceitarAvisos(paciente.id, origem);
+      setTimeout(() => setAvisosOrigem(null), 1800);
+    } else {
+      setAvisosOrigem(null);
+      void dispensarAvisos(paciente.id, origem);
+    }
+  }
   function enviarQueixa() {
     if (!queixaPronta) {
       onNovaConsulta(queixaRascunho.trim());
@@ -919,6 +948,22 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
 
         <View style={styles.homeBody}>
           <View style={styles.sheetHandle} />
+          {avisosOrigem ? (
+            <View style={[styles.docCard, styles.avisosCard]}>
+              <Text style={styles.lineTitle}>{avisosResposta === 'aceito' ? 'Pronto, avisos ativados' : 'Quer receber avisos da ConsultaJá24h?'}</Text>
+              <Text style={styles.lineText}>{avisosResposta === 'aceito' ? 'Você pode desligar quando quiser em Meu perfil.' : 'Lembretes e novidades do app. Você pode desligar quando quiser.'}</Text>
+              {avisosResposta === 'aceito' ? null : (
+                <View style={styles.avisosAcoes}>
+                  <Pressable onPress={() => responderAvisos(false)} hitSlop={8} accessibilityRole="button" style={styles.avisosAgoraNao}>
+                    <Text style={styles.avisosAgoraNaoText}>Agora não</Text>
+                  </Pressable>
+                  <Pressable onPress={() => responderAvisos(true)} accessibilityRole="button" style={({ pressed }) => [styles.renewButton, pressed && styles.primaryPressed]}>
+                    <Text style={styles.renewButtonText}>Sim, quero</Text>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+          ) : null}
           <Pressable onPress={onRenovacao} style={({ pressed }) => [styles.renewBand, pressed && styles.primaryPressed]} accessibilityRole="button">
             <FadeMenta />
             <View style={{ flex: 1 }}>
@@ -2218,6 +2263,10 @@ const styles = StyleSheet.create({
   trustLine: { fontFamily: FONTE.r, color: '#7FAE95', fontSize: 11.5, marginTop: 14, paddingHorizontal: 4 },
   rateLink: { marginTop: 4, alignSelf: 'flex-start' },
   rateLinkText: { color: '#8BDD86', fontSize: 13, fontFamily: fw('600') },
+  avisosCard: { paddingVertical: 16 },
+  avisosAcoes: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 18, marginTop: 14 },
+  avisosAgoraNao: { paddingVertical: 8 },
+  avisosAgoraNaoText: { color: themeColor('#5E6B65', '#94a39c'), fontSize: 14.5, fontFamily: fw('600') },
   docCard: { backgroundColor: themeColor('#ffffff', '#141c18'), borderRadius: 18, paddingHorizontal: 16, marginBottom: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(128,140,134,0.28)' },
   testeLink: { alignSelf: 'center', marginTop: 14 },
   testeLinkText: { color: '#8BDD86', fontSize: 13.5, fontFamily: fw('600'), textDecorationLine: 'underline' },
