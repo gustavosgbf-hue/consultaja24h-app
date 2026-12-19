@@ -60,8 +60,13 @@ export type SolicitarOtpResponse = {
   ok: boolean;
   precisa_dados?: boolean;
   precisa_cpf?: boolean;
+  email_opcional?: boolean;
   challenge_id?: string;
   email_mascarado?: string;
+  canal?: 'whatsapp' | 'sms' | 'email';
+  destino_mascarado?: string;
+  tem_email?: boolean;
+  aviso?: string;
 };
 
 export type VerificarOtpResponse = {
@@ -166,8 +171,22 @@ export type TriageMessage = {
   content: string;
 };
 
-export async function solicitarOtpPaciente(telefone: string, email?: string, cpf?: string) {
-  return postJson<SolicitarOtpResponse>('/api/paciente/otp/solicitar', { telefone, email, cpf });
+export type CanalCodigo = 'whatsapp' | 'sms' | 'email';
+
+/** Canal omitido = fluxo por e-mail de sempre (versões antigas do servidor também entendem). */
+export async function solicitarOtpPaciente(telefone: string, email?: string, cpf?: string, canal?: CanalCodigo) {
+  return postJson<SolicitarOtpResponse>('/api/paciente/otp/solicitar', { telefone, email, cpf, canal: canal === 'email' ? undefined : canal });
+}
+
+/** Canais de código ligados no servidor. Falhou ou servidor antigo: só e-mail. */
+export async function carregarCanaisCodigo(): Promise<Record<CanalCodigo, boolean>> {
+  try {
+    const r = await fetch(`${API_BASE_URL}/api/paciente/otp/canais`);
+    const d = await r.json();
+    return { whatsapp: !!d?.canais?.whatsapp, sms: !!d?.canais?.sms, email: true };
+  } catch {
+    return { whatsapp: false, sms: false, email: true };
+  }
 }
 
 export async function verificarOtpPaciente(challengeId: string, codigo: string) {

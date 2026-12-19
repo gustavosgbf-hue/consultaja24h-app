@@ -46,7 +46,7 @@ import {
   conversarTriagem,
   consultarStatusAtendimento,
   solicitarExclusaoConta,
-  solicitarOtpPaciente,
+  solicitarOtpPaciente, carregarCanaisCodigo, type CanalCodigo, type SolicitarOtpResponse,
   verificarOtpPaciente,
   type RenovacaoPaciente,
   type TriageMessage,
@@ -65,7 +65,7 @@ import { abrirAvaliacaoNaLoja, verificarAvaliacaoPendenteNoRetorno } from './src
 import { aceitarAvisos, deveMostrarConsentimento, dispensarAvisos, registrarCartaoExibido, type OrigemConsentimento } from './src/consentimentoAvisos';
 import ThemeToggle from './src/components/ThemeToggle';
 import Visitante, { type ConsultaVisitante } from './src/components/Visitante';
-import { BotaoPrincipal, CabecalhoJornada, Campo, Chips, COR, j as jornada, LinkSecundario, Logo, Pulso, TelaJornada } from './src/components/Jornada';
+import { BotaoPrincipal, CabecalhoJornada, Campo, Chips, Segmento, COR, j as jornada, LinkSecundario, Logo, Pulso, TelaJornada } from './src/components/Jornada';
 import BarraInferior, { type AbaInferior } from './src/components/BarraInferior';
 import { IconReceita, IconPasta, IconSeta, IconEnviar, SetaChamativa } from './src/components/HomeIcons';
 import TypingText from './src/components/TypingText';
@@ -273,6 +273,11 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   const [codigo, setCodigo] = useState('');
   const [challengeId, setChallengeId] = useState('');
   const [emailMascarado, setEmailMascarado] = useState('');
+  // Código pelo celular: WhatsApp primeiro, SMS como alternativa, e-mail opcional.
+  const [canais, setCanais] = useState<Record<CanalCodigo, boolean>>({ whatsapp: false, sms: false, email: true });
+  const [canal, setCanal] = useState<CanalCodigo>('email');
+  const [canalEnviado, setCanalEnviado] = useState<CanalCodigo>('email');
+  const [emailOpcional, setEmailOpcional] = useState(false);
   const [paciente, setPaciente] = useState<Paciente | null>(null);
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
   const [historico, setHistorico] = useState<AtendimentoHistorico[]>([]);
@@ -413,12 +418,26 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     }
   }
 
-  function abrirCodigo(challenge: string, maskedEmail?: string) {
+  function abrirCodigo(challenge: string, maskedEmail?: string, resposta?: SolicitarOtpResponse) {
+    const enviadoPor: CanalCodigo = resposta?.canal || 'email';
     setChallengeId(challenge);
-    setEmailMascarado(maskedEmail || 'seu e-mail');
+    setCanalEnviado(enviadoPor);
+    setEmailMascarado(enviadoPor === 'email' ? (maskedEmail || 'seu e-mail') : (resposta?.destino_mascarado || 'seu celular'));
     setCodigo('');
     setEtapa('codigo');
+    if (resposta?.aviso) Alert.alert('Código enviado por e-mail', resposta.aviso);
   }
+
+  useEffect(() => {
+    if (paciente || !mostrarLogin) return;
+    let ativo = true;
+    void carregarCanaisCodigo().then((c) => {
+      if (!ativo) return;
+      setCanais(c);
+      setCanal(c.whatsapp ? 'whatsapp' : c.sms ? 'sms' : 'email');
+    });
+    return () => { ativo = false; };
+  }, [paciente, mostrarLogin]);
 
   async function continuarComTelefone() {
     const numeros = digits(telefone);
@@ -428,13 +447,14 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     }
     setLoading(true);
     try {
-      const data = await solicitarOtpPaciente(numeros);
+      const data = await solicitarOtpPaciente(numeros, undefined, undefined, canal);
       if (data.precisa_dados) {
+        setEmailOpcional(!!data.email_opcional);
         setEtapa('dados');
         return;
       }
       if (!data.challenge_id) throw new Error('Não foi possível iniciar a verificação.');
-      abrirCodigo(data.challenge_id, data.email_mascarado);
+      abrirCodigo(data.challenge_id, data.email_mascarado, data);
     } catch (error) {
       Alert.alert('Não foi possível continuar', error instanceof Error ? error.message : 'Tente novamente em instantes.');
     } finally {
@@ -450,15 +470,15 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       Alert.alert('Confira o CPF', 'Digite um CPF com 11 números.');
       return;
     }
-    if (!/^\S+@\S+\.\S+$/.test(emailLimpo)) {
-      Alert.alert('Confira o e-mail', 'Digite um e-mail válido para receber o código.');
+    if ((!emailOpcional || emailLimpo) && !/^\S+@\S+\.\S+$/.test(emailLimpo)) {
+      Alert.alert('Confira o e-mail', emailOpcional ? 'O e-mail é opcional, mas precisa estar completo.' : 'Digite um e-mail válido para receber o código.');
       return;
     }
     setLoading(true);
     try {
-      const data = await solicitarOtpPaciente(numeros, emailLimpo, cpfNumeros);
+      const data = await solicitarOtpPaciente(numeros, emailLimpo || undefined, cpfNumeros, emailOpcional ? canal : 'email');
       if (!data.challenge_id) throw new Error('Não foi possível enviar o código.');
-      abrirCodigo(data.challenge_id, data.email_mascarado);
+      abrirCodigo(data.challenge_id, data.email_mascarado, data);
     } catch (error) {
       Alert.alert('Não foi possível vincular o cadastro', error instanceof Error ? error.message : 'Confira seus dados e tente novamente.');
     } finally {
@@ -492,21 +512,25 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     }
   }
 
-  async function reenviarCodigo() {
+  async function reenviarCodigo(por: CanalCodigo = canalEnviado) {
     setLoading(true);
     try {
       const data = await solicitarOtpPaciente(
         digits(telefone),
         email.trim() || undefined,
         digits(cpf) || undefined,
+        por,
       );
       if (data.precisa_dados) {
+        setCanal(por);
+        setEmailOpcional(!!data.email_opcional);
         setEtapa('dados');
         return;
       }
       if (!data.challenge_id) throw new Error('Não foi possível reenviar o código.');
-      abrirCodigo(data.challenge_id, data.email_mascarado);
-      Alert.alert('Código reenviado', `Enviamos um novo código para ${data.email_mascarado || 'seu e-mail'}.`);
+      abrirCodigo(data.challenge_id, data.email_mascarado, data);
+      const onde = data.canal === 'whatsapp' ? 'pelo WhatsApp' : data.canal === 'sms' ? 'por SMS' : `para ${data.email_mascarado || 'seu e-mail'}`;
+      if (!data.aviso) Alert.alert('Código enviado', `Enviamos um novo código ${onde}.`);
     } catch (error) {
       Alert.alert('Não foi possível reenviar', error instanceof Error ? error.message : 'Tente novamente.');
     } finally {
@@ -600,7 +624,14 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       ? 'Use o celular das suas consultas.'
       : etapa === 'dados'
         ? 'É seu primeiro acesso neste celular.'
-        : `Enviamos 6 dígitos para ${emailMascarado || 'seu e-mail'}.`;
+        : canalEnviado === 'whatsapp'
+          ? `Enviamos pelo WhatsApp para ${emailMascarado}.`
+          : canalEnviado === 'sms'
+            ? `Enviamos por SMS para ${emailMascarado}.`
+            : `Enviamos 6 dígitos para ${emailMascarado || 'seu e-mail'}.`;
+    const opcoesCanal = ([['whatsapp', 'WhatsApp'], ['sms', 'SMS'], ['email', 'E-mail']] as const)
+      .filter(([c]) => canais[c])
+      .map(([valor, rotulo]) => ({ valor, rotulo }));
     const voltarLogin = etapa === 'telefone' ? (FLUXO_VISITANTE ? () => setMostrarLogin(false) : undefined) : voltarTelefone;
     return (
       <TelaJornada cabecalho={<CabecalhoJornada key={etapa} titulo={tituloLogin} sub={subLogin} onVoltar={voltarLogin} />}>
@@ -609,6 +640,12 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
             {etapa === 'telefone' && (
               <>
                 <Campo rotulo="Celular com DDD" value={telefone} onChangeText={(valor) => setTelefone(formatarTelefone(valor))} placeholder="(98) 99999-9999" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={15} autoFocus returnKeyType="done" onSubmitEditing={continuarComTelefone} />
+                {opcoesCanal.length > 1 ? (
+                  <View style={{ marginTop: 18 }}>
+                    <Text style={jornada.rotulo}>Receber o código por</Text>
+                    <Segmento opcoes={opcoesCanal} valor={canal} onMudar={setCanal} />
+                  </View>
+                ) : null}
                 <BotaoPrincipal seta texto="Continuar" carregando={loading} onPress={continuarComTelefone} />
                 <Text style={jornada.nota}>Primeiro acesso? Confirmamos seus dados antes de mostrar seu histórico.</Text>
               </>
@@ -617,7 +654,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
             {etapa === 'dados' && (
               <>
                 <Campo rotulo="CPF do paciente" value={cpf} onChangeText={(valor) => setCpf(formatarCpf(valor))} placeholder="000.000.000-00" keyboardType="number-pad" maxLength={14} autoFocus />
-                <Campo rotulo="E-mail" value={email} onChangeText={setEmail} placeholder="voce@email.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" dica="O código de acesso chega por aqui." returnKeyType="send" onSubmitEditing={enviarDadosPrimeiroAcesso} />
+                <Campo rotulo={emailOpcional ? 'E-mail (opcional)' : 'E-mail'} value={email} onChangeText={setEmail} placeholder="voce@email.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" dica={emailOpcional ? 'Para receber comprovantes. O código vai pelo ' + (canal === 'sms' ? 'SMS.' : 'WhatsApp.') : 'O código de acesso chega por aqui.'} returnKeyType="send" onSubmitEditing={enviarDadosPrimeiroAcesso} />
                 <BotaoPrincipal texto="Enviar código" carregando={loading} onPress={enviarDadosPrimeiroAcesso} />
                 <LinkSecundario texto="Alterar número" onPress={voltarTelefone} />
               </>
@@ -631,6 +668,12 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
                   <LinkSecundario texto="Reenviar código" onPress={() => { if (!loading) void reenviarCodigo(); }} />
                   <LinkSecundario texto="Alterar número" onPress={voltarTelefone} />
                 </View>
+                {canalEnviado !== 'email' ? (
+                  <View style={styles.loginLinks}>
+                    {canais.sms && canalEnviado !== 'sms' ? <LinkSecundario texto="Receber por SMS" onPress={() => { if (!loading) void reenviarCodigo('sms'); }} /> : null}
+                    <LinkSecundario texto="Receber por e-mail" onPress={() => { if (!loading) void reenviarCodigo('email'); }} />
+                  </View>
+                ) : null}
               </>
             )}
             <Text style={[jornada.nota, { marginTop: 18 }]}>Protegido por sigilo médico.</Text>
