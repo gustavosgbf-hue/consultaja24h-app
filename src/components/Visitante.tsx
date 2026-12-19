@@ -278,7 +278,7 @@ export default function Visitante({ onEntrar, onConsulta, onRenovar }: {
   if (etapa === 'dados') {
     return (
       <TelaJornada cabecalho={<CabecalhoJornada passo={1} titulo="Seus dados" onVoltar={() => setEtapa('inicio')} />}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <ScrollView contentContainerStyle={j.pad} keyboardShouldPersistTaps="handled">
             <Text style={j.rotulo}>A consulta é para</Text>
             <Segmento opcoes={[{ valor: 'mim', rotulo: 'Mim' }, { valor: 'outra', rotulo: 'Outra pessoa' }]} valor={para} onMudar={setPara} />
@@ -333,7 +333,7 @@ export default function Visitante({ onEntrar, onConsulta, onRenovar }: {
       <StatusBar barStyle="light-content" />
       <View style={v.band} pointerEvents="none" />
       <SafeAreaView style={{ flex: 1 }}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <ScrollView contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
             <View style={v.head}>
               <View style={v.over} pointerEvents="none" />

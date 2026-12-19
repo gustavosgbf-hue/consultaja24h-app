@@ -121,6 +121,10 @@ export default function ThemeToggle({ sobreVerde = false }: { sobreVerde?: boole
   const moonSpin = thumb.interpolate({ inputRange: [0, 1], outputRange: ['40deg', '0deg'] });
   const moonScale = thumb.interpolate({ inputRange: [0, 1], outputRange: [0.78, 1] });
 
+  // No Android as cores do app são sempre as do modo escuro (themeColor não muda em tempo real lá).
+  // Esconder a chave evita um botão que não faz nada.
+  if (Platform.OS === 'android') return null;
+
   return (
     <Pressable
       onPress={toggle}

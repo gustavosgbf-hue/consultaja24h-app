@@ -46,7 +46,7 @@ import {
   conversarTriagem,
   consultarStatusAtendimento,
   solicitarExclusaoConta,
-  solicitarOtpPaciente,
+  solicitarOtpPaciente, carregarCanaisCodigo, type CanalCodigo, type SolicitarOtpResponse,
   verificarOtpPaciente,
   type RenovacaoPaciente,
   type TriageMessage,
@@ -65,7 +65,7 @@ import { abrirAvaliacaoNaLoja, verificarAvaliacaoPendenteNoRetorno } from './src
 import { aceitarAvisos, deveMostrarConsentimento, dispensarAvisos, registrarCartaoExibido, type OrigemConsentimento } from './src/consentimentoAvisos';
 import ThemeToggle from './src/components/ThemeToggle';
 import Visitante, { type ConsultaVisitante } from './src/components/Visitante';
-import { BotaoPrincipal, CabecalhoJornada, Chips, COR, j as jornada, Logo, Pulso, TelaJornada } from './src/components/Jornada';
+import { BotaoPrincipal, CabecalhoJornada, Campo, Chips, Segmento, COR, j as jornada, LinkSecundario, Logo, Pulso, TelaJornada } from './src/components/Jornada';
 import BarraInferior, { type AbaInferior } from './src/components/BarraInferior';
 import { IconReceita, IconPasta, IconSeta, IconEnviar, SetaChamativa } from './src/components/HomeIcons';
 import TypingText from './src/components/TypingText';
@@ -273,6 +273,11 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   const [codigo, setCodigo] = useState('');
   const [challengeId, setChallengeId] = useState('');
   const [emailMascarado, setEmailMascarado] = useState('');
+  // Código pelo celular: WhatsApp primeiro, SMS como alternativa, e-mail opcional.
+  const [canais, setCanais] = useState<Record<CanalCodigo, boolean>>({ whatsapp: false, sms: false, email: true });
+  const [canal, setCanal] = useState<CanalCodigo>('email');
+  const [canalEnviado, setCanalEnviado] = useState<CanalCodigo>('email');
+  const [emailOpcional, setEmailOpcional] = useState(false);
   const [paciente, setPaciente] = useState<Paciente | null>(null);
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
   const [historico, setHistorico] = useState<AtendimentoHistorico[]>([]);
@@ -413,12 +418,26 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     }
   }
 
-  function abrirCodigo(challenge: string, maskedEmail?: string) {
+  function abrirCodigo(challenge: string, maskedEmail?: string, resposta?: SolicitarOtpResponse) {
+    const enviadoPor: CanalCodigo = resposta?.canal || 'email';
     setChallengeId(challenge);
-    setEmailMascarado(maskedEmail || 'seu e-mail');
+    setCanalEnviado(enviadoPor);
+    setEmailMascarado(enviadoPor === 'email' ? (maskedEmail || 'seu e-mail') : (resposta?.destino_mascarado || 'seu celular'));
     setCodigo('');
     setEtapa('codigo');
+    if (resposta?.aviso) Alert.alert('Código enviado por e-mail', resposta.aviso);
   }
+
+  useEffect(() => {
+    if (paciente || !mostrarLogin) return;
+    let ativo = true;
+    void carregarCanaisCodigo().then((c) => {
+      if (!ativo) return;
+      setCanais(c);
+      setCanal(c.whatsapp ? 'whatsapp' : c.sms ? 'sms' : 'email');
+    });
+    return () => { ativo = false; };
+  }, [paciente, mostrarLogin]);
 
   async function continuarComTelefone() {
     const numeros = digits(telefone);
@@ -428,13 +447,14 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     }
     setLoading(true);
     try {
-      const data = await solicitarOtpPaciente(numeros);
+      const data = await solicitarOtpPaciente(numeros, undefined, undefined, canal);
       if (data.precisa_dados) {
+        setEmailOpcional(!!data.email_opcional);
         setEtapa('dados');
         return;
       }
       if (!data.challenge_id) throw new Error('Não foi possível iniciar a verificação.');
-      abrirCodigo(data.challenge_id, data.email_mascarado);
+      abrirCodigo(data.challenge_id, data.email_mascarado, data);
     } catch (error) {
       Alert.alert('Não foi possível continuar', error instanceof Error ? error.message : 'Tente novamente em instantes.');
     } finally {
@@ -450,15 +470,15 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       Alert.alert('Confira o CPF', 'Digite um CPF com 11 números.');
       return;
     }
-    if (!/^\S+@\S+\.\S+$/.test(emailLimpo)) {
-      Alert.alert('Confira o e-mail', 'Digite um e-mail válido para receber o código.');
+    if ((!emailOpcional || emailLimpo) && !/^\S+@\S+\.\S+$/.test(emailLimpo)) {
+      Alert.alert('Confira o e-mail', emailOpcional ? 'O e-mail é opcional, mas precisa estar completo.' : 'Digite um e-mail válido para receber o código.');
       return;
     }
     setLoading(true);
     try {
-      const data = await solicitarOtpPaciente(numeros, emailLimpo, cpfNumeros);
+      const data = await solicitarOtpPaciente(numeros, emailLimpo || undefined, cpfNumeros, emailOpcional ? canal : 'email');
       if (!data.challenge_id) throw new Error('Não foi possível enviar o código.');
-      abrirCodigo(data.challenge_id, data.email_mascarado);
+      abrirCodigo(data.challenge_id, data.email_mascarado, data);
     } catch (error) {
       Alert.alert('Não foi possível vincular o cadastro', error instanceof Error ? error.message : 'Confira seus dados e tente novamente.');
     } finally {
@@ -492,21 +512,25 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     }
   }
 
-  async function reenviarCodigo() {
+  async function reenviarCodigo(por: CanalCodigo = canalEnviado) {
     setLoading(true);
     try {
       const data = await solicitarOtpPaciente(
         digits(telefone),
         email.trim() || undefined,
         digits(cpf) || undefined,
+        por,
       );
       if (data.precisa_dados) {
+        setCanal(por);
+        setEmailOpcional(!!data.email_opcional);
         setEtapa('dados');
         return;
       }
       if (!data.challenge_id) throw new Error('Não foi possível reenviar o código.');
-      abrirCodigo(data.challenge_id, data.email_mascarado);
-      Alert.alert('Código reenviado', `Enviamos um novo código para ${data.email_mascarado || 'seu e-mail'}.`);
+      abrirCodigo(data.challenge_id, data.email_mascarado, data);
+      const onde = data.canal === 'whatsapp' ? 'pelo WhatsApp' : data.canal === 'sms' ? 'por SMS' : `para ${data.email_mascarado || 'seu e-mail'}`;
+      if (!data.aviso) Alert.alert('Código enviado', `Enviamos um novo código ${onde}.`);
     } catch (error) {
       Alert.alert('Não foi possível reenviar', error instanceof Error ? error.message : 'Tente novamente.');
     } finally {
@@ -594,75 +618,68 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   }
 
   if (!paciente) {
+    // Entrar / primeiro acesso: mesma identidade da jornada (faixa verde, folha clara, um botão por tela).
+    const tituloLogin = etapa === 'telefone' ? 'Entrar' : etapa === 'dados' ? 'Confirme seus dados' : 'Digite o código';
+    const subLogin = etapa === 'telefone'
+      ? 'Use o celular das suas consultas.'
+      : etapa === 'dados'
+        ? 'É seu primeiro acesso neste celular.'
+        : canalEnviado === 'whatsapp'
+          ? `Enviamos pelo WhatsApp para ${emailMascarado}.`
+          : canalEnviado === 'sms'
+            ? `Enviamos por SMS para ${emailMascarado}.`
+            : `Enviamos 6 dígitos para ${emailMascarado || 'seu e-mail'}.`;
+    const opcoesCanal = ([['whatsapp', 'WhatsApp'], ['sms', 'SMS'], ['email', 'E-mail']] as const)
+      .filter(([c]) => canais[c])
+      .map(([valor, rotulo]) => ({ valor, rotulo }));
+    const voltarLogin = etapa === 'telefone' ? (FLUXO_VISITANTE ? () => setMostrarLogin(false) : undefined) : voltarTelefone;
     return (
-      <SafeAreaView style={styles.safe}>
-        <AuroraBackground />
-        <KeyboardAvoidingView style={styles.loginWrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View style={styles.brandBlock}>
-            <View style={styles.loginTopRow}>
-              <Text style={styles.brand}>ConsultaJá24h</Text>
-              <ThemeToggle />
-            </View>
-            <Text style={styles.subtitle}>Sua saúde, no seu tempo.</Text>
-            <View style={styles.loginPrice}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.loginPriceTitle}>Consulta médica por chat</Text>
-                <Text style={styles.loginPriceHint}>Sem mensalidade. Você paga só quando consultar.</Text>
-              </View>
-              <Text style={styles.loginPriceValue}>R$ 49,90</Text>
-            </View>
-          </View>
+      <TelaJornada cabecalho={<CabecalhoJornada key={etapa} titulo={tituloLogin} sub={subLogin} onVoltar={voltarLogin} />}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+          <ScrollView contentContainerStyle={jornada.pad} keyboardShouldPersistTaps="handled">
+            {etapa === 'telefone' && (
+              <>
+                <Campo rotulo="Celular com DDD" value={telefone} onChangeText={(valor) => setTelefone(formatarTelefone(valor))} placeholder="(98) 99999-9999" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={15} autoFocus returnKeyType="done" onSubmitEditing={continuarComTelefone} />
+                {opcoesCanal.length > 1 ? (
+                  <View style={{ marginTop: 18 }}>
+                    <Text style={jornada.rotulo}>Receber o código por</Text>
+                    <Segmento opcoes={opcoesCanal} valor={canal} onMudar={setCanal} />
+                  </View>
+                ) : null}
+                <BotaoPrincipal seta texto="Continuar" carregando={loading} onPress={continuarComTelefone} />
+                <Text style={jornada.nota}>Primeiro acesso? Confirmamos seus dados antes de mostrar seu histórico.</Text>
+              </>
+            )}
 
-          {etapa === 'telefone' && (
-            <>
-              <View style={styles.card}>
-                <Badge text="ACESSO DO PACIENTE" />
-                <Text style={styles.cardTitle}>Entre com seu celular</Text>
-                <Text style={styles.cardSubtitle}>Enviaremos um código de acesso para o e-mail do seu cadastro.</Text>
-                <Text style={styles.inputLabel}>Número de celular</Text>
-                <View style={styles.phoneRow}>
-                  <View style={styles.countryBox}><Text style={styles.countryText}>+55</Text></View>
-                  <TextInput value={telefone} onChangeText={(valor) => setTelefone(formatarTelefone(valor))} placeholder="(98) 99999-9999" placeholderTextColor="#9e9b96" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" style={[styles.input, styles.phoneInput]} maxLength={15} />
+            {etapa === 'dados' && (
+              <>
+                <Campo rotulo="CPF do paciente" value={cpf} onChangeText={(valor) => setCpf(formatarCpf(valor))} placeholder="000.000.000-00" keyboardType="number-pad" maxLength={14} autoFocus />
+                <Campo rotulo={emailOpcional ? 'E-mail (opcional)' : 'E-mail'} value={email} onChangeText={setEmail} placeholder="voce@email.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" dica={emailOpcional ? 'Para receber comprovantes. O código vai pelo ' + (canal === 'sms' ? 'SMS.' : 'WhatsApp.') : 'O código de acesso chega por aqui.'} returnKeyType="send" onSubmitEditing={enviarDadosPrimeiroAcesso} />
+                <BotaoPrincipal texto="Enviar código" carregando={loading} onPress={enviarDadosPrimeiroAcesso} />
+                <LinkSecundario texto="Alterar número" onPress={voltarTelefone} />
+              </>
+            )}
+
+            {etapa === 'codigo' && (
+              <>
+                <Campo rotulo="Código de acesso" value={codigo} onChangeText={(valor) => setCodigo(digits(valor).slice(0, 6))} placeholder="000000" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} autoFocus style={styles.codigoJornada} />
+                <BotaoPrincipal texto="Entrar" carregando={loading} onPress={confirmarCodigo} />
+                <View style={styles.loginLinks}>
+                  <LinkSecundario texto="Reenviar código" onPress={() => { if (!loading) void reenviarCodigo(); }} />
+                  <LinkSecundario texto="Alterar número" onPress={voltarTelefone} />
                 </View>
-                <PrimaryButton label="Continuar" loading={loading} onPress={continuarComTelefone} />
-                {FLUXO_VISITANTE ? <Pressable onPress={() => setMostrarLogin(false)} style={styles.singleSecondary}><Text style={styles.secondaryActionText}>Voltar ao início</Text></Pressable> : null}
-                <Text style={styles.privacyText}>Seu histórico fica protegido por sigilo médico.</Text>
-              </View>
-              <Text style={styles.helperText}>Primeiro acesso ao app? Confirmaremos seus dados antes de vincular seu histórico.</Text>
-            </>
-          )}
-
-          {etapa === 'dados' && (
-            <View style={styles.card}>
-              <Badge text="PRIMEIRO ACESSO" />
-              <Text style={styles.cardTitle}>Confirme seus dados</Text>
-              <Text style={styles.cardSubtitle}>Para vincular este celular com segurança, informe seu CPF e um e-mail para receber o código de acesso.</Text>
-              <Text style={styles.inputLabel}>CPF do paciente</Text>
-              <TextInput value={cpf} onChangeText={(valor) => setCpf(formatarCpf(valor))} placeholder="000.000.000-00" placeholderTextColor="#9e9b96" keyboardType="number-pad" style={styles.input} maxLength={14} />
-              <Text style={styles.inputLabel}>E-mail do paciente</Text>
-              <TextInput value={email} onChangeText={setEmail} placeholder="voce@email.com" placeholderTextColor="#9e9b96" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" style={styles.input} />
-              <PrimaryButton label="Enviar código" loading={loading} onPress={enviarDadosPrimeiroAcesso} />
-              <Pressable onPress={voltarTelefone} style={styles.singleSecondary}><Text style={styles.secondaryActionText}>Alterar número</Text></Pressable>
-            </View>
-          )}
-
-          {etapa === 'codigo' && (
-            <View style={styles.card}>
-              <Badge text="VERIFICAÇÃO" />
-              <Text style={styles.cardTitle}>Digite o código</Text>
-              <Text style={styles.cardSubtitle}>Enviamos um código de 6 dígitos para {emailMascarado}.</Text>
-              <Text style={styles.inputLabel}>Código de acesso</Text>
-              <TextInput value={codigo} onChangeText={(valor) => setCodigo(digits(valor).slice(0, 6))} placeholder="000000" placeholderTextColor="#b6b4b0" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" style={[styles.input, styles.codeInput]} maxLength={6} />
-              <PrimaryButton label="Entrar" loading={loading} onPress={confirmarCodigo} />
-              <View style={styles.secondaryActions}>
-                <Pressable onPress={reenviarCodigo} disabled={loading}><Text style={styles.secondaryActionText}>Reenviar código</Text></Pressable>
-                <View style={styles.actionDivider} />
-                <Pressable onPress={voltarTelefone}><Text style={styles.secondaryActionText}>Alterar número</Text></Pressable>
-              </View>
-            </View>
-          )}
+                {canalEnviado !== 'email' ? (
+                  <View style={styles.loginLinks}>
+                    {canais.sms && canalEnviado !== 'sms' ? <LinkSecundario texto="Receber por SMS" onPress={() => { if (!loading) void reenviarCodigo('sms'); }} /> : null}
+                    <LinkSecundario texto="Receber por e-mail" onPress={() => { if (!loading) void reenviarCodigo('email'); }} />
+                  </View>
+                ) : null}
+              </>
+            )}
+            <Text style={[jornada.nota, { marginTop: 18 }]}>Protegido por sigilo médico.</Text>
+          </ScrollView>
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      </TelaJornada>
     );
   }
 
@@ -1753,7 +1770,7 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
     return (
       <Animated.View style={[{ flex: 1 }, motion.style]}>
         <TelaJornada cabecalho={<CabecalhoJornada passo={3} titulo="Triagem rápida" sub={precisaConfirmarNome ? 'Falta só o nome do paciente.' : 'Pago. Poucas perguntas e o médico já chega sabendo.'} onVoltar={voltarEtapa} />}>
-          <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={0}>
+          <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={0}>
             <Animated.View style={[{ flex: 1 }, stageStyle]}>
               {precisaConfirmarNome ? (
                 <View style={jornada.pad}>
@@ -1868,7 +1885,7 @@ function NovaConsulta({ paciente, atendimentoInicial, queixaInicial, onVoltar, o
   return (
     <Animated.View style={motion.style} {...motion.panHandlers}>
       <SafeAreaView style={styles.safe}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <Animated.View style={[{ flex: 1 }, stageStyle]}>
             <ScrollView
               style={{ flex: 1 }}
@@ -2058,6 +2075,8 @@ function InternalWebScreen({ title, url, onVoltar }: { title: string; url: strin
           <Text style={styles.pageTitle} numberOfLines={1}>{title}</Text>
           <View style={{ width: 42 }} />
         </View>
+        {/* Android com tela de ponta a ponta não redimensiona a janela: o teclado cobriria o formulário da página. */}
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={styles.webWrap}>
           {loadingWeb ? <View style={styles.webLoading}><ActivityIndicator color="#12a875" /><Text style={styles.webLoadingText}>Carregando...</Text></View> : null}
           <WebView
@@ -2075,6 +2094,7 @@ function InternalWebScreen({ title, url, onVoltar }: { title: string; url: strin
             domStorageEnabled
           />
         </View>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Animated.View>
   );
@@ -2513,6 +2533,8 @@ const styles = StyleSheet.create({
   serviceText: { fontFamily: FONTE.r, color: themeColor('#716e68', '#8d8a85'), fontSize: 12.5, lineHeight: 18, marginTop: 5 },
   serviceAction: { color: '#12a875', fontSize: 12, fontFamily: fw('700'), marginTop: 16 },
   internalWebHeader: { height: 62, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  codigoJornada: { fontSize: 26, letterSpacing: 10, textAlign: 'center', fontFamily: fw('700') },
+  loginLinks: { flexDirection: 'row', justifyContent: 'center', gap: 22 },
   webWrap: { flex: 1, overflow: 'hidden', backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
   webView: { flex: 1, backgroundColor: 'transparent' },
   webLoading: { position: 'absolute', zIndex: 5, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: themeColor('#f5f5f3', '#0b0b0c') },
