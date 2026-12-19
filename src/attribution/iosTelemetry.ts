@@ -3,7 +3,8 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 const API_URL = 'https://triagem-api.onrender.com/api/tracking/app-event';
-const INSTALL_ID_KEY = 'consultaja_ios_install_id_v1';
+// Mesmo funil no iPhone e no Android. No Android os eventos saem com prefixo android_.
+const INSTALL_ID_KEY = Platform.OS === 'android' ? 'consultaja_android_install_id_v1' : 'consultaja_ios_install_id_v1';
 
 export type IosTelemetryEvent =
   | 'ios_first_open'
@@ -28,32 +29,33 @@ export type IosTelemetryEvent =
 
 let installIdPromise: Promise<string> | null = null;
 
-async function getInstallId(): Promise<string> {
+export async function getInstallId(): Promise<string> {
   if (!installIdPromise) {
     installIdPromise = (async () => {
       const existing = await SecureStore.getItemAsync(INSTALL_ID_KEY).catch(() => null);
       if (existing) return existing;
-      const created = `ios_${randomUUID()}`;
+      const created = `${Platform.OS === 'android' ? 'android' : 'ios'}_${randomUUID()}`;
       await SecureStore.setItemAsync(INSTALL_ID_KEY, created);
       return created;
-    })();
+    })().catch((erro) => { installIdPromise = null; throw erro; });
   }
   return installIdPromise;
 }
 
-/** Passive telemetry: never interferes with the patient flow. */
+/** Telemetria passiva (iPhone e Android): nunca interfere no fluxo do paciente. */
 export async function trackIosEvent(eventName: IosTelemetryEvent, atendimentoId?: number, elapsedMs?: number): Promise<void> {
-  if (Platform.OS !== 'ios') return;
+  if (Platform.OS !== 'ios' && Platform.OS !== 'android') return;
+  const nome = Platform.OS === 'android' ? eventName.replace(/^ios_/, 'android_') : eventName;
   try {
     const installId = await getInstallId();
     await fetch(API_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-ConsultaJa-Platform': 'ios',
+        'X-ConsultaJa-Platform': Platform.OS,
       },
       body: JSON.stringify({
-        event_name: eventName,
+        event_name: nome,
         install_id: installId,
         atendimento_id: atendimentoId || undefined,
         elapsed_ms: typeof elapsedMs === 'number' && elapsedMs >= 0 ? Math.round(elapsedMs) : undefined,
