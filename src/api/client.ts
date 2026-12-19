@@ -1,22 +1,44 @@
 import { Platform } from 'react-native';
 import { getSessionToken } from '../auth/session';
+import { chaveDoAtendimento, registrarChaveVisitante } from '../auth/guestAccess';
 import { getAndroidAttributionPayload } from '../attribution/installAttribution';
 import { trackIosEvent } from '../attribution/iosTelemetry';
 import type { Agendamento, AtendimentoHistorico, DocumentoPaciente, Paciente } from '../types';
 
 const API_BASE_URL = 'https://triagem-api.onrender.com';
 
+// O backend às vezes devolve a lista de erros do PagBank em vez de um texto.
+function mensagemErro(error: unknown): string {
+  if (typeof error === 'string' && error.trim()) return error;
+  if (Array.isArray(error)) {
+    const codigos = error.map((e: any) => String(e?.code || ''));
+    if (codigos.includes('40002')) return 'O e-mail do seu cadastro não pode ser usado neste pagamento. Atualize o e-mail no seu perfil e tente novamente.';
+    const textos = error.map((e: any) => e?.description || e?.message).filter(Boolean);
+    if (textos.length) return 'Não foi possível gerar a cobrança: ' + textos.join(' · ');
+  }
+  return 'Erro ao acessar o servidor';
+}
+
 async function parseJson<T>(response: Response): Promise<T> {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message = typeof data?.error === 'string' ? data.error : 'Erro ao acessar o servidor';
-    throw new Error(message);
+    throw new Error(mensagemErro(data?.error));
   }
   return data as T;
 }
 
-async function postJson<T>(path: string, body: unknown, authenticated = false): Promise<T> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+// Chave do atendimento (visitante) e, se houver, a sessão do paciente.
+export async function credenciaisAtendimento(atendimentoId: number): Promise<Record<string, string>> {
+  const h: Record<string, string> = {};
+  const chave = await chaveDoAtendimento(atendimentoId).catch(() => null);
+  if (chave) h['X-Atendimento-Chave'] = chave;
+  const token = await getSessionToken().catch(() => null);
+  if (token) h.Authorization = `Bearer ${token}`;
+  return h;
+}
+
+async function postJson<T>(path: string, body: unknown, authenticated = false, extra: Record<string, string> = {}): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', ...extra };
   headers['X-ConsultaJa-Platform'] = Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web';
   if (authenticated) {
     const token = await getSessionToken();
@@ -56,6 +78,8 @@ export type IniciarAtendimentoInput = {
   dataNascimento?: string;
   triagem: string;
   atendimentoParaTerceiro?: boolean;
+  // Visitante: cria o atendimento sem sessão, como o site (chave de acesso por atendimento).
+  visitante?: boolean;
 };
 
 export type IniciarAtendimentoResponse = {
@@ -223,6 +247,7 @@ export async function enviarMensagemChatPaciente(atendimentoId: number, texto: s
 
 export async function iniciarAtendimento(input: IniciarAtendimentoInput) {
   const attribution = await getAndroidAttributionPayload().catch(() => undefined);
+  if (input.visitante) return iniciarAtendimentoVisitante(input, attribution);
   const result = await postJson<IniciarAtendimentoResponse>('/api/notify', {
     nome: input.nome,
     tel: input.telefone,
@@ -234,7 +259,37 @@ export async function iniciarAtendimento(input: IniciarAtendimentoInput) {
     atendimento_para_terceiro: !!input.atendimentoParaTerceiro,
     origem: `app_${Platform.OS}`,
     attribution,
-  }, true);
+  }, !input.visitante);
+  if (result.atendimentoId) void trackIosEvent('ios_consulta_started', result.atendimentoId);
+  return result;
+}
+
+// Visitante: sem sessão. O servidor devolve a chave do atendimento no cabeçalho;
+// ela é a única credencial para acompanhar este atendimento.
+async function iniciarAtendimentoVisitante(input: IniciarAtendimentoInput, attribution: unknown) {
+  const response = await fetch(`${API_BASE_URL}/api/notify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-ConsultaJa-Platform': Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web' },
+    body: JSON.stringify({
+      nome: input.nome,
+      tel: input.telefone,
+      cpf: input.cpf,
+      triagem: input.triagem,
+      tipo: 'chat',
+      data_nascimento: input.dataNascimento || '',
+      email: input.email || '',
+      atendimento_para_terceiro: !!input.atendimentoParaTerceiro,
+      origem: `app_${Platform.OS}`,
+      attribution,
+    }),
+  });
+  const result = await parseJson<IniciarAtendimentoResponse>(response);
+  const chave = response.headers.get('X-Atendimento-Chave-Nova') || '';
+  const idChave = Number(response.headers.get('X-Atendimento-Id') || result.atendimentoId);
+  if (!chave || idChave !== Number(result.atendimentoId)) {
+    throw new Error('Não foi possível proteger o acesso a esta consulta. Tente novamente.');
+  }
+  await registrarChaveVisitante(idChave, chave);
   if (result.atendimentoId) void trackIosEvent('ios_consulta_started', result.atendimentoId);
   return result;
 }
@@ -262,7 +317,7 @@ export async function concluirTriagemAtendimento(atendimentoId: number, input: I
     triagem: input.triagem,
     data_nascimento: input.dataNascimento || '',
     email: input.email || '',
-  });
+  }, false, await credenciaisAtendimento(atendimentoId));
 }
 
 // Compatibilidade com o App atual: concluirTriagem ainda chama atualizarAtendimento.
@@ -337,7 +392,7 @@ export async function consultarStatusPix(orderId: string) {
 export async function consultarStatusAtendimento(atendimentoId: number) {
   const response = await fetch(`${API_BASE_URL}/api/atendimento/status/${atendimentoId}?_ts=${Date.now()}`, {
     cache: 'no-store',
-    headers: { 'Cache-Control': 'no-cache, no-store, max-age=0', Pragma: 'no-cache' },
+    headers: { 'Cache-Control': 'no-cache, no-store, max-age=0', Pragma: 'no-cache', ...(await credenciaisAtendimento(atendimentoId)) },
   });
   return parseJson<{
     ok: boolean;
@@ -413,6 +468,16 @@ export async function consultarSessaoStripe(sessionId: string) {
 export async function carregarPushMarketing() {
   return authenticatedFetch<{ok:boolean; autorizado:boolean|null}>('/api/paciente/push-marketing');
 }
-export async function salvarPushMarketing(autorizado:boolean) {
-  return postJson<{ok:boolean; autorizado:boolean}>('/api/paciente/push-marketing',{autorizado},true);
+/** versao: v1 = chave do perfil; v2 = cartão "avisos e lembretes" da tela inicial. */
+export async function salvarPushMarketing(autorizado:boolean, versao: 'v1' | 'v2' = 'v1') {
+  return postJson<{ok:boolean; autorizado:boolean}>('/api/paciente/push-marketing',{autorizado, versao},true);
+}
+
+// Conta de teste (telefone 98900000000): encerra atendimentos demonstrativos abertos.
+export const TELEFONE_CONTA_TESTE = '98900000000';
+export function isContaTeste(tel?: string | null) {
+  return String(tel || '').replace(/\D/g, '').slice(-11) === TELEFONE_CONTA_TESTE;
+}
+export async function encerrarTesteBeta() {
+  return postJson<{ ok: boolean; encerrados: number }>('/api/paciente/beta/encerrar', {}, true);
 }

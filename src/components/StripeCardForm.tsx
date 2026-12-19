@@ -18,23 +18,28 @@ export default function StripeCardForm({ publishableKey, clientSecret, email, on
   const html = useMemo(() => `<!doctype html><html lang="pt-BR"><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
 <script src="https://js.stripe.com/endive/stripe.js"></script>
-<style>html,body{margin:0;padding:0;background:#0b1715;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}label{display:block;font-size:12px;color:#d6dfdb;font-weight:700;margin:13px 0 6px}input{width:100%;min-height:46px;border:1px solid #285746;border-radius:12px;background:#101d1a;color:white;font-size:16px;padding:0 12px}button{width:100%;height:52px;background:#16c783;color:#07100f;border:0;border-radius:14px;font-size:16px;font-weight:800;margin-top:17px}button:disabled{opacity:.5}#error{color:#ff9da5;font-size:12px;line-height:18px;margin-top:10px}#message{font-size:12px;color:#afc5ba;margin:8px 0 12px}</style></head><body>
-<label for="email">E-mail para confirmação do pagamento</label><input id="email" type="email" autocomplete="email" inputmode="email" placeholder="seu@email.com" required />
-<div id="message">Carregando pagamento seguro…</div><div id="payment-element"></div><div id="error"></div><button id="pay" disabled>Confirmar pagamento</button>
+<style>html,body{margin:0;padding:0;background:#121110;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}label{display:block;font-size:12px;color:#dcdbd9;font-weight:700;margin:13px 0 6px}input{width:100%;min-height:46px;border:1px solid #42403d;border-radius:12px;background:#171716;color:white;font-size:16px;padding:0 12px}button{width:100%;height:52px;background:#12a875;color:#0c0c0b;border:0;border-radius:14px;font-size:16px;font-weight:800;margin-top:17px}button:disabled{opacity:.5}#error{color:#ff9da5;font-size:12px;line-height:18px;margin-top:10px}#message{font-size:12px;color:#bdbbb7;margin:8px 0 12px}#total{font-size:15px;font-weight:800;color:#fff;margin:0 0 12px}</style></head><body>
+<div id="email-wrap"><label for="email">E-mail para confirmação do pagamento</label><input id="email" type="email" autocomplete="email" inputmode="email" placeholder="seu@email.com" required /></div>
+<div id="message">Carregando pagamento seguro…</div><div id="total"></div><div id="payment-element"></div><div id="error"></div><button id="pay" disabled>Confirmar pagamento</button>
 <script>
 const KEY=${safeJson(publishableKey)},SECRET=${safeJson(clientSecret)},EMAIL=${safeJson(email)};
-const input=document.getElementById('email'),button=document.getElementById('pay'),error=document.getElementById('error'),message=document.getElementById('message');
+const input=document.getElementById('email'),emailWrap=document.getElementById('email-wrap'),totalEl=document.getElementById('total'),button=document.getElementById('pay'),error=document.getElementById('error'),message=document.getElementById('message');
 input.value=EMAIL;
 function post(obj){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify(obj))}
 function showError(text){error.textContent=text||'Não foi possível confirmar. Tente novamente.'}
 (async()=>{try{
- const checkout=Stripe(KEY).initCheckoutElementsSdk({clientSecret:Promise.resolve(SECRET),elementsOptions:{appearance:{theme:'night',variables:{colorPrimary:'#16c783',colorBackground:'#0b1715',colorText:'#ffffff',colorDanger:'#ff8484',borderRadius:'10px'}}}});
+ const checkout=Stripe(KEY).initCheckoutElementsSdk({clientSecret:Promise.resolve(SECRET),elementsOptions:{appearance:{theme:'night',variables:{colorPrimary:'#12a875',colorBackground:'#121110',colorText:'#ffffff',colorDanger:'#ff8484',borderRadius:'10px'}}}});
  checkout.createPaymentElement().mount('#payment-element');
- const loaded=await checkout.loadActions();if(!loaded||!loaded.actions)throw new Error('Formulário de pagamento indisponível.');
- const actions=loaded.actions;message.textContent='Dados do cartão protegidos pela Stripe.';button.disabled=false;
- button.addEventListener('click',async()=>{if(button.disabled)return;error.textContent='';const email=input.value.trim();if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){showError('Informe um e-mail válido.');input.focus();return}
+ const loaded=await checkout.loadActions();if(!loaded||loaded.type==='error'||!loaded.actions)throw new Error((loaded&&loaded.error&&loaded.error.message)||'Formulário de pagamento indisponível.');
+ const actions=loaded.actions;
+ // A Stripe exige que o total da sessão seja lido e exibido antes de confirmar.
+ let sessionEmail='';try{const s=actions.getSession();const amt=s&&s.total&&s.total.total&&s.total.total.amount;if(amt)totalEl.textContent='Total: '+amt;sessionEmail=String((s&&s.email)||'').trim()}catch(_){}
+ // Se a sessão já foi criada com o e-mail do cadastro, não reenviar o e-mail no confirm.
+ if(sessionEmail){emailWrap.style.display='none'}
+ message.textContent='Dados do cartão protegidos pela Stripe.';button.disabled=false;
+ button.addEventListener('click',async()=>{if(button.disabled)return;error.textContent='';const email=input.value.trim();if(!sessionEmail&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){showError('Informe um e-mail válido.');input.focus();return}
  button.disabled=true;button.textContent='Processando pagamento…';
- try{const result=await actions.confirm({email});if(result&&result.type==='error'){showError(result.error&&result.error.message);post({type:'error',message:result.error&&result.error.message||'Cartão não aprovado.'})}else{message.textContent='Aguardando confirmação do pagamento…';post({type:'check'})}}
+ try{const result=await actions.confirm(sessionEmail?{}:{email});if(result&&result.type==='error'){showError(result.error&&result.error.message);post({type:'error',message:result.error&&result.error.message||'Cartão não aprovado.'})}else{message.textContent='Aguardando confirmação do pagamento…';post({type:'check'})}}
  catch(e){showError(e.message);post({type:'error',message:e.message})}
  finally{button.disabled=false;button.textContent='Confirmar pagamento'}
  });
@@ -55,4 +60,4 @@ function showError(text){error.textContent=text||'Não foi possível confirmar. 
   }} onError={() => onError('Não foi possível carregar o formulário seguro da Stripe.')} style={styles.webview} nestedScrollEnabled scrollEnabled /></View>;
 }
 
-const styles = StyleSheet.create({ container: { minHeight: 430, overflow: 'hidden' }, webview: { flex: 1, minHeight: 430, backgroundColor: '#0b1715' } });
+const styles = StyleSheet.create({ container: { minHeight: 430, overflow: 'hidden' }, webview: { flex: 1, minHeight: 430, backgroundColor: '#121110' } });

@@ -20,8 +20,8 @@ function dynamicColor(light: string, dark: string) {
   return Platform.OS === 'ios' ? DynamicColorIOS({ light, dark }) : dark;
 }
 
-function SunIcon({ active }: { active: boolean }) {
-  const color = active ? dynamicColor('#0b8f61', '#78f25f') : dynamicColor('#7e8a85', '#687872');
+function SunIcon({ active, verde }: { active: boolean; verde?: boolean }) {
+  const color = verde ? (active ? '#123D2D' : 'rgba(255,255,255,0.55)') : active ? dynamicColor('#0b7a56', '#5fd4a4') : dynamicColor('#89867f', '#74716c');
   return (
     <Svg width={15} height={15} viewBox="0 0 24 24" fill="none">
       <Circle cx="12" cy="12" r="3.6" stroke={color} strokeWidth="1.8" />
@@ -37,8 +37,8 @@ function SunIcon({ active }: { active: boolean }) {
   );
 }
 
-function MoonIcon({ active }: { active: boolean }) {
-  const color = active ? dynamicColor('#0b8f61', '#78f25f') : dynamicColor('#7e8a85', '#687872');
+function MoonIcon({ active, verde }: { active: boolean; verde?: boolean }) {
+  const color = verde ? (active ? '#123D2D' : 'rgba(255,255,255,0.55)') : active ? dynamicColor('#0b7a56', '#5fd4a4') : dynamicColor('#89867f', '#74716c');
   return (
     <Svg width={15} height={15} viewBox="0 0 24 24" fill="none">
       <Path d="M19.6 15.1A8.2 8.2 0 0 1 8.9 4.4 8.2 8.2 0 1 0 19.6 15.1Z" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -46,7 +46,8 @@ function MoonIcon({ active }: { active: boolean }) {
   );
 }
 
-export default function ThemeToggle() {
+// sobreVerde: versão para a faixa verde-floresta do topo (home e jornada).
+export default function ThemeToggle({ sobreVerde = false }: { sobreVerde?: boolean } = {}) {
   const [scheme, setScheme] = useState<ColorSchemeName>('dark');
   const thumb = useRef(new Animated.Value(1)).current;
 
@@ -115,18 +116,22 @@ export default function ThemeToggle() {
   }
 
   const translateX = thumb.interpolate({ inputRange: [0, 1], outputRange: [0, 27] });
+  const sunSpin = thumb.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-120deg'] });
+  const sunScale = thumb.interpolate({ inputRange: [0, 1], outputRange: [1, 0.78] });
+  const moonSpin = thumb.interpolate({ inputRange: [0, 1], outputRange: ['40deg', '0deg'] });
+  const moonScale = thumb.interpolate({ inputRange: [0, 1], outputRange: [0.78, 1] });
 
   return (
     <Pressable
       onPress={toggle}
-      style={({ pressed }) => [styles.root, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.root, sobreVerde && styles.rootVerde, pressed && styles.pressed]}
       accessibilityRole="switch"
       accessibilityState={{ checked: dark }}
       accessibilityLabel={dark ? 'Ativar modo claro' : 'Ativar modo escuro'}
     >
-      <Animated.View style={[styles.thumb, { transform: [{ translateX }] }]} />
-      <View style={styles.side}><SunIcon active={!dark} /></View>
-      <View style={styles.side}><MoonIcon active={dark} /></View>
+      <Animated.View style={[styles.thumb, sobreVerde && styles.thumbVerde, { transform: [{ translateX }] }]} />
+      <Animated.View style={[styles.side, { transform: [{ rotate: sunSpin }, { scale: sunScale }] }]}><SunIcon active={!dark} verde={sobreVerde} /></Animated.View>
+      <Animated.View style={[styles.side, { transform: [{ rotate: moonSpin }, { scale: moonScale }] }]}><MoonIcon active={dark} verde={sobreVerde} /></Animated.View>
     </Pressable>
   );
 }
@@ -139,7 +144,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: dynamicColor('#dfe8e3', '#0d1916'),
+    backgroundColor: dynamicColor('#e6ebe7', '#1f2a25'),
     overflow: 'hidden',
   },
   thumb: {
@@ -149,7 +154,12 @@ const styles = StyleSheet.create({
     width: 29,
     height: 26,
     borderRadius: 13,
-    backgroundColor: dynamicColor('#f7faf8', '#163228'),
+    backgroundColor: dynamicColor('#ffffff', '#33453c'),
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
   },
   side: {
     width: 28,
@@ -161,4 +171,6 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.78,
   },
+  rootVerde: { backgroundColor: 'rgba(255,255,255,0.12)' },
+  thumbVerde: { backgroundColor: '#8BDD86' },
 });

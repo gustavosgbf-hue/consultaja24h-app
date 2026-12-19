@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
 import {
@@ -18,9 +18,28 @@ import {
 import type { Paciente } from '../types';
 import { trackIosEvent } from '../attribution/iosTelemetry';
 import StripeCardForm from './StripeCardForm';
+import Svg, { Path, Rect } from 'react-native-svg';
+import { BotaoPrincipal, COR, j, LinkSecundario, Pulso, themeColor } from './Jornada';
+
+// Símbolo do Pix (traço oficial simplificado) e cartão, minimalistas.
+const PIX_D = 'M5.283 18.36a3.505 3.505 0 0 0 2.493-1.032l3.6-3.6a.684.684 0 0 1 .946 0l3.613 3.613a3.504 3.504 0 0 0 2.493 1.032h.71l-4.56 4.56a3.647 3.647 0 0 1-5.156 0L4.85 18.36ZM18.428 5.627a3.505 3.505 0 0 0-2.493 1.032l-3.613 3.614a.67.67 0 0 1-.946 0l-3.6-3.6A3.505 3.505 0 0 0 5.283 5.64h-.434l4.573-4.572a3.646 3.646 0 0 1 5.156 0l4.559 4.559ZM1.068 9.422 3.79 6.699h1.492a2.483 2.483 0 0 1 1.744.722l3.6 3.6a1.73 1.73 0 0 0 2.443 0l3.614-3.613a2.482 2.482 0 0 1 1.744-.723h1.767l2.737 2.737a3.646 3.646 0 0 1 0 5.156l-2.736 2.736h-1.768a2.482 2.482 0 0 1-1.744-.722l-3.613-3.613a1.77 1.77 0 0 0-2.444 0l-3.6 3.6a2.483 2.483 0 0 1-1.744.722H3.791l-2.723-2.723a3.646 3.646 0 0 1 0-5.156';
+function IconePix({ ativo }: { ativo: boolean }) {
+  return <Svg width={22} height={22} viewBox="0 0 24 24"><Path d={PIX_D} fill={ativo ? '#32BCAD' : '#8A958F'} /></Svg>;
+}
+function IconeCartao({ ativo }: { ativo: boolean }) {
+  const c = ativo ? '#19845f' : '#8A958F';
+  return (
+    <Svg width={24} height={22} viewBox="0 0 24 24" fill="none">
+      <Rect x="2.5" y="5" width="19" height="14" rx="2.6" stroke={c} strokeWidth={1.8} />
+      <Path d="M2.5 9.5h19 M6 15h4" stroke={c} strokeWidth={1.8} strokeLinecap="round" />
+    </Svg>
+  );
+}
+import { FONTE, fw } from '../theme/fontes';
 
 type Props = {
   pacienteLogado: Paciente;
+  visitante?: boolean;
   atendimentoParaTerceiro: boolean;
   pacienteNome: string;
   pacienteCpf: string;
@@ -31,6 +50,7 @@ type Props = {
 };
 
 type Metodo = 'pix' | 'cartao';
+
 
 const CARD_ENABLED = true;
 
@@ -45,6 +65,7 @@ function formatarValor(valor?: number) {
 
 export default function PagamentoConsulta({
   pacienteLogado,
+  visitante = false,
   atendimentoParaTerceiro,
   pacienteNome,
   pacienteCpf,
@@ -63,9 +84,37 @@ export default function PagamentoConsulta({
   const [pixCode, setPixCode] = useState(atendimentoInicial?.pagbank_qr_text || '');
   const [pixExpira, setPixExpira] = useState(atendimentoInicial?.pagbank_qr_expira_em || '');
   const [agora, setAgora] = useState(Date.now());
+
+  // Funil do Pix no iPhone (só registra, não muda nada no pagamento).
+  const pixMostradoEm = useRef<number | null>(null);
+  const funilRef = useRef({ id: 0, saiu: false });
+  function eventoPix(nome: Parameters<typeof trackIosEvent>[0]) {
+    const id = funilRef.current.id;
+    if (!id) return;
+    const decorrido = pixMostradoEm.current ? Date.now() - pixMostradoEm.current : undefined;
+    void trackIosEvent(nome, id, decorrido);
+  }
+  useEffect(() => {
+    if (!pixCode || !atendimentoId) return;
+    funilRef.current.id = atendimentoId;
+    if (!pixMostradoEm.current) pixMostradoEm.current = Date.now();
+    eventoPix('ios_pix_shown');
+    const sub = AppState.addEventListener('change', (estado) => {
+      if (pagamentoConcluidoRef.current) return;
+      if (estado === 'background') { funilRef.current.saiu = true; eventoPix('ios_pix_app_left'); }
+      if (estado === 'active' && funilRef.current.saiu) eventoPix('ios_pix_app_returned');
+    });
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pixCode, atendimentoId]);
+  useEffect(() => () => {
+    if (funilRef.current.id && !pagamentoConcluidoRef.current) eventoPix('ios_pix_screen_closed');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [valor, setValor] = useState<number | undefined>();
   const [status, setStatus] = useState('');
   const [copiado, setCopiado] = useState(false);
+  const [mostrarQr, setMostrarQr] = useState(false);
   const [cartaoPendente, setCartaoPendente] = useState(false);
   const [cartaoMask, setCartaoMask] = useState('');
   const [cartaoFormKey, setCartaoFormKey] = useState(0);
@@ -114,6 +163,7 @@ export default function PagamentoConsulta({
       dataNascimento: pacienteNascimento || undefined,
       triagem: '(aguardando pagamento)',
       atendimentoParaTerceiro,
+      visitante,
     });
     if (!criado.atendimentoId) throw new Error('Não foi possível criar o atendimento.');
     setAtendimentoId(criado.atendimentoId);
@@ -264,7 +314,7 @@ export default function PagamentoConsulta({
     }
 
     setLoading(true);
-    setStatus('Processando cartão com a Efí…');
+    setStatus('Processando cartão…');
     try {
       const id = await garantirAtendimento();
       if (pagamentoConcluidoRef.current) return;
@@ -289,7 +339,7 @@ export default function PagamentoConsulta({
       }
       if (resposta.ok && resposta.status === 'waiting') {
         setCartaoPendente(true);
-        setStatus('Cartão recebido · aguardando confirmação da Efí…');
+        setStatus('Cartão recebido · aguardando confirmação…');
         return;
       }
       throw new Error('O pagamento não foi aprovado.');
@@ -397,12 +447,14 @@ export default function PagamentoConsulta({
   async function copiarPix() {
     if (!pixCode) return;
     await Clipboard.setStringAsync(pixCode);
+    eventoPix('ios_pix_copied');
     setCopiado(true);
-    setTimeout(() => setCopiado(false), 1800);
+    setTimeout(() => setCopiado(false), 4000);
   }
 
   async function verificarAgora() {
     if (!atendimentoId) return;
+    eventoPix('ios_pix_verify_tapped');
     setStatus('Verificando pagamento…');
     try {
       if (orderId) {
@@ -430,181 +482,150 @@ export default function PagamentoConsulta({
 
   return (
     <View>
-      <View style={styles.stepBadge}><Text style={styles.stepBadgeText}>PAGAMENTO SEGURO</Text></View>
-      <Text style={styles.title}>Finalize sua consulta</Text>
-      <Text style={styles.lead}>Assim que o pagamento for confirmado, o app libera uma triagem rápida antes de entrar na fila médica.</Text>
       {modoReview ? (
-        <View style={styles.patientCard}>
-          <Text style={styles.patientLabel}>AMBIENTE DE REVISÃO</Text>
-          <Text style={styles.patientHint}>PIX e cartão são demonstrativos. Nenhuma cobrança real será realizada.</Text>
+        <View style={[j.cartao, { marginBottom: 12 }]}>
+          <Text style={p.cardT}>Ambiente de revisão</Text>
+          <Text style={p.cardD}>PIX e cartão são demonstrativos. Nenhuma cobrança real será realizada.</Text>
         </View>
       ) : null}
 
-      <View style={styles.patientCard}>
-        <Text style={styles.patientLabel}>PACIENTE</Text>
-        <Text style={styles.patientName}>{pacienteNome}</Text>
-        {atendimentoParaTerceiro ? <Text style={styles.patientHint}>O titular do pagamento pode ser diferente do paciente.</Text> : null}
-      </View>
-
       {!pixCode && !cartaoPendente ? (
         <>
-          <View style={styles.tabs}>
-            <Pressable onPress={() => setMetodo('pix')} style={[styles.tab, metodo === 'pix' && styles.tabActive]}>
-              <Text style={[styles.tabText, metodo === 'pix' && styles.tabTextActive]}>PIX</Text>
-              <Text style={styles.tabHint}>PagBank</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => { if (cardEnabled) setMetodo('cartao'); }}
-              disabled={!cardEnabled}
-              accessibilityState={{ disabled: !cardEnabled }}
-              style={[styles.tab, metodo === 'cartao' && styles.tabActive, !cardEnabled && styles.tabDisabled]}
-            >
-              <Text style={[styles.tabText, metodo === 'cartao' && styles.tabTextActive, !cardEnabled && styles.tabTextDisabled]}>Cartão</Text>
-              <Text style={[styles.tabHint, !cardEnabled && styles.tabHintDisabled]}>{cardEnabled ? 'Stripe' : 'Temporariamente indisponível'}</Text>
-            </Pressable>
+          <View style={[j.cartao, p.resumo]}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={p.cardT}>Consulta médica por chat</Text>
+              <Text style={p.cardD} numberOfLines={1}>Paciente: {pacienteNome}</Text>
+              {atendimentoParaTerceiro ? <Text style={p.cardD}>Quem paga pode ser outra pessoa.</Text> : null}
+            </View>
+            <Text style={p.preco}>{formatarValor(valor)}</Text>
+          </View>
+
+          <View style={p.metodos} accessibilityRole="radiogroup">
+            {(['pix', 'cartao'] as const).map((m) => {
+              const ativo = metodo === m;
+              const off = m === 'cartao' && !cardEnabled;
+              return (
+                <Pressable
+                  key={m}
+                  disabled={off}
+                  onPress={() => {
+                    setMetodo(m);
+                    if (m === 'cartao' && atendimentoId) void trackIosEvent('ios_card_selected', atendimentoId);
+                  }}
+                  style={({ pressed }) => [p.metodo, ativo && p.metodoOn, off && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.97 }] }]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: ativo, disabled: off }}
+                >
+                  {m === 'pix' ? <IconePix ativo={ativo} /> : <IconeCartao ativo={ativo} />}
+                  <Text style={[p.metodoT, ativo && p.metodoTOn]}>{m === 'pix' ? 'Pix' : 'Cartão'}</Text>
+                </Pressable>
+              );
+            })}
           </View>
 
           {metodo === 'pix' ? (
-            <View style={styles.methodCard}>
-              <View style={styles.methodHeader}>
-                <View>
-                  <Text style={styles.methodTitle}>PIX</Text>
-                  <Text style={styles.methodSubtitle}>QR Code + copia e cola</Text>
-                </View>
-                <View style={styles.recommended}><Text style={styles.recommendedText}>RECOMENDADO</Text></View>
-              </View>
-              <Text style={styles.methodText}>Geração pelo PagBank e confirmação automática após o pagamento.</Text>
-              <Pressable onPress={gerarPix} disabled={loading} style={[styles.primaryButton, loading && { opacity: .65 }]}>
-                {loading ? <ActivityIndicator color="#07100f" /> : <Text style={styles.primaryButtonText}>Gerar PIX</Text>}
-              </Pressable>
-            </View>
+            <>
+              <BotaoPrincipal seta texto="Pagar com Pix" onPress={() => { void gerarPix(); }} carregando={loading} />
+              {loading && status ? <Text style={j.nota}>{status}</Text> : null}
+            </>
           ) : (
-            <View style={styles.methodCard}>
-              <View style={styles.methodHeader}>
-                <View>
-                  <Text style={styles.methodTitle}>Cartão de crédito</Text>
-                  <Text style={styles.methodSubtitle}>Processamento seguro pela Stripe</Text>
-                </View>
-                <View style={styles.secureBadge}><Text style={styles.secureBadgeText}>TOKENIZADO</Text></View>
-              </View>
-              <Text style={styles.methodText}>Os dados do cartão são processados pela Stripe e não passam pelos servidores da ConsultaJá24h.</Text>
+            <>
+              <Text style={p.explica}>Processado com segurança pela Stripe.</Text>
               {modoReview ? (
                 <>
-                  <Text style={styles.methodText}>Para a revisão da App Store, use o cartão de teste abaixo. Nenhum dado real é necessário.</Text>
-                  <Pressable
+                  <Text style={p.explica}>Para a revisão da App Store, use o cartão de teste abaixo. Nenhum dado real é necessário.</Text>
+                  <BotaoPrincipal
+                    texto="Usar cartão de teste"
+                    carregando={loading}
+                    desativado={bloqueado}
                     onPress={() => processarTokenCartao({
                       paymentToken: 'APP_REVIEW_TEST_TOKEN',
                       cardMask: '•••• 4242',
                       holderName: pacienteLogado.nome || 'Apple Review Patient',
                       holderDocument: pagadorCpf,
                     })}
-                    disabled={bloqueado}
-                    style={[styles.primaryButton, bloqueado && { opacity: .65 }]}
-                  >
-                    {loading ? <ActivityIndicator color="#07100f" /> : <Text style={styles.primaryButtonText}>Usar cartão de teste</Text>}
-                  </Pressable>
+                  />
                 </>
               ) : (
                 stripeSession && stripeConfig ? (
                   <>
                     <StripeCardForm publishableKey={stripeConfig.publishableKey} clientSecret={stripeSession.clientSecret} email={pacienteLogado.email || ''} onCheck={() => { void verificarStripe(); }} onError={(message) => setStatus(message)} />
-                    <Pressable onPress={() => { void verificarStripe(); }} style={styles.verifyButton}><Text style={styles.verifyText}>Já paguei · verificar agora</Text></Pressable>
+                    <LinkSecundario texto="Já paguei, verificar agora" onPress={() => { void verificarStripe(); }} />
                   </>
                 ) : (
-                  <Pressable onPress={() => { void iniciarCartaoStripe(); }} disabled={loading} style={[styles.primaryButton, loading && { opacity: .65 }]}>
-                    {loading ? <ActivityIndicator color="#07100f" /> : <Text style={styles.primaryButtonText}>Pagar com cartão</Text>}
-                  </Pressable>
+                  <BotaoPrincipal texto="Pagar com cartão" onPress={() => { void iniciarCartaoStripe(); }} carregando={loading} />
                 )
               )}
-              {loading ? <View style={styles.inlineStatus}><ActivityIndicator color="#16c783" /><Text style={styles.statusText}>{status || 'Processando…'}</Text></View> : null}
-            </View>
+              {loading && status ? <Text style={j.nota}>{status}</Text> : null}
+            </>
           )}
-
-          <Pressable onPress={onVoltar} style={styles.backLink}><Text style={styles.backLinkText}>Voltar</Text></Pressable>
         </>
       ) : pixCode ? (
-        <View style={styles.pixCard}>
-          <Text style={styles.pixEyebrow}>PAGAMENTO VIA PIX</Text>
-          <Text style={styles.pixValue}>{formatarValor(valor)}</Text>
-          <Text style={styles.pixInstruction}>{pixExpirado ? 'Este PIX expirou. Confira o pagamento anterior antes de gerar um novo código.' : 'Abra o app do seu banco e escaneie o QR Code ou copie o código abaixo.'}</Text>
-          {modoReview ? <Text style={styles.safeText}>QR Code demonstrativo para App Review. A confirmação acontece automaticamente e não gera cobrança.</Text> : null}
+        <View>
+          <View style={[j.cartao, p.pixTopo]}>
+            <Text style={p.pixValor}>{formatarValor(valor)}</Text>
+          </View>
+          {modoReview ? <Text style={j.nota}>Código demonstrativo para App Review. A confirmação acontece automaticamente e não gera cobrança.</Text> : null}
           {!pixExpirado ? (
             <>
-              <View style={styles.qrWrap}><QRCode value={pixCode} size={205} quietZone={10} /></View>
-              <Pressable onPress={copiarPix} style={styles.copyButton}><Text style={styles.copyButtonText}>{copiado ? '✓ Código copiado' : 'Copiar código PIX'}</Text></Pressable>
-              <View style={styles.codeBox}><Text numberOfLines={3} style={styles.codeText}>{pixCode}</Text></View>
+              <BotaoPrincipal texto={copiado ? '✓ Copiado. Agora cole no banco' : 'Copiar código Pix'} cor={copiado ? '#D3F0CB' : undefined} onPress={() => { void copiarPix(); }} />
+              <View style={p.passos}>
+                {['Copie o código', 'Pague no app do banco', 'Volte aqui'].map((t, i) => (
+                  <View key={t} style={p.passoRow}>
+                    <View style={p.num}><Text style={p.numT}>{i + 1}</Text></View>
+                    <Text style={p.passoT}>{t}</Text>
+                  </View>
+                ))}
+              </View>
             </>
           ) : (
-            <Pressable onPress={() => void renovarPixExpirado()} disabled={loading} style={[styles.copyButton, loading && { opacity: .6 }]}>
-              <Text style={styles.copyButtonText}>{loading ? 'Conferindo pagamento…' : 'Gerar novo PIX para esta consulta'}</Text>
-            </Pressable>
+            <>
+              <Text style={p.explica}>Este Pix expirou.</Text>
+              <BotaoPrincipal texto="Gerar novo Pix para esta consulta" onPress={() => { void renovarPixExpirado(); }} carregando={loading} />
+            </>
           )}
-          <View style={styles.statusRow}><ActivityIndicator size="small" color="#16c783" /><Text style={styles.statusText}>{status || 'Aguardando pagamento…'}</Text></View>
-          <Pressable onPress={verificarAgora} style={styles.verifyButton}><Text style={styles.verifyText}>Já paguei · verificar agora</Text></Pressable>
-          <Text style={styles.safeText}>Assim que o PagBank confirmar, a triagem será liberada automaticamente. Você não precisará pagar novamente.</Text>
+          <View style={p.statusRow}><Pulso /><Text style={p.statusText}>{status || 'Aguardando pagamento…'}</Text></View>
+          <LinkSecundario texto="Já paguei" onPress={() => { void verificarAgora(); }} />
+          {!pixExpirado ? (
+            <Pressable onPress={() => setMostrarQr((x) => !x)} style={p.qrToggle} accessibilityRole="button">
+              <Text style={p.qrToggleText}>{mostrarQr ? 'Esconder QR Code' : 'Mostrar QR Code'}</Text>
+            </Pressable>
+          ) : null}
+          {mostrarQr && !pixExpirado ? <View style={p.qrWrap}><QRCode value={pixCode} size={190} quietZone={10} /></View> : null}
         </View>
       ) : (
-        <View style={styles.cardWaiting}>
-          <View style={styles.waitingIcon}><Text style={styles.waitingIconText}>✓</Text></View>
-          <Text style={styles.waitingTitle}>Cartão enviado para análise</Text>
-          <Text style={styles.waitingText}>{cartaoMask ? `Cartão ${cartaoMask}. ` : ''}A Efí está concluindo a confirmação. Esta tela avança automaticamente quando o pagamento for aprovado.</Text>
-          <View style={styles.statusRow}><ActivityIndicator size="small" color="#16c783" /><Text style={styles.statusText}>{status || 'Aguardando confirmação da Stripe…'}</Text></View>
-          <Pressable onPress={verificarAgora} style={styles.verifyButton}><Text style={styles.verifyText}>Verificar agora</Text></Pressable>
+        <View style={[j.cartao, { alignItems: 'center' }]}>
+          <Text style={p.cardT}>Cartão enviado para análise</Text>
+          {cartaoMask ? <Text style={[p.cardD, { textAlign: 'center' }]}>Cartão {cartaoMask}</Text> : null}
+          <View style={p.statusRow}><Pulso /><Text style={p.statusText}>{status || 'Aguardando confirmação…'}</Text></View>
+          <LinkSecundario texto="Verificar agora" onPress={() => { void verificarAgora(); }} />
         </View>
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  stepBadge: { alignSelf: 'flex-start', backgroundColor: '#123027', borderWidth: 1, borderColor: '#285746', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 7, marginBottom: 14 },
-  stepBadgeText: { color: '#78f25f', fontSize: 10, fontWeight: '900', letterSpacing: .7 },
-  title: { color: '#fff', fontSize: 27, fontWeight: '800', letterSpacing: -.5, marginBottom: 9 },
-  lead: { color: '#a9b5b0', lineHeight: 21, marginBottom: 18 },
-  patientCard: { backgroundColor: '#f7fbf8', borderRadius: 17, padding: 16, marginBottom: 14 },
-  patientLabel: { color: '#18724f', fontSize: 10, fontWeight: '900', letterSpacing: .8 },
-  patientName: { color: '#14201d', fontSize: 17, fontWeight: '800', marginTop: 6 },
-  patientHint: { color: '#66736e', fontSize: 12, lineHeight: 17, marginTop: 5 },
-  tabs: { flexDirection: 'row', gap: 9, marginBottom: 10 },
-  tab: { flex: 1, borderRadius: 15, borderWidth: 1, borderColor: '#1d342f', backgroundColor: '#0b1715', paddingVertical: 12, alignItems: 'center' },
-  tabActive: { borderColor: '#16c783', backgroundColor: '#0f211c' },
-  tabDisabled: { opacity: .45, backgroundColor: '#0a1211', borderColor: '#172622' },
-  tabText: { color: '#a9b5b0', fontWeight: '900', fontSize: 14 },
-  tabTextActive: { color: '#fff' },
-  tabTextDisabled: { color: '#74807c' },
-  tabHint: { color: '#71807b', fontSize: 10.5, marginTop: 2 },
-  tabHintDisabled: { color: '#59645f', fontSize: 9.5 },
-  methodCard: { backgroundColor: '#0b1715', borderWidth: 1, borderColor: '#285746', borderRadius: 19, padding: 17 },
-  methodHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  methodTitle: { color: '#fff', fontSize: 18, fontWeight: '900' },
-  methodSubtitle: { color: '#8a97a6', fontSize: 12, marginTop: 3 },
-  recommended: { backgroundColor: '#123027', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
-  recommendedText: { color: '#78f25f', fontSize: 9, fontWeight: '900', letterSpacing: .5 },
-  secureBadge: { backgroundColor: '#10201d', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
-  secureBadgeText: { color: '#78f25f', fontSize: 9, fontWeight: '900', letterSpacing: .5 },
-  methodText: { color: '#a9b5b0', fontSize: 12.5, lineHeight: 19, marginTop: 15, marginBottom: 10 },
-  primaryButton: { minHeight: 54, backgroundColor: '#16c783', borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  primaryButtonText: { color: '#07100f', fontSize: 16, fontWeight: '900' },
-  backLink: { alignItems: 'center', paddingVertical: 17 },
-  backLinkText: { color: '#71807b', fontSize: 13, fontWeight: '700' },
-  pixCard: { backgroundColor: '#0b1715', borderWidth: 1, borderColor: '#285746', borderRadius: 21, padding: 18, alignItems: 'center' },
-  pixEyebrow: { color: '#78f25f', fontSize: 10, fontWeight: '900', letterSpacing: .9 },
-  pixValue: { color: '#fff', fontSize: 28, fontWeight: '900', marginTop: 7 },
-  pixInstruction: { color: '#a9b5b0', fontSize: 12.5, textAlign: 'center', lineHeight: 18, marginTop: 7, marginBottom: 16 },
-  qrWrap: { backgroundColor: '#fff', padding: 8, borderRadius: 16 },
-  copyButton: { alignSelf: 'stretch', minHeight: 50, borderRadius: 14, backgroundColor: '#16c783', alignItems: 'center', justifyContent: 'center', marginTop: 16 },
-  copyButtonText: { color: '#07100f', fontWeight: '900', fontSize: 14 },
-  codeBox: { alignSelf: 'stretch', backgroundColor: '#101d1a', borderRadius: 12, borderWidth: 1, borderColor: '#223a34', padding: 11, marginTop: 9 },
-  codeText: { color: '#84908c', fontSize: 10.5, lineHeight: 15 },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 17 },
-  inlineStatus: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10 },
-  statusText: { color: '#d6dfdb', fontSize: 12.5, fontWeight: '700' },
-  verifyButton: { paddingVertical: 13, paddingHorizontal: 8 },
-  verifyText: { color: '#16c783', fontSize: 12.5, fontWeight: '800' },
-  safeText: { color: '#71807b', fontSize: 11, lineHeight: 16, textAlign: 'center', marginTop: 1 },
-  cardWaiting: { backgroundColor: '#0b1715', borderWidth: 1, borderColor: '#285746', borderRadius: 21, padding: 20, alignItems: 'center' },
-  waitingIcon: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#123027', alignItems: 'center', justifyContent: 'center' },
-  waitingIconText: { color: '#78f25f', fontSize: 24, fontWeight: '900' },
-  waitingTitle: { color: '#fff', fontSize: 19, fontWeight: '900', marginTop: 13 },
-  waitingText: { color: '#a9b5b0', fontSize: 12.5, lineHeight: 19, textAlign: 'center', marginTop: 7 },
+const p = StyleSheet.create({
+  resumo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  metodos: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  metodo: { flex: 1, height: 70, borderRadius: 16, borderWidth: 1.5, borderColor: COR.linha, backgroundColor: COR.campo, alignItems: 'center', justifyContent: 'center', gap: 5 },
+  metodoOn: { borderColor: themeColor('#19845f', '#9AD88C'), backgroundColor: COR.suave },
+  metodoT: { color: COR.apagado, fontSize: 14, fontFamily: fw('600') },
+  metodoTOn: { color: COR.tinta, fontFamily: fw('800') },
+  cardT: { color: COR.tinta, fontSize: 15.5, fontFamily: fw('700'), letterSpacing: -0.2 },
+  cardD: { fontFamily: FONTE.r, color: COR.apagado, fontSize: 13, lineHeight: 18, marginTop: 3 },
+  preco: { color: COR.destaque, fontSize: 19, fontFamily: fw('800') },
+  explica: { fontFamily: FONTE.r, color: COR.apagado, fontSize: 13.5, lineHeight: 19, marginTop: 14 },
+  pixTopo: { alignItems: 'center', paddingVertical: 14 },
+  pixValor: { color: COR.tinta, fontSize: 32, fontFamily: fw('800'), letterSpacing: -0.9 },
+  passos: { marginTop: 18, flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
+  passoRow: { flex: 1, alignItems: 'center', gap: 7 },
+  num: { width: 24, height: 24, borderRadius: 12, backgroundColor: themeColor('#DDF3DA', '#173a2c'), alignItems: 'center', justifyContent: 'center' },
+  numT: { color: COR.destaque, fontSize: 12.5, fontFamily: fw('800') },
+  passoT: { color: COR.tinta, fontSize: 13, lineHeight: 17, fontFamily: fw('600'), textAlign: 'center' },
+  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 20 },
+  statusText: { color: COR.tinta, fontSize: 13.5, fontFamily: fw('600') },
+  qrToggle: { alignSelf: 'center', paddingVertical: 8 },
+  qrToggleText: { color: COR.apagado, fontSize: 13, fontFamily: fw('600'), textDecorationLine: 'underline' },
+  qrWrap: { alignSelf: 'center', backgroundColor: '#fff', padding: 8, borderRadius: 16, marginTop: 8 },
 });
