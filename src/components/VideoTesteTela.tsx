@@ -9,7 +9,9 @@ import { Platform, PermissionsAndroid } from 'react-native';
 
 const NativeVideo = React.lazy(() => import('./VideoConsultaDaily'));
 
-const API = 'https://triagem-api.onrender.com';
+import { chamadaVideoReview } from '../api/reviewEspecialistas';
+import { CabecalhoJornada, TelaJornada, COR, j } from './Jornada';
+import { fw } from '../theme/fontes';
 export const VIDEO_TESTE_ATIVO = process.env.EXPO_PUBLIC_VIDEO_TESTE === '1' && Updates.channel === 'video-teste';
 
 export function lerLinkVideoTeste(link: string): { id: string; k: string } | null {
@@ -22,9 +24,9 @@ export function lerLinkVideoTeste(link: string): { id: string; k: string } | nul
 
 type Estado = 'inativo' | 'chamando' | 'em_chamada' | 'recusado' | 'sem_resposta' | 'encerrado';
 
-export default function VideoTesteTela({ onVoltar }: { onVoltar: () => void }) {
+export default function VideoTesteTela({ onVoltar, permitido }: { onVoltar: () => void; permitido: boolean }) {
   const [link, setLink] = useState('');
-  const [modo, setModo] = useState<'nativo' | 'webview'>('nativo');
+  const [modo, setModo] = useState<'nativo' | 'webview'>(VIDEO_TESTE_ATIVO ? 'nativo' : 'webview');
   const [alvo, setAlvo] = useState<{ id: string; k: string } | null>(null);
   const [estado, setEstado] = useState<Estado>('inativo');
   const [sala, setSala] = useState<{ url: string; token: string } | null>(null);
@@ -33,14 +35,9 @@ export default function VideoTesteTela({ onVoltar }: { onVoltar: () => void }) {
   const seqVisto = useRef(0);
 
   const chamar = useCallback(async (caminho: string, metodo = 'GET', corpo?: object) => {
-    if (!alvo) throw new Error('sem alvo');
-    const r = await fetch(`${API}/api/admin/modo-teste/video/${encodeURIComponent(alvo.id)}/${caminho}`, {
-      method: metodo, headers: { 'Content-Type': 'application/json', 'X-Teste-Chave': alvo.k }, body: corpo ? JSON.stringify(corpo) : undefined,
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(d?.error || 'Erro'), { status: r.status });
-    return d;
-  }, [alvo]);
+    if (!alvo || !permitido) throw new Error('Acesso indisponível');
+    return chamadaVideoReview(alvo.id, alvo.k, caminho, metodo, corpo);
+  }, [alvo, permitido]);
 
   const checar = useCallback(async () => {
     if (!alvo || sala) return;
@@ -48,7 +45,7 @@ export default function VideoTesteTela({ onVoltar }: { onVoltar: () => void }) {
       const e = await chamar('estado');
       setEstado(e.status);
       if (e.status === 'chamando' && e.seq !== seqVisto.current) { seqVisto.current = e.seq; Vibration.vibrate([0, 400, 200, 400]); }
-    } catch (e: any) { if (e?.status === 401) { setAlvo(null); setErro('Link inválido para este atendimento de teste.'); } }
+    } catch (e: any) { if ([401,403,404].includes(e?.status)) { setAlvo(null); setErro('Link inválido para este atendimento de teste.'); } }
   }, [alvo, sala, chamar]);
 
   useEffect(() => {
@@ -69,52 +66,52 @@ export default function VideoTesteTela({ onVoltar }: { onVoltar: () => void }) {
     try { const d = await chamar('entrar', 'POST'); setSala({ url: d.url, token: d.token }); } catch (e: any) { setErro(e?.message || 'Não foi possível voltar.'); } finally { setOcupado(false); }
   }
 
-  if (!VIDEO_TESTE_ATIVO) return null;
+  if (!permitido) return null;
   if (sala) {
     const sair = () => setSala(null);
-    return modo === 'webview'
+    return modo === 'webview' || !VIDEO_TESTE_ATIVO
       ? <VideoWebTeste url={sala.url} token={sala.token} onSair={sair} />
       : <React.Suspense fallback={<ActivityIndicator />}><NativeVideo url={sala.url} token={sala.token} onSair={sair} /></React.Suspense>;
   }
 
   const B = ({ t, onPress, pri }: { t: string; onPress: () => void; pri?: boolean }) => (
-    <Pressable onPress={onPress} disabled={ocupado} style={{ backgroundColor: pri ? '#1f9a59' : '#fff', borderWidth: 1, borderColor: pri ? '#1f9a59' : 'rgba(18,48,33,.2)', borderRadius: 12, padding: 14, alignItems: 'center' }}>
-      <Text style={{ color: pri ? '#fff' : '#0f1f18', fontWeight: '700' }}>{t}</Text>
+    <Pressable onPress={onPress} disabled={ocupado} style={{ backgroundColor: pri ? COR.cta : COR.campo, borderWidth: 1, borderColor: pri ? '#1f9a59' : 'rgba(18,48,33,.2)', borderRadius: 12, padding: 14, alignItems: 'center' }}>
+      <Text style={{ color: pri ? '#fff' : COR.tinta, fontFamily: fw('700') }}>{t}</Text>
     </Pressable>
   );
 
   return (
-    <View style={{ flex: 1, padding: 20, paddingTop: 64, gap: 12, backgroundColor: '#f3f5f3' }}>
-      <Text style={{ fontSize: 22, fontWeight: '700' }}>Vídeo · Ambiente de testes</Text>
+    <TelaJornada cabecalho={<CabecalhoJornada titulo="Videochamada" sub="Ambiente de homologação" onVoltar={onVoltar}/>}><View style={[j.pad,{gap:12}]}>
+
       <View style={{flexDirection:'row', gap:8}}>
-        <B t="SDK nativo" pri={modo==='nativo'} onPress={()=>setModo('nativo')}/>
+        {VIDEO_TESTE_ATIVO && <B t="SDK nativo" pri={modo==='nativo'} onPress={()=>setModo('nativo')}/>}
         <B t="WebView" pri={modo==='webview'} onPress={()=>setModo('webview')}/>
       </View>
       {!alvo ? (
         <>
-          <Text style={{ color: '#617069' }}>Só para atendimentos fictícios. Cole o link de vídeo do paciente copiado no painel.</Text>
+          <Text style={{ color: COR.apagado }}>Só para atendimentos fictícios. Cole o link de vídeo do paciente copiado no painel.</Text>
           <TextInput value={link} onChangeText={setLink} placeholder="https://painel.consultaja24h.com.br/video-teste.html#id=..." autoCapitalize="none" autoCorrect={false}
-            style={{ borderWidth: 1, borderColor: 'rgba(18,48,33,.2)', borderRadius: 12, padding: 12, backgroundColor: '#fff', fontSize: 16 }} />
+            style={{ borderWidth: 1, borderColor: 'rgba(18,48,33,.2)', borderRadius: 12, padding: 12, backgroundColor: COR.campo, color: COR.tinta, fontFamily: fw('400'), fontSize: 16 }} />
           <B pri t="Conectar a esta consulta" onPress={() => { const p = lerLinkVideoTeste(link.trim()); if (p) { setAlvo(p); setErro(''); } else setErro('Link inválido.'); }} />
         </>
       ) : estado === 'chamando' ? (
         <>
-          <Text style={{ fontSize: 18, fontWeight: '600' }}>O médico quer iniciar uma videochamada</Text>
+          <Text style={{ fontSize: 18, fontFamily: fw('600'), color: COR.tinta }}>O médico quer iniciar uma videochamada</Text>
           <B pri t="Aceitar vídeo" onPress={() => responder(true)} />
           <B t="Continuar pelo chat" onPress={() => responder(false)} />
         </>
       ) : estado === 'em_chamada' ? (
         <>
-          <Text style={{ fontSize: 18, fontWeight: '600' }}>Videochamada em andamento</Text>
+          <Text style={{ fontSize: 18, fontFamily: fw('600'), color: COR.tinta }}>Videochamada em andamento</Text>
           <B pri t="Voltar à chamada" onPress={reconectar} />
         </>
       ) : (
-        <Text style={{ color: '#617069' }}>{estado === 'encerrado' ? 'Vídeo encerrado. A consulta continua pelo chat.' : estado === 'recusado' ? 'Combinado, a consulta continua pelo chat.' : 'Aguardando o médico iniciar o vídeo.'}</Text>
+        <Text style={{ color: COR.apagado }}>{estado === 'encerrado' ? 'Vídeo encerrado. A consulta continua pelo chat.' : estado === 'recusado' ? 'Combinado, a consulta continua pelo chat.' : 'Aguardando o médico iniciar o vídeo.'}</Text>
       )}
       {ocupado ? <ActivityIndicator /> : null}
       {erro ? <Text style={{ color: '#a8322b' }}>{erro}</Text> : null}
-      <Pressable onPress={onVoltar} style={{ padding: 12, alignItems: 'center' }}><Text>Voltar</Text></Pressable>
-    </View>
+      <Pressable onPress={onVoltar} style={{ padding: 12, alignItems: 'center' }}><Text style={{color:COR.destaque,fontFamily:fw("600")}}>Voltar</Text></Pressable>
+    </View></TelaJornada>
   );
 }
 

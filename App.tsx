@@ -66,7 +66,7 @@ import { aceitarAvisos, deveMostrarConsentimento, dispensarAvisos, registrarCart
 import ThemeToggle from './src/components/ThemeToggle';
 import Visitante, { type ConsultaVisitante } from './src/components/Visitante';
 import { BotaoPrincipal, CabecalhoJornada, Campo, Chips, Segmento, COR, j as jornada, LinkSecundario, Logo, Pulso, TelaJornada } from './src/components/Jornada';
-import EspecialistasPreview, { ESPECIALISTAS_PREVIEW, EspecialistasHomeCard } from './src/components/EspecialistasPreview';
+import EspecialistasPreview, { EspecialistasHomeCard } from './src/components/EspecialistasPreview';
 import BarraInferior, { type AbaInferior } from './src/components/BarraInferior';
 import { IconReceita, IconPasta, IconSeta, IconEnviar, SetaChamativa } from './src/components/HomeIcons';
 import TypingText from './src/components/TypingText';
@@ -78,7 +78,8 @@ import { trackIosEvent } from './src/attribution/iosTelemetry';
 import { WebView } from 'react-native-webview';
 import type { Agendamento, AtendimentoHistorico, DocumentoPaciente, Paciente } from './src/types';
 import { FONTE, fw } from './src/theme/fontes';
-import VideoTesteTela, { VIDEO_TESTE_ATIVO } from './src/components/VideoTesteTela';
+import VideoTesteTela from './src/components/VideoTesteTela';
+import { acessoEspecialistasReview } from './src/api/reviewEspecialistas';
 
 const URL_RENOVACAO = 'https://consultaja24h.com.br/renovacao-de-receita';
 const URL_ESPECIALISTAS = 'https://consultaja24h.com.br/especialistas';
@@ -282,6 +283,16 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   const [canalEnviado, setCanalEnviado] = useState<CanalCodigo>('email');
   const [emailOpcional, setEmailOpcional] = useState(false);
   const [paciente, setPaciente] = useState<Paciente | null>(null);
+  const [reviewId, setReviewId] = useState<number | null>(null);
+  const reviewAprovado = !!paciente && paciente.id === reviewId && paciente.nome === 'Apple Review Patient';
+  useEffect(() => {
+    let active = true;
+    setReviewId(null);
+    if (paciente?.nome === 'Apple Review Patient') {
+      acessoEspecialistasReview().then(ok => { if(active && ok) setReviewId(paciente.id); });
+    }
+    return () => { active = false; };
+  }, [paciente?.id, paciente?.nome, paciente?.tel]);
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
   const [historico, setHistorico] = useState<AtendimentoHistorico[]>([]);
   const [documentos, setDocumentos] = useState<DocumentoPaciente[]>([]);
@@ -605,7 +616,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     );
   }
 
-  if (paciente && ESPECIALISTAS_PREVIEW && especialistasPreview) return <EspecialistasPreview onVoltar={()=>setEspecialistasPreview(false)} />;
+  if (paciente && reviewAprovado && especialistasPreview) return <EspecialistasPreview permitido={reviewAprovado} onVoltar={()=>setEspecialistasPreview(false)} />;
 
   // Renovação de receita do visitante: dentro do app, como para quem está logado.
   if (!paciente && !mostrarLogin && webPage) {
@@ -708,15 +719,15 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     );
   }
 
-  if (tela === 'video-teste' && VIDEO_TESTE_ATIVO) {
-    return <VideoTesteTela onVoltar={() => setTela('perfil')} />;
+  if (tela === 'video-teste' && reviewAprovado) {
+    return <VideoTesteTela permitido={reviewAprovado} onVoltar={() => setTela('perfil')} />;
   }
 
   if (tela === 'perfil') {
     return (
       <View style={{ flex: 1 }}>
         <Perfil paciente={paciente} onVoltar={() => setTela('home')} onSair={sair} />
-        {VIDEO_TESTE_ATIVO ? (
+        {reviewAprovado ? (
           <Pressable onPress={() => setTela('video-teste')} style={{ margin: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#1f9a59', alignItems: 'center' }}>
             <Text style={{ color: '#13764a', fontWeight: '600' }}>Ambiente de testes: vídeo</Text>
           </Pressable>
@@ -796,7 +807,8 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       onRetomarAtendimento={(item) => { setRetomarAtendimento(item); setTela('nova-consulta'); }}
       onDocumentos={() => setTela('documentos')}
       onRenovacao={() => { setWebPage({ title: 'Renovar receita', url: URL_RENOVACAO }); setTela('web'); }}
-      onEspecialistas={() => ESPECIALISTAS_PREVIEW?setEspecialistasPreview(true):setTela('servicos')}
+      reviewEspecialistas={reviewAprovado}
+      onEspecialistas={() => reviewAprovado?setEspecialistasPreview(true):setTela('servicos')}
       onPsicologia={() => { setWebPage({ title: 'Psicologia', url: 'https://consultaja24h.com.br/psicologo-online' }); setTela('web'); }}
       onAbrirRenovacao={(item) => { setRenovacaoSelecionada(item); setTela('renovacao'); }}
       onAbrirAtendimento={(item) => { setHistoricoOrigem('home'); setHistoricoSelecionado(item); setTela('historico-chat'); }}
@@ -805,7 +817,8 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   );
 }
 
-function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndamento, documentos, renovacoes, loading, initialScrollOffset, onScrollOffset, mostrarTudo, onMostrarTudo, onAtualizar, onPerfil, onNovaConsulta, onRetomarAtendimento, onDocumentos, onRenovacao, onEspecialistas, onPsicologia, onAbrirRenovacao, onAbrirAtendimento, onAba }: {
+function PacienteHome({ reviewEspecialistas, paciente, agendamentos, historico, atendimentoEmAndamento, documentos, renovacoes, loading, initialScrollOffset, onScrollOffset, mostrarTudo, onMostrarTudo, onAtualizar, onPerfil, onNovaConsulta, onRetomarAtendimento, onDocumentos, onRenovacao, onEspecialistas, onPsicologia, onAbrirRenovacao, onAbrirAtendimento, onAba }: {
+  reviewEspecialistas: boolean;
   paciente: Paciente;
   agendamentos: Agendamento[];
   historico: AtendimentoHistorico[];
@@ -995,7 +1008,7 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
               )}
             </View>
           ) : null}
-          <EspecialistasHomeCard onPress={onEspecialistas}/>
+          <EspecialistasHomeCard permitido={reviewEspecialistas} onPress={onEspecialistas}/>
           <Pressable onPress={onRenovacao} style={({ pressed }) => [styles.renewBand, pressed && styles.primaryPressed]} accessibilityRole="button">
             <FadeMenta />
             <View style={{ flex: 1 }}>

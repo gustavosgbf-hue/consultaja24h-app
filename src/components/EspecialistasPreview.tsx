@@ -5,25 +5,24 @@ import { CabecalhoJornada, TelaJornada, COR, BotaoPrincipal, j } from './Jornada
 import { IconConta, IconSeta } from './HomeIcons';
 import { fw } from '../theme/fontes';
 
-import VideoTesteTela, { VIDEO_TESTE_ATIVO } from './VideoTesteTela';
+import VideoTesteTela from './VideoTesteTela';
 
-export const ESPECIALISTAS_PREVIEW = VIDEO_TESTE_ATIVO;
 const options = ['Todos','Psiquiatria','Cardiologia','Gastroenterologia'] as const;
 const demo = [
  {nome:'Psiquiatra de demonstração',esp:'Psiquiatria',bio:'Perfil fictício para validar a exibição do currículo.'},
  {nome:'Cardiologista de demonstração',esp:'Cardiologia',bio:'Perfil fictício para validar o fluxo de agendamento.'},
  {nome:'Gastroenterologista de demonstração',esp:'Gastroenterologia',bio:'Perfil fictício para validar a interface.'},
 ];
-export function EspecialistasHomeCard({onPress}:{onPress:()=>void}) {
- if(!ESPECIALISTAS_PREVIEW)return null;
+export function EspecialistasHomeCard({onPress,permitido}:{onPress:()=>void;permitido:boolean}) {
+ if(!permitido)return null;
  return <Pressable accessibilityRole="button" onPress={onPress} style={s.home}><View style={{flex:1,gap:4}}><Text style={s.title}>Especialistas</Text><Text style={s.muted}>Consulta por chat ou vídeo</Text><Text style={s.note}>Homologação · perfis fictícios</Text></View><IconSeta color="#287751"/></Pressable>;
 }
-export default function EspecialistasPreview({onVoltar}:{onVoltar:()=>void}){
+export default function EspecialistasPreview({onVoltar,permitido}:{onVoltar:()=>void;permitido:boolean}){
  const [filter,setFilter]=useState<(typeof options)[number]>('Todos');
  const [detail,setDetail]=useState<(typeof demo)[number]|null>(null);
  const [video,setVideo]=useState(false);
- if(!ESPECIALISTAS_PREVIEW)return null;
- if(video)return <VideoTesteTela onVoltar={()=>setVideo(false)}/>;
+ if(!permitido)return null;
+ if(video)return <VideoTesteTela permitido={permitido} onVoltar={()=>setVideo(false)}/>;
  return <TelaJornada cabecalho={<CabecalhoJornada titulo={detail?detail.esp:'Especialistas'} sub="Ambiente de homologação · nenhum atendimento real" onVoltar={detail?()=>setDetail(null):onVoltar}/>}>
  <ScrollView contentContainerStyle={j.pad}>
  {detail?<View style={s.card}><Text style={s.title}>{detail.nome}</Text><Text style={s.muted}>CRM e RQE: demonstrativos, sem validade</Text><Text style={s.text}>{detail.bio}</Text><Text style={s.muted}>Chat ou vídeo conforme disponibilidade. Agendamento e pagamento ainda desativados neste teste.</Text></View>:<>
