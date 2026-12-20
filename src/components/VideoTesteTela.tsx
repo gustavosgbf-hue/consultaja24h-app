@@ -3,23 +3,28 @@
 // O backend só aceita atendimentos fictícios (IDs negativos) e entrega url + token temporário.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, Text, TextInput, Vibration, View } from 'react-native';
-import VideoConsultaDaily from './VideoConsultaDaily';
+import * as Updates from 'expo-updates';
+import { WebView } from 'react-native-webview';
+import { Platform, PermissionsAndroid } from 'react-native';
+
+const NativeVideo = React.lazy(() => import('./VideoConsultaDaily'));
 
 const API = 'https://triagem-api.onrender.com';
-export const VIDEO_TESTE_ATIVO = process.env.EXPO_PUBLIC_VIDEO_TESTE === '1';
+export const VIDEO_TESTE_ATIVO = process.env.EXPO_PUBLIC_VIDEO_TESTE === '1' && Updates.channel === 'video-teste';
 
 export function lerLinkVideoTeste(link: string): { id: string; k: string } | null {
   const hash = String(link || '').split('#')[1] || '';
   const p = new URLSearchParams(hash);
   const id = p.get('id') || '';
   const k = p.get('k') || '';
-  return /^-\d+$/.test(id) && k ? { id, k: decodeURIComponent(k) } : null;
+  return /^-[1-9]\d{0,14}$/.test(id) && k.length > 0 && k.length <= 1024 ? { id, k } : null;
 }
 
 type Estado = 'inativo' | 'chamando' | 'em_chamada' | 'recusado' | 'sem_resposta' | 'encerrado';
 
 export default function VideoTesteTela({ onVoltar }: { onVoltar: () => void }) {
   const [link, setLink] = useState('');
+  const [modo, setModo] = useState<'nativo' | 'webview'>('nativo');
   const [alvo, setAlvo] = useState<{ id: string; k: string } | null>(null);
   const [estado, setEstado] = useState<Estado>('inativo');
   const [sala, setSala] = useState<{ url: string; token: string } | null>(null);
@@ -43,7 +48,7 @@ export default function VideoTesteTela({ onVoltar }: { onVoltar: () => void }) {
       const e = await chamar('estado');
       setEstado(e.status);
       if (e.status === 'chamando' && e.seq !== seqVisto.current) { seqVisto.current = e.seq; Vibration.vibrate([0, 400, 200, 400]); }
-    } catch (e: any) { if (e?.status === 401) setErro('Link inválido para este atendimento de teste.'); }
+    } catch (e: any) { if (e?.status === 401) { setAlvo(null); setErro('Link inválido para este atendimento de teste.'); } }
   }, [alvo, sala, chamar]);
 
   useEffect(() => {
@@ -64,7 +69,13 @@ export default function VideoTesteTela({ onVoltar }: { onVoltar: () => void }) {
     try { const d = await chamar('entrar', 'POST'); setSala({ url: d.url, token: d.token }); } catch (e: any) { setErro(e?.message || 'Não foi possível voltar.'); } finally { setOcupado(false); }
   }
 
-  if (sala) return <VideoConsultaDaily url={sala.url} token={sala.token} onSair={() => { setSala(null); checar(); }} />;
+  if (!VIDEO_TESTE_ATIVO) return null;
+  if (sala) {
+    const sair = () => setSala(null);
+    return modo === 'webview'
+      ? <VideoWebTeste url={sala.url} token={sala.token} onSair={sair} />
+      : <React.Suspense fallback={<ActivityIndicator />}><NativeVideo url={sala.url} token={sala.token} onSair={sair} /></React.Suspense>;
+  }
 
   const B = ({ t, onPress, pri }: { t: string; onPress: () => void; pri?: boolean }) => (
     <Pressable onPress={onPress} disabled={ocupado} style={{ backgroundColor: pri ? '#1f9a59' : '#fff', borderWidth: 1, borderColor: pri ? '#1f9a59' : 'rgba(18,48,33,.2)', borderRadius: 12, padding: 14, alignItems: 'center' }}>
@@ -75,6 +86,10 @@ export default function VideoTesteTela({ onVoltar }: { onVoltar: () => void }) {
   return (
     <View style={{ flex: 1, padding: 20, paddingTop: 64, gap: 12, backgroundColor: '#f3f5f3' }}>
       <Text style={{ fontSize: 22, fontWeight: '700' }}>Vídeo · Ambiente de testes</Text>
+      <View style={{flexDirection:'row', gap:8}}>
+        <B t="SDK nativo" pri={modo==='nativo'} onPress={()=>setModo('nativo')}/>
+        <B t="WebView" pri={modo==='webview'} onPress={()=>setModo('webview')}/>
+      </View>
       {!alvo ? (
         <>
           <Text style={{ color: '#617069' }}>Só para atendimentos fictícios. Cole o link de vídeo do paciente copiado no painel.</Text>
@@ -101,4 +116,34 @@ export default function VideoTesteTela({ onVoltar }: { onVoltar: () => void }) {
       <Pressable onPress={onVoltar} style={{ padding: 12, alignItems: 'center' }}><Text>Voltar</Text></Pressable>
     </View>
   );
+}
+
+// Prebuilt somente para sala fictícia privada; credenciais temporárias não são persistidas.
+function VideoWebTeste({ url, token, onSair }: { url: string; token: string; onSair: () => void }) {
+  const [permitido, setPermitido] = useState(Platform.OS !== 'android');
+  const [erro, setErro] = useState('');
+  const salaValida = /^https:[/][/][a-z0-9-]+[.]daily[.]co[/][a-zA-Z0-9_-]+$/.test(url) && typeof token === 'string' && token.length > 0;
+  const origin = salaValida ? new URL(url).origin : '';
+  useEffect(() => {
+    if (!salaValida || Platform.OS !== 'android') return;
+    let ativo = true;
+    PermissionsAndroid.requestMultiple([PermissionsAndroid.PERMISSIONS.CAMERA, PermissionsAndroid.PERMISSIONS.RECORD_AUDIO])
+      .then(result => {
+        if (!ativo) return;
+        if (Object.values(result).every(v => v === PermissionsAndroid.RESULTS.GRANTED)) setPermitido(true);
+        else setErro('Autorize câmera e microfone nas configurações para testar o vídeo.');
+      }).catch(() => { if (ativo) setErro('Não foi possível solicitar as permissões.'); });
+    return () => { ativo = false; };
+  }, [salaValida]);
+  return <View style={{flex:1, backgroundColor:'#0b1410', paddingTop:44}}>
+    <Pressable onPress={onSair} style={{padding:16}}><Text style={{color:'#fff',fontWeight:'600'}}>Voltar ao teste</Text></Pressable>
+    {!salaValida || erro ? <Text style={{color:'#fff',padding:20}}>{erro || 'Sala de teste inválida.'}</Text> : permitido ?
+      <WebView source={{uri:url+'?t='+encodeURIComponent(token)}} originWhitelist={['*']}
+        onShouldStartLoadWithRequest={r=>r.url===url || r.url.startsWith(origin+'/') }
+        allowsInlineMediaPlayback mediaPlaybackRequiresUserAction={false}
+        mediaCapturePermissionGrantType="grantIfSameHostElseDeny"
+        setSupportMultipleWindows={false} incognito sharedCookiesEnabled={false} thirdPartyCookiesEnabled={false}
+        onError={()=>setErro('O vídeo pelo navegador interno não abriu. Volte e tente o SDK nativo.')}
+        style={{flex:1}} /> : <ActivityIndicator color="#8bdd86"/>}
+  </View>;
 }
