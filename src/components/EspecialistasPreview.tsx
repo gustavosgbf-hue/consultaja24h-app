@@ -2,16 +2,16 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CabecalhoJornada, TelaJornada, COR, BotaoPrincipal, j } from './Jornada';
-import { IconConta, IconSeta } from './HomeIcons';
+import { IconConta, IconSeta, IconReceita } from './HomeIcons';
 import { fw } from '../theme/fontes';
 
 import VideoTesteTela from './VideoTesteTela';
 
 const options = ['Todos','Psiquiatria','Cardiologia','Gastroenterologia'] as const;
 const demo = [
- {nome:'Psiquiatra de demonstração',esp:'Psiquiatria',bio:'Perfil fictício para validar a exibição do currículo.', agora:true, horarios:['Hoje, 19:30','Amanhã, 10:00']},
- {nome:'Cardiologista de demonstração',esp:'Cardiologia',bio:'Perfil fictício para validar o fluxo de agendamento.', agora:false, horarios:['Amanhã, 09:00','Amanhã, 14:30']},
- {nome:'Gastroenterologista de demonstração',esp:'Gastroenterologia',bio:'Perfil fictício para validar a interface.', agora:true, horarios:['Hoje, 20:00','Amanhã, 16:00']},
+ {nome:'Psiquiatra de demonstração',esp:'Psiquiatria',bio:'Exemplo de apresentação profissional voltada à avaliação e ao acompanhamento em saúde mental.', formacao:'Residência médica em Psiquiatria (exemplo)', atuacao:'Avaliação psiquiátrica e acompanhamento clínico (exemplo)', agora:true, horarios:['Hoje, 19:30','Amanhã, 10:00']},
+ {nome:'Cardiologista de demonstração',esp:'Cardiologia',bio:'Exemplo de apresentação profissional voltada à saúde cardiovascular e ao acompanhamento clínico.', formacao:'Residência médica em Cardiologia (exemplo)', atuacao:'Saúde cardiovascular e acompanhamento ambulatorial (exemplo)', agora:false, horarios:['Amanhã, 09:00','Amanhã, 14:30']},
+ {nome:'Gastroenterologista de demonstração',esp:'Gastroenterologia',bio:'Exemplo de apresentação profissional voltada à saúde do aparelho digestivo.', formacao:'Residência médica em Gastroenterologia (exemplo)', atuacao:'Avaliação e acompanhamento gastroenterológico (exemplo)', agora:true, horarios:['Hoje, 20:00','Amanhã, 16:00']},
 ];
 export default function EspecialistasPreview({onVoltar,permitido}:{onVoltar:()=>void;permitido:boolean}){
  const [filter,setFilter]=useState<(typeof options)[number]>('Todos');
@@ -22,16 +22,44 @@ export default function EspecialistasPreview({onVoltar,permitido}:{onVoltar:()=>
  if(video)return <VideoTesteTela permitido={permitido} onVoltar={()=>setVideo(false)}/>;
  return <TelaJornada cabecalho={<CabecalhoJornada titulo={detail?detail.esp:'Especialistas'} sub="Ambiente de homologação · nenhum atendimento real" onVoltar={detail?()=>setDetail(null):onVoltar}/>}>
  <ScrollView contentContainerStyle={j.pad}>
- {detail?<View style={s.card}><Text style={s.title}>{detail.nome}</Text><Text style={s.muted}>CRM e RQE: demonstrativos, sem validade</Text><Text style={s.text}>{detail.bio}</Text><Disponibilidade profissional={detail}/><Text style={s.muted}>Chat ou vídeo conforme disponibilidade. Agendamento e pagamento ainda desativados neste teste.</Text></View>:<>
+ {detail?<View style={s.card}>
+   <View style={s.row}>
+     <View style={s.avatar}><IconConta color="#31825D" size={28}/></View>
+     <View style={{flex:1,gap:3}}><Text style={s.title}>{detail.nome}</Text><Text style={s.muted}>{detail.esp}</Text></View>
+   </View>
+   <Credenciais completo/>
+   <View style={s.curriculo}>
+     <Text style={s.sectionTitle}>Sobre o profissional</Text>
+     <Text style={s.muted}>{detail.bio}</Text>
+     <Text style={s.sectionTitle}>Formação e currículo</Text>
+     <Text style={s.text}>Formação</Text><Text style={s.muted}>{detail.formacao}</Text>
+     <Text style={s.text}>Áreas de atuação</Text><Text style={s.muted}>{detail.atuacao}</Text>
+   </View>
+   <Disponibilidade profissional={detail}/>
+   <Text style={s.muted}>Perfil fictício. Chat ou vídeo conforme disponibilidade. Agendamento e pagamento desativados neste teste.</Text>
+ </View>:<>
  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>{options.map(o=><Pressable key={o} accessibilityRole="button" accessibilityState={{selected:o===filter}} onPress={()=>setFilter(o)} style={[s.filter,o===filter&&s.selected]}><Text style={s.text}>{o}</Text></Pressable>)}</ScrollView>
  <Pressable accessibilityRole="button" accessibilityState={{selected:soAgora}} onPress={()=>setSoAgora(v=>!v)} style={[s.filter,s.nowFilter,soAgora&&s.selected]}><View style={s.dot}/><Text style={s.text}>Disponíveis agora</Text></Pressable>
  {demo.filter(d=>(filter==='Todos'||filter===d.esp)&&(!soAgora||d.agora)).length===0&&<Text style={s.muted}>Nenhum profissional de demonstração disponível agora.</Text>}
- {demo.filter(d=>(filter==='Todos'||filter===d.esp)&&(!soAgora||d.agora)).map(d=><Pressable key={d.esp} style={s.card} onPress={()=>setDetail(d)}><View style={s.row}><View style={s.avatar}><IconConta color="#31825D" size={28}/></View><View style={{flex:1,gap:4}}><Text style={s.title}>{d.esp}</Text><Text style={s.muted}>{d.nome}</Text><Text style={s.note}>CRM / RQE demonstrativos</Text></View><IconSeta/></View><Disponibilidade profissional={d}/></Pressable>)}
+ {demo.filter(d=>(filter==='Todos'||filter===d.esp)&&(!soAgora||d.agora)).map(d=><Pressable key={d.esp} style={s.card} onPress={()=>setDetail(d)}><View style={s.row}><View style={s.avatar}><IconConta color="#31825D" size={28}/></View><View style={{flex:1,gap:4}}><Text style={s.title}>{d.nome}</Text><Text style={s.muted}>{d.esp}</Text><Credenciais/></View><IconSeta/></View><Disponibilidade profissional={d}/><Text style={s.perfilLink}>Ver perfil e currículo</Text></Pressable>)}
  </>}
  <BotaoPrincipal texto="Testar videochamada" onPress={()=>setVideo(true)}/>
  </ScrollView></TelaJornada>
 }
 
+function Credenciais({completo=false}:{completo?:boolean}){
+ return completo
+  ? <View style={s.credBox}>
+     <View style={s.credHeading}><IconReceita size={18} color={COR.destaque as string}/><Text style={s.sectionTitle}>Registro profissional</Text></View>
+     <View style={s.credRow}><Text style={s.text}>CRM / UF</Text><Text style={s.muted}>Demonstrativo</Text></View>
+     <View style={s.credRow}><Text style={s.text}>RQE · Registro de Qualificação de Especialista</Text><Text style={s.muted}>Sem número real neste teste</Text></View>
+     <Text style={s.muted}>Dados de exemplo, sem validação profissional.</Text>
+   </View>
+  : <View style={s.credTags}>
+     <View style={s.credTag}><Text style={s.note}>CRM · demo</Text></View>
+     <View style={s.credTag}><Text style={s.note}>RQE · demo</Text></View>
+   </View>;
+}
 function Disponibilidade({profissional}:{profissional:(typeof demo)[number]}){
  return <View style={s.disponibilidade}>
   <View style={s.statusRow}>{profissional.agora&&<View style={s.dot}/>}<Text style={profissional.agora?s.note:s.muted}>{profissional.agora?'Disponível agora (simulado)':'Próximos horários (simulados)'}</Text></View>
@@ -40,6 +68,14 @@ function Disponibilidade({profissional}:{profissional:(typeof demo)[number]}){
  </View>;
 }
 const s=StyleSheet.create({
+ credTags:{flexDirection:'row',flexWrap:'wrap',gap:6,marginTop:3},
+ credTag:{backgroundColor:COR.suave,borderRadius:8,paddingHorizontal:7,paddingVertical:4},
+ credBox:{backgroundColor:COR.suave,borderRadius:14,padding:13,gap:10},
+ credHeading:{flexDirection:'row',alignItems:'center',gap:8},
+ credRow:{gap:3},
+ curriculo:{gap:8,paddingVertical:4},
+ sectionTitle:{fontFamily:fw('700'),fontSize:16,color:COR.tinta},
+ perfilLink:{fontFamily:fw('600'),fontSize:13,color:COR.destaque},
  nowFilter:{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:8,marginTop:8},
  dot:{width:7,height:7,borderRadius:4,backgroundColor:'#31a36d'},
  disponibilidade:{gap:7,borderTopWidth:StyleSheet.hairlineWidth,borderColor:COR.linha,paddingTop:12},
