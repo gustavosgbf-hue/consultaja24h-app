@@ -77,6 +77,7 @@ import { trackIosEvent } from './src/attribution/iosTelemetry';
 import { WebView } from 'react-native-webview';
 import type { Agendamento, AtendimentoHistorico, DocumentoPaciente, Paciente } from './src/types';
 import { FONTE, fw } from './src/theme/fontes';
+import VideoTesteTela, { VIDEO_TESTE_ATIVO } from './src/components/VideoTesteTela';
 
 const URL_RENOVACAO = 'https://consultaja24h.com.br/renovacao-de-receita';
 const URL_ESPECIALISTAS = 'https://consultaja24h.com.br/especialistas';
@@ -94,7 +95,7 @@ Se houver um sinal de alarme importante, deixe isso claro sem alarmismo e ainda 
 Nunca presuma ausência de alergias, medicamentos, comorbidades ou gestação: se não foram perguntados ou respondidos, escreva "Não informado". Preserve o relato original e não transforme suposições em fatos. Depois que a solicitação de documento tiver sido respondida, NÃO faça outra pergunta. Responda exatamente começando por TRIAGEM_CONCLUIDA: e depois gere um resumo clínico objetivo com: Queixa principal; Tempo/evolução; Intensidade/febre; Sintomas associados; Alergias; Comorbidades; Medicações em uso; Sinais de alarme; Solicitação/observações.
 Nunca use o prefixo TRIAGEM_CONCLUIDA: antes de ter feito pelo menos uma pergunta clínica adicional e antes de o paciente responder sobre atestado/receita/declaração/outro documento.`;
 
-type Tela = 'home' | 'finalizacao' | 'perfil' | 'nova-consulta' | 'documentos' | 'historico-chat' | 'servicos' | 'web' | 'renovacao' | 'consultas';
+type Tela = 'home' | 'finalizacao' | 'perfil' | 'nova-consulta' | 'documentos' | 'historico-chat' | 'servicos' | 'web' | 'renovacao' | 'consultas' | 'video-teste';
 
 // Fluxo de visitante (sem login na entrada). Em teste nesta branch.
 const FLUXO_VISITANTE = true;
@@ -703,10 +704,19 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     );
   }
 
+  if (tela === 'video-teste' && VIDEO_TESTE_ATIVO) {
+    return <VideoTesteTela onVoltar={() => setTela('perfil')} />;
+  }
+
   if (tela === 'perfil') {
     return (
       <View style={{ flex: 1 }}>
         <Perfil paciente={paciente} onVoltar={() => setTela('home')} onSair={sair} />
+        {VIDEO_TESTE_ATIVO ? (
+          <Pressable onPress={() => setTela('video-teste')} style={{ margin: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#1f9a59', alignItems: 'center' }}>
+            <Text style={{ color: '#13764a', fontWeight: '600' }}>Ambiente de testes: vídeo</Text>
+          </Pressable>
+        ) : null}
         <BarraInferior ativa="conta" onSelecionar={irParaAba} />
       </View>
     );
