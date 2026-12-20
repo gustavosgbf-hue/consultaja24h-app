@@ -12,7 +12,9 @@
       "buildNumber": "5",
       "icon": "./icon-1024.png",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSMicrophoneUsageDescription": "Permita que o ConsultaJá24h use o microfone nas consultas por vídeo com especialistas.",
+        "UIBackgroundModes": ["audio", "voip"]
       }
     },
     "android": {
@@ -31,7 +33,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Permita que o ConsultaJá24h acesse suas fotos para enviar imagens durante o atendimento.",
-          "cameraPermission": "Permita que o ConsultaJá24h use a câmera para tirar fotos durante o atendimento.",
+          "cameraPermission": "Permita que o ConsultaJá24h use a câmera para enviar fotos e para consultas por vídeo com especialistas.",
           "microphonePermission": false
         }
       ],
@@ -56,7 +58,8 @@
           "autoLogAppEventsEnabled": true,
           "advertiserIDCollectionEnabled": false
         }
-      ]
+      ],
+      "@daily-co/config-plugin-rn-daily-js"
     ],
     "extra": {
       "eas": {
