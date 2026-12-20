@@ -68,7 +68,7 @@ import Visitante, { type ConsultaVisitante } from './src/components/Visitante';
 import { BotaoPrincipal, CabecalhoJornada, Campo, Chips, Segmento, COR, j as jornada, LinkSecundario, Logo, Pulso, TelaJornada } from './src/components/Jornada';
 import EspecialistasPreview from './src/components/EspecialistasPreview';
 import BarraInferior, { type AbaInferior } from './src/components/BarraInferior';
-import { IconReceita, IconPasta, IconSeta, IconEnviar, SetaChamativa } from './src/components/HomeIcons';
+import { IconReceita, IconPasta, IconSeta, IconEnviar, SetaChamativa, IconVideoRealce } from './src/components/HomeIcons';
 import TypingText from './src/components/TypingText';
 import { FadeMenta } from './src/components/HomeIcons';
 import AuroraBackground from './src/components/AuroraBackground';
@@ -1010,14 +1010,18 @@ function PacienteHome({ reviewEspecialistas, paciente, agendamentos, historico, 
             <View style={styles.renewButton}><Text style={styles.renewButtonText}>Renovar</Text></View>
           </Pressable>
           {reviewEspecialistas && (
-            <Pressable onPress={onEspecialistas} accessibilityRole="button" accessibilityLabel="Ver especialistas, ambiente de demonstração" style={({ pressed }) => [styles.renewBand, pressed && styles.primaryPressed]}>
+            <Pressable onPress={onEspecialistas} accessibilityRole="button" accessibilityLabel="Explorar especialistas por chat ou vídeo, ambiente de demonstração" style={({ pressed }) => [styles.renewBand, pressed && [styles.primaryPressed, { transform: [{ scale: .99 }] }]]}>
               <FadeMenta />
               <View style={{ flex: 1 }}>
+                <View style={styles.specialistBadge}>
+                  <IconVideoRealce color={styles.specialistBadgeText.color as string} size={14}/>
+                  <Text style={styles.specialistBadgeText}>Chat ou vídeo</Text>
+                </View>
                 <Text style={styles.renewTitle}>Precisa de um especialista?</Text>
-                <Text style={styles.renewText}>Cardiologia, Psiquiatria e mais · Demonstração</Text>
+                <Text style={styles.renewText}>Cardiologia, Psiquiatria e mais</Text>
               </View>
               <View style={[styles.renewButton, { maxWidth: 132, paddingHorizontal: 12 }]}>
-                <Text style={[styles.renewButtonText, { fontSize: 13, textAlign: 'center' }]}>Ver especialistas</Text>
+                <Text style={[styles.renewButtonText, { fontSize: 13, textAlign: 'center' }]}>Explorar</Text>
               </View>
             </Pressable>
           )}
@@ -2267,6 +2271,8 @@ const styles = StyleSheet.create({
   tabText: { fontFamily: FONTE.r, color: themeColor('#5E6B65', '#94a39c'), fontSize: 11 },
   tabTextOn: { color: themeColor('#123D2D', '#8BDD86'), fontFamily: fw('700') },
   tabIconColor: { color: '#7d8a84' },
+  specialistBadge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 3, marginBottom: 5, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 8, backgroundColor: themeColor('#d8edda', '#20392d') },
+  specialistBadgeText: { fontFamily: fw('600'), fontSize: 11, color: themeColor('#116848', '#a7d9b7') },
   renewBand: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: themeColor('#ffffff', '#111a16'), borderRadius: 20, padding: 18, marginTop: 6, marginBottom: 12, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(139,221,134,0.34)' },
   sheetHandle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: themeColor('#d3d9d4', '#2b3631'), marginBottom: 12 },
   renewTitle: { color: themeColor('#123D2D', '#ffffff'), fontSize: COMPACTO ? 16 : 18, fontFamily: fw('800'), letterSpacing: -.4 },

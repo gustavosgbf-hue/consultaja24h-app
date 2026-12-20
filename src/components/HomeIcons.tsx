@@ -13,6 +13,31 @@ export function IconChat({ color = '#ffffff', size = 22 }: P) {
   );
 }
 
+// Realce único e discreto; respeita a preferência de movimento reduzido.
+export function IconVideoRealce({color='#116848',size=14}:P){
+  const glow=useRef(new Animated.Value(0)).current;
+  useEffect(()=>{
+    let active=true;
+    let animation: Animated.CompositeAnimation | undefined;
+    AccessibilityInfo.isReduceMotionEnabled().then(reduzir=>{
+      if(!active||reduzir)return;
+      animation=Animated.sequence([
+        Animated.timing(glow,{toValue:1,duration:420,easing:Easing.out(Easing.quad),useNativeDriver:true}),
+        Animated.timing(glow,{toValue:0,duration:620,easing:Easing.inOut(Easing.quad),useNativeDriver:true}),
+      ]);
+      animation.start();
+    }).catch(()=>{});
+    return()=>{active=false;animation?.stop();};
+  },[glow]);
+  return <View style={{width:size+6,height:size+6,alignItems:'center',justifyContent:'center'}}>
+    <Animated.View pointerEvents="none" style={{...StyleSheet.absoluteFill,backgroundColor:'#8BDD86',borderRadius:20,opacity:glow.interpolate({inputRange:[0,1],outputRange:[0,.4]}),transform:[{scale:glow.interpolate({inputRange:[0,1],outputRange:[1,1.15]})}]}}/>
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect x={2.5} y={5.5} width={13} height={13} rx={3} stroke={color} strokeWidth={1.9}/>
+      <Path d="m15.5 10 5.5-3.5v11L15.5 14" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"/>
+    </Svg>
+  </View>;
+}
+
 export function IconReceita({ color = '#12a875', size = 22 }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
