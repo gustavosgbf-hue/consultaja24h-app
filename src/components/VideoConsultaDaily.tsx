@@ -18,6 +18,7 @@ export default function VideoConsultaDaily({ url, token, onSair }: Props) {
   const [participantes, setParticipantes] = useState<Record<string, DailyParticipant>>({});
   const [mic, setMic] = useState(true);
   const [cam, setCam] = useState(true);
+  const [instavel, setInstavel] = useState(false);
 
   useEffect(() => {
     const call = Daily.createCallObject();
@@ -29,6 +30,7 @@ export default function VideoConsultaDaily({ url, token, onSair }: Props) {
       .on('participant-updated', atualizar)
       .on('participant-left', atualizar)
       .on('left-meeting', () => setEstado('saiu'))
+      .on('network-connection', (e: any) => setInstavel(e?.event === 'interrupted'))
       .on('error', () => setEstado('erro'));
     call.join({ url, token }).catch(() => setEstado('erro'));
     return () => { call.leave().catch(() => {}).finally(() => call.destroy()); };
@@ -52,6 +54,7 @@ export default function VideoConsultaDaily({ url, token, onSair }: Props) {
       {eu && (
         <DailyMediaView videoTrack={eu.tracks.video.persistentTrack ?? null} audioTrack={null} mirror zOrder={1} style={s.pequeno} objectFit="cover" />
       )}
+      {instavel ? <Text style={[s.txt, { position: 'absolute', top: 60, left: 16, right: 16 }]}>Conexão instável, reconectando…</Text> : null}
       <View style={s.barra}>
         <Pressable style={s.btn} onPress={() => { callRef.current?.setLocalAudio(!mic); setMic(!mic); }}><Text style={s.btnTxt}>{mic ? 'Mudo' : 'Ativar som'}</Text></Pressable>
         <Pressable style={s.btn} onPress={() => { callRef.current?.setLocalVideo(!cam); setCam(!cam); }}><Text style={s.btnTxt}>{cam ? 'Câmera off' : 'Câmera on'}</Text></Pressable>
