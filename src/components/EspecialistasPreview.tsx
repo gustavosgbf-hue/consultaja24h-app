@@ -13,10 +13,6 @@ const demo = [
  {nome:'Cardiologista de demonstração',esp:'Cardiologia',bio:'Perfil fictício para validar o fluxo de agendamento.'},
  {nome:'Gastroenterologista de demonstração',esp:'Gastroenterologia',bio:'Perfil fictício para validar a interface.'},
 ];
-export function EspecialistasHomeCard({onPress,permitido}:{onPress:()=>void;permitido:boolean}) {
- if(!permitido)return null;
- return <Pressable accessibilityRole="button" onPress={onPress} style={s.home}><View style={{flex:1,gap:4}}><Text style={s.title}>Especialistas</Text><Text style={s.muted}>Consulta por chat ou vídeo</Text><Text style={s.note}>Homologação · perfis fictícios</Text></View><IconSeta color="#287751"/></Pressable>;
-}
 export default function EspecialistasPreview({onVoltar,permitido}:{onVoltar:()=>void;permitido:boolean}){
  const [filter,setFilter]=useState<(typeof options)[number]>('Todos');
  const [detail,setDetail]=useState<(typeof demo)[number]|null>(null);
@@ -34,7 +30,6 @@ export default function EspecialistasPreview({onVoltar,permitido}:{onVoltar:()=>
 }
 
 const s=StyleSheet.create({
- home:{flexDirection:'row',alignItems:'center',gap:12,borderRadius:18,padding:16,marginVertical:10,backgroundColor:COR.campo,borderWidth:StyleSheet.hairlineWidth,borderColor:COR.linha},
  card:{...j.cartao,gap:12,marginTop:12},row:{flexDirection:'row',alignItems:'center',gap:10},avatar:{width:48,height:48,borderRadius:24,alignItems:'center',justifyContent:'center',backgroundColor:COR.suave},
  title:{fontFamily:fw('800'),fontSize:19,color:COR.tinta},text:{fontFamily:fw('600'),fontSize:15,color:COR.tinta},muted:{fontFamily:fw('400'),fontSize:14,color:COR.apagado},note:{fontFamily:fw('600'),fontSize:12,color:COR.destaque},
  filters:{gap:8,paddingVertical:6},filter:{borderRadius:14,borderWidth:1,borderColor:COR.linha,padding:10,backgroundColor:COR.campo},selected:{backgroundColor:COR.suave,borderColor:COR.destaque},
