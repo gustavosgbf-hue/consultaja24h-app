@@ -29,6 +29,25 @@
     "production": {
       "autoIncrement": true,
       "channel": "production"
+    },
+    "video-teste-android": {
+      "distribution": "internal",
+      "channel": "video-teste",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_VIDEO_TESTE": "1"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "video-teste-ios": {
+      "distribution": "store",
+      "channel": "video-teste",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_VIDEO_TESTE": "1"
+      }
     }
   },
   "submit": {
