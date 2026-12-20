@@ -14,6 +14,7 @@ import {
   TextInput, View,
 } from 'react-native';
 import TypingText from './TypingText';
+import { EspecialistasHomeCard } from './EspecialistasPreview';
 import BarraInferior, { type AbaInferior } from './BarraInferior';
 import PagamentoConsulta from './PagamentoConsulta';
 import { IconCheck, SetaChamativa } from './HomeIcons';
@@ -97,9 +98,10 @@ function consultaDoAcesso(a: AcessoVisitante, etapa: ConsultaVisitante['etapa'],
   };
 }
 
-export default function Visitante({ onEntrar, onConsulta, onRenovar }: {
+export default function Visitante({ onEntrar, onConsulta, onRenovar, onEspecialistas }: {
   onEntrar: () => void;
   onRenovar: () => void;
+  onEspecialistas?: () => void;
   onConsulta: (c: ConsultaVisitante) => void;
 }) {
   const [etapa, setEtapa] = useState<Etapa>('inicio');
@@ -387,6 +389,7 @@ export default function Visitante({ onEntrar, onConsulta, onRenovar }: {
                   <Text style={v.passoT}>{t}</Text>
                 </View>
               ))}
+              {onEspecialistas?<EspecialistasHomeCard onPress={onEspecialistas}/>:null}
               <Pressable onPress={onRenovar} style={({ pressed }) => [v.renova, pressed && { opacity: 0.85 }]}>
                 <Text style={[v.passoT, { flex: 1 }]}>Receita acabou?</Text>
                 <Text style={v.renovaBtn}>Renovar</Text>

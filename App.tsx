@@ -66,6 +66,7 @@ import { aceitarAvisos, deveMostrarConsentimento, dispensarAvisos, registrarCart
 import ThemeToggle from './src/components/ThemeToggle';
 import Visitante, { type ConsultaVisitante } from './src/components/Visitante';
 import { BotaoPrincipal, CabecalhoJornada, Campo, Chips, Segmento, COR, j as jornada, LinkSecundario, Logo, Pulso, TelaJornada } from './src/components/Jornada';
+import EspecialistasPreview, { ESPECIALISTAS_PREVIEW, EspecialistasHomeCard } from './src/components/EspecialistasPreview';
 import BarraInferior, { type AbaInferior } from './src/components/BarraInferior';
 import { IconReceita, IconPasta, IconSeta, IconEnviar, SetaChamativa } from './src/components/HomeIcons';
 import TypingText from './src/components/TypingText';
@@ -267,6 +268,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   const [homeLoading, setHomeLoading] = useState(false);
   const [etapa, setEtapa] = useState<'telefone' | 'dados' | 'codigo'>('telefone');
   const [tela, setTela] = useState<Tela>('home');
+  const [especialistasPreview, setEspecialistasPreview] = useState(false);
   const [telefone, setTelefone] = useState('');
   const [email, setEmail] = useState('');
   const [cpf, setCpf] = useState('');
@@ -602,6 +604,8 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     );
   }
 
+  if (ESPECIALISTAS_PREVIEW && especialistasPreview) return <EspecialistasPreview onVoltar={()=>setEspecialistasPreview(false)} />;
+
   // Renovação de receita do visitante: dentro do app, como para quem está logado.
   if (!paciente && !mostrarLogin && webPage) {
     return <InternalWebScreen title={webPage.title} url={webPage.url} onVoltar={() => setWebPage(null)} />;
@@ -613,6 +617,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
         onEntrar={() => setMostrarLogin(true)}
         onRenovar={() => setWebPage({ title: 'Renovar receita', url: URL_RENOVACAO })}
         onConsulta={setConsultaVisitante}
+        onEspecialistas={ESPECIALISTAS_PREVIEW?()=>setEspecialistasPreview(true):undefined}
       />
     );
   }
@@ -782,7 +787,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       onRetomarAtendimento={(item) => { setRetomarAtendimento(item); setTela('nova-consulta'); }}
       onDocumentos={() => setTela('documentos')}
       onRenovacao={() => { setWebPage({ title: 'Renovar receita', url: URL_RENOVACAO }); setTela('web'); }}
-      onEspecialistas={() => setTela('servicos')}
+      onEspecialistas={() => ESPECIALISTAS_PREVIEW?setEspecialistasPreview(true):setTela('servicos')}
       onPsicologia={() => { setWebPage({ title: 'Psicologia', url: 'https://consultaja24h.com.br/psicologo-online' }); setTela('web'); }}
       onAbrirRenovacao={(item) => { setRenovacaoSelecionada(item); setTela('renovacao'); }}
       onAbrirAtendimento={(item) => { setHistoricoOrigem('home'); setHistoricoSelecionado(item); setTela('historico-chat'); }}
@@ -981,6 +986,7 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
               )}
             </View>
           ) : null}
+          <EspecialistasHomeCard onPress={onEspecialistas}/>
           <Pressable onPress={onRenovacao} style={({ pressed }) => [styles.renewBand, pressed && styles.primaryPressed]} accessibilityRole="button">
             <FadeMenta />
             <View style={{ flex: 1 }}>

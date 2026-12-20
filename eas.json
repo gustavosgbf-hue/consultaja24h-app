@@ -23,6 +23,16 @@
     "production": {
       "autoIncrement": true,
       "channel": "production"
+    },
+    "especialistas-test": {
+      "distribution": "internal",
+      "channel": "especialistas-test",
+      "env": {
+        "EXPO_PUBLIC_ESPECIALISTAS_PREVIEW": "1"
+      },
+      "android": {
+        "buildType": "apk"
+      }
     }
   },
   "submit": {

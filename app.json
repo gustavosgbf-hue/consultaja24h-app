@@ -2,7 +2,7 @@
   "expo": {
     "name": "ConsultaJá24h",
     "slug": "consultaja24h",
-    "version": "1.0.6",
+    "version": "1.0.7",
     "icon": "./icon-1024.png",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -12,7 +12,10 @@
       "buildNumber": "5",
       "icon": "./icon-1024.png",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "voip"
+        ]
       }
     },
     "android": {
@@ -31,14 +34,14 @@
         "expo-image-picker",
         {
           "photosPermission": "Permita que o ConsultaJá24h acesse suas fotos para enviar imagens durante o atendimento.",
-          "cameraPermission": "Permita que o ConsultaJá24h use a câmera para tirar fotos durante o atendimento.",
+          "cameraPermission": "Permita que o ConsultaJá24h use a câmera para fotos e videochamadas com especialistas durante o atendimento.",
           "microphonePermission": false
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Permita que o ConsultaJá24h use o microfone para enviar mensagens de áudio.",
+          "microphonePermission": "Permita que o ConsultaJá24h use o microfone para mensagens de áudio e videochamadas com especialistas.",
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
         }
@@ -55,6 +58,22 @@
           "isAutoInitEnabled": true,
           "autoLogAppEventsEnabled": true,
           "advertiserIDCollectionEnabled": false
+        }
+      ],
+      [
+        "@daily-co/config-plugin-rn-daily-js",
+        {
+          "enableCamera": true,
+          "enableMicrophone": true,
+          "enableScreenShare": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 24
+          }
         }
       ]
     ],
