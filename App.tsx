@@ -68,7 +68,7 @@ import Visitante, { type ConsultaVisitante } from './src/components/Visitante';
 import { BotaoPrincipal, CabecalhoJornada, Campo, Chips, Segmento, COR, j as jornada, LinkSecundario, Logo, Pulso, TelaJornada } from './src/components/Jornada';
 import EspecialistasPreview from './src/components/EspecialistasPreview';
 import BarraInferior, { type AbaInferior } from './src/components/BarraInferior';
-import { IconReceita, IconPasta, IconSeta, IconEnviar, SetaChamativa, IconConta, IconChat } from './src/components/HomeIcons';
+import { IconReceita, IconPasta, IconSeta, IconEnviar, SetaChamativa } from './src/components/HomeIcons';
 import TypingText from './src/components/TypingText';
 import { FadeMenta } from './src/components/HomeIcons';
 import AuroraBackground from './src/components/AuroraBackground';
@@ -804,7 +804,6 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       onRenovacao={() => { setWebPage({ title: 'Renovar receita', url: URL_RENOVACAO }); setTela('web'); }}
       reviewEspecialistas={reviewAprovado}
       onEspecialistas={() => { if (reviewAprovado) setEspecialistasPreview(true); }}
-      onPsicologia={() => { setWebPage({ title: 'Psicologia', url: 'https://consultaja24h.com.br/psicologo-online' }); setTela('web'); }}
       onAbrirRenovacao={(item) => { setRenovacaoSelecionada(item); setTela('renovacao'); }}
       onAbrirAtendimento={(item) => { setHistoricoOrigem('home'); setHistoricoSelecionado(item); setTela('historico-chat'); }}
       onAba={irParaAba}
@@ -812,7 +811,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   );
 }
 
-function PacienteHome({ reviewEspecialistas, paciente, agendamentos, historico, atendimentoEmAndamento, documentos, renovacoes, loading, initialScrollOffset, onScrollOffset, mostrarTudo, onMostrarTudo, onAtualizar, onPerfil, onNovaConsulta, onRetomarAtendimento, onDocumentos, onRenovacao, onEspecialistas, onPsicologia, onAbrirRenovacao, onAbrirAtendimento, onAba }: {
+function PacienteHome({ reviewEspecialistas, paciente, agendamentos, historico, atendimentoEmAndamento, documentos, renovacoes, loading, initialScrollOffset, onScrollOffset, mostrarTudo, onMostrarTudo, onAtualizar, onPerfil, onNovaConsulta, onRetomarAtendimento, onDocumentos, onRenovacao, onEspecialistas, onAbrirRenovacao, onAbrirAtendimento, onAba }: {
   reviewEspecialistas: boolean;
   paciente: Paciente;
   agendamentos: Agendamento[];
@@ -832,7 +831,6 @@ function PacienteHome({ reviewEspecialistas, paciente, agendamentos, historico, 
   onDocumentos: () => void;
   onRenovacao: () => void;
   onEspecialistas: () => void;
-  onPsicologia: () => void;
   onAbrirRenovacao: (item: RenovacaoPaciente) => void;
   onAbrirAtendimento: (item: AtendimentoHistorico) => void;
   onAba: (aba: AbaInferior) => void;
@@ -1011,6 +1009,18 @@ function PacienteHome({ reviewEspecialistas, paciente, agendamentos, historico, 
             </View>
             <View style={styles.renewButton}><Text style={styles.renewButtonText}>Renovar</Text></View>
           </Pressable>
+          {reviewEspecialistas && (
+            <Pressable onPress={onEspecialistas} accessibilityRole="button" accessibilityLabel="Ver especialistas, ambiente de demonstração" style={({ pressed }) => [styles.renewBand, pressed && styles.primaryPressed]}>
+              <FadeMenta />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.renewTitle}>Precisa de um especialista?</Text>
+                <Text style={styles.renewText}>Cardiologia, Psiquiatria e mais · Demonstração</Text>
+              </View>
+              <View style={[styles.renewButton, { maxWidth: 132, paddingHorizontal: 12 }]}>
+                <Text style={[styles.renewButtonText, { fontSize: 13, textAlign: 'center' }]}>Ver especialistas</Text>
+              </View>
+            </Pressable>
+          )}
           <Pressable onPress={onDocumentos} style={({ pressed }) => [styles.lineRow, styles.docCard, pressed && styles.homeServiceRowPressed]}>
             <IconPasta color={styles.lineIconColor.color as string} size={22} />
             <View style={{ flex: 1 }}>
@@ -1020,17 +1030,6 @@ function PacienteHome({ reviewEspecialistas, paciente, agendamentos, historico, 
             {documentos.length ? <View style={styles.lineCount}><Text style={styles.lineCountText}>{documentos.length}</Text></View> : null}
             <IconSeta />
           </Pressable>
-          {reviewEspecialistas && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Especialistas, ambiente de demonstração" onPress={onEspecialistas} style={({ pressed }) => [styles.lineRow, styles.docCard, pressed && styles.homeServiceRowPressed]}>
-              <IconConta color={styles.lineIconColor.color as string} size={22} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.lineTitle}>Especialistas</Text>
-                <Text style={styles.lineText}>Cardiologia, Psiquiatria e Gastroenterologia</Text>
-                <Text style={styles.lineText}>Demonstração · chat ou vídeo</Text>
-              </View>
-              <IconSeta />
-            </Pressable>
-          )}
 
         {renovacaoAtual ? (
           <Pressable onPress={() => onAbrirRenovacao(renovacaoAtual)} style={({ pressed }) => [styles.renewalStatusCard, pressed && styles.quickCardPressed]}>
@@ -1095,14 +1094,6 @@ function PacienteHome({ reviewEspecialistas, paciente, agendamentos, historico, 
           </>
         )}
 
-        <Pressable accessibilityRole="button" onPress={onPsicologia} style={({ pressed }) => [styles.lineRow, styles.docCard, { marginTop: 24 }, pressed && styles.homeServiceRowPressed]}>
-          <IconChat color={styles.lineIconColor.color as string} size={22} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.lineTitle}>Psicologia</Text>
-            <Text style={styles.lineText}>Acompanhamento com psicólogos</Text>
-          </View>
-          <IconSeta />
-        </Pressable>
         </View>
 
       </ScrollView>
