@@ -25,7 +25,7 @@ export default function EspecialistasPreview({onVoltar,permitido}:{onVoltar:()=>
  {detail?<View style={s.card}>
    <View style={s.row}>
      <View style={s.avatar}><IconConta color="#31825D" size={28}/></View>
-     <View style={{flex:1,gap:3}}><Text style={s.title}>{detail.nome}</Text><Text style={s.muted}>{detail.esp}</Text></View>
+     <View style={{flex:1,gap:3}}><Text style={s.title}>{detail.nome}</Text><Text style={s.muted}>Médico · {detail.esp}</Text></View>
    </View>
    <Credenciais completo/>
    <View style={s.curriculo}>
@@ -41,7 +41,7 @@ export default function EspecialistasPreview({onVoltar,permitido}:{onVoltar:()=>
  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>{options.map(o=><Pressable key={o} accessibilityRole="button" accessibilityState={{selected:o===filter}} onPress={()=>setFilter(o)} style={[s.filter,o===filter&&s.selected]}><Text style={s.text}>{o}</Text></Pressable>)}</ScrollView>
  <Pressable accessibilityRole="button" accessibilityState={{selected:soAgora}} onPress={()=>setSoAgora(v=>!v)} style={[s.filter,s.nowFilter,soAgora&&s.selected]}><View style={s.dot}/><Text style={s.text}>Disponíveis agora</Text></Pressable>
  {demo.filter(d=>(filter==='Todos'||filter===d.esp)&&(!soAgora||d.agora)).length===0&&<Text style={s.muted}>Nenhum profissional de demonstração disponível agora.</Text>}
- {demo.filter(d=>(filter==='Todos'||filter===d.esp)&&(!soAgora||d.agora)).map(d=><Pressable key={d.esp} style={s.card} onPress={()=>setDetail(d)}><View style={s.row}><View style={s.avatar}><IconConta color="#31825D" size={28}/></View><View style={{flex:1,gap:4}}><Text style={s.title}>{d.nome}</Text><Text style={s.muted}>{d.esp}</Text><Credenciais/></View><IconSeta/></View><Disponibilidade profissional={d}/><Text style={s.perfilLink}>Ver perfil e currículo</Text></Pressable>)}
+ {demo.filter(d=>(filter==='Todos'||filter===d.esp)&&(!soAgora||d.agora)).map(d=><Pressable key={d.esp} style={s.card} onPress={()=>setDetail(d)}><View style={s.row}><View style={s.avatar}><IconConta color="#31825D" size={28}/></View><View style={{flex:1,gap:4}}><Text style={s.title}>{d.nome}</Text><Text style={s.muted}>Médico · {d.esp}</Text><Credenciais/></View><IconSeta/></View><View style={s.listFooter}><View style={s.statusRow}>{d.agora&&<View style={s.dot}/>}<Text style={d.agora?s.note:s.muted}>{d.agora?"Disponível agora":d.horarios[0]||"Sem horários"}</Text></View><Text style={s.perfilLink}>Ver perfil</Text></View></Pressable>)}
  </>}
  <BotaoPrincipal texto="Testar videochamada" onPress={()=>setVideo(true)}/>
  </ScrollView></TelaJornada>
@@ -51,13 +51,13 @@ function Credenciais({completo=false}:{completo?:boolean}){
  return completo
   ? <View style={s.credBox}>
      <View style={s.credHeading}><IconReceita size={18} color={COR.destaque as string}/><Text style={s.sectionTitle}>Registro profissional</Text></View>
-     <View style={s.credRow}><Text style={s.text}>CRM / UF</Text><Text style={s.muted}>Demonstrativo</Text></View>
-     <View style={s.credRow}><Text style={s.text}>RQE · Registro de Qualificação de Especialista</Text><Text style={s.muted}>Sem número real neste teste</Text></View>
+     <View style={s.credRow}><Text style={s.text}>CRM/UF nº</Text><Text style={s.muted}>Demonstrativo</Text></View>
+     <View style={s.credRow}><Text style={s.text}>RQE nº · Registro de Qualificação de Especialista</Text><Text style={s.muted}>Sem número real neste teste</Text></View>
      <Text style={s.muted}>Dados de exemplo, sem validação profissional.</Text>
    </View>
   : <View style={s.credTags}>
-     <View style={s.credTag}><Text style={s.note}>CRM · demo</Text></View>
-     <View style={s.credTag}><Text style={s.note}>RQE · demo</Text></View>
+     <View style={s.credTag}><Text style={s.note}>CRM/UF nº · demo</Text></View>
+     <View style={s.credTag}><Text style={s.note}>RQE nº · demo</Text></View>
    </View>;
 }
 function Disponibilidade({profissional}:{profissional:(typeof demo)[number]}){
@@ -75,6 +75,7 @@ const s=StyleSheet.create({
  credRow:{gap:3},
  curriculo:{gap:8,paddingVertical:4},
  sectionTitle:{fontFamily:fw('700'),fontSize:16,color:COR.tinta},
+ listFooter:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8,borderTopWidth:StyleSheet.hairlineWidth,borderColor:COR.linha,paddingTop:10},
  perfilLink:{fontFamily:fw('600'),fontSize:13,color:COR.destaque},
  nowFilter:{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:8,marginTop:8},
  dot:{width:7,height:7,borderRadius:4,backgroundColor:'#31a36d'},
