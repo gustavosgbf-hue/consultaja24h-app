@@ -11,10 +11,6 @@
     "typecheck": "node scripts/apply-attachment-confirm-and-swipe.mjs && node scripts/apply-light-theme-and-home-startup.mjs && node scripts/apply-patient-profile-api.mjs && node scripts/apply-patient-profile-form.mjs && node scripts/apply-personal-data-visual-polish.mjs && node scripts/apply-support-entry.mjs && node scripts/apply-renewal-webview-cleanup.mjs && node scripts/apply-account-deletion.mjs && node scripts/apply-review-login.mjs && node scripts/apply-app-review-sandbox.mjs && node scripts/apply-review-flow-resume-fix.mjs && tsc --noEmit"
   },
   "dependencies": {
-    "@daily-co/config-plugin-rn-daily-js": "^0.0.14",
-    "@daily-co/react-native-daily-js": "^0.91.0",
-    "@daily-co/react-native-webrtc": "^155.0.1-daily.1",
-    "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-firebase/analytics": "^26.4.0",
     "@react-native-firebase/app": "^26.4.0",
     "expo": "~57.0.0",
@@ -33,7 +29,6 @@
     "react": "19.2.3",
     "react-native": "0.86.0",
     "react-native-fbsdk-next": "^13.4.3",
-    "react-native-get-random-values": "~1.11.0",
     "react-native-qrcode-svg": "^6.3.21",
     "react-native-svg": "15.15.4",
     "react-native-webview": "13.16.1"

@@ -7,17 +7,11 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "channel": "development",
-      "env": {
-        "EXPO_PUBLIC_VIDEO_TESTE": "1"
-      }
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
-      "channel": "preview",
-      "env": {
-        "EXPO_PUBLIC_VIDEO_TESTE": "1"
-      }
+      "channel": "preview"
     },
     "internal-play": {
       "distribution": "store",
@@ -29,25 +23,6 @@
     "production": {
       "autoIncrement": true,
       "channel": "production"
-    },
-    "video-teste-android": {
-      "distribution": "internal",
-      "channel": "video-teste",
-      "autoIncrement": true,
-      "env": {
-        "EXPO_PUBLIC_VIDEO_TESTE": "1"
-      },
-      "android": {
-        "buildType": "apk"
-      }
-    },
-    "video-teste-ios": {
-      "distribution": "store",
-      "channel": "video-teste",
-      "autoIncrement": true,
-      "env": {
-        "EXPO_PUBLIC_VIDEO_TESTE": "1"
-      }
     }
   },
   "submit": {

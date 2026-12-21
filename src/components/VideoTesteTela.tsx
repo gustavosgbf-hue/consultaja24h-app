@@ -3,16 +3,14 @@
 // O backend só aceita atendimentos fictícios (IDs negativos) e entrega url + token temporário.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, Text, TextInput, Vibration, View } from 'react-native';
-import * as Updates from 'expo-updates';
 import { WebView } from 'react-native-webview';
 import { Platform, PermissionsAndroid } from 'react-native';
 
-const NativeVideo = React.lazy(() => import('./VideoConsultaDaily'));
 
 import { chamadaVideoReview } from '../api/reviewEspecialistas';
 import { CabecalhoJornada, TelaJornada, COR, j } from './Jornada';
 import { fw } from '../theme/fontes';
-export const VIDEO_TESTE_ATIVO = process.env.EXPO_PUBLIC_VIDEO_TESTE === '1' && Updates.channel === 'video-teste';
+export const VIDEO_TESTE_ATIVO = false;
 
 export function lerLinkVideoTeste(link: string): { id: string; k: string } | null {
   const hash = String(link || '').split('#')[1] || '';
@@ -26,7 +24,6 @@ type Estado = 'inativo' | 'chamando' | 'em_chamada' | 'recusado' | 'sem_resposta
 
 export default function VideoTesteTela({ onVoltar, permitido }: { onVoltar: () => void; permitido: boolean }) {
   const [link, setLink] = useState('');
-  const [modo, setModo] = useState<'nativo' | 'webview'>(VIDEO_TESTE_ATIVO ? 'nativo' : 'webview');
   const [alvo, setAlvo] = useState<{ id: string; k: string } | null>(null);
   const [estado, setEstado] = useState<Estado>('inativo');
   const [sala, setSala] = useState<{ url: string; token: string } | null>(null);
@@ -69,9 +66,7 @@ export default function VideoTesteTela({ onVoltar, permitido }: { onVoltar: () =
   if (!permitido) return null;
   if (sala) {
     const sair = () => setSala(null);
-    return modo === 'webview' || !VIDEO_TESTE_ATIVO
-      ? <VideoWebTeste url={sala.url} token={sala.token} onSair={sair} />
-      : <React.Suspense fallback={<ActivityIndicator />}><NativeVideo url={sala.url} token={sala.token} onSair={sair} /></React.Suspense>;
+    return <VideoWebTeste url={sala.url} token={sala.token} onSair={sair} />;
   }
 
   const B = ({ t, onPress, pri }: { t: string; onPress: () => void; pri?: boolean }) => (
@@ -83,10 +78,6 @@ export default function VideoTesteTela({ onVoltar, permitido }: { onVoltar: () =
   return (
     <TelaJornada cabecalho={<CabecalhoJornada titulo="Videochamada" sub="Ambiente de homologação" onVoltar={onVoltar}/>}><View style={[j.pad,{gap:12}]}>
 
-      <View style={{flexDirection:'row', gap:8}}>
-        {VIDEO_TESTE_ATIVO && <B t="SDK nativo" pri={modo==='nativo'} onPress={()=>setModo('nativo')}/>}
-        <B t="WebView" pri={modo==='webview'} onPress={()=>setModo('webview')}/>
-      </View>
       {!alvo ? (
         <>
           <Text style={{ color: COR.apagado }}>Só para atendimentos fictícios. Cole o link de vídeo do paciente copiado no painel.</Text>
@@ -140,7 +131,7 @@ function VideoWebTeste({ url, token, onSair }: { url: string; token: string; onS
         allowsInlineMediaPlayback mediaPlaybackRequiresUserAction={false}
         mediaCapturePermissionGrantType="grantIfSameHostElseDeny"
         setSupportMultipleWindows={false} incognito sharedCookiesEnabled={false} thirdPartyCookiesEnabled={false}
-        onError={()=>setErro('O vídeo pelo navegador interno não abriu. Volte e tente o SDK nativo.')}
+        onError={()=>setErro('O vídeo pelo navegador interno não abriu. Volte e tente novamente.')}
         style={{flex:1}} /> : <ActivityIndicator color="#8bdd86"/>}
   </View>;
 }
