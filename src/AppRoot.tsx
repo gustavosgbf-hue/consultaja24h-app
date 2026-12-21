@@ -109,18 +109,18 @@ export default function AppRoot() {
         if (!atual) {
           // Quando a consulta foi encerrada no servidor, não manter o chat antigo
           // aberto indefinidamente; verificação nativa segue fora da navegação.
-          if (etapaRef.current === 'chat' && atendimentoIdRef.current) {
+          if (atendimentoIdRef.current) {
             try {
               const encerrado = await consultarStatusAtendimento(atendimentoIdRef.current);
               if (!ativo) return;
               if (String(encerrado.atendimento?.status || '').toLowerCase() === 'encerrado') {
                 setConclusaoAtendimentoId(atendimentoIdRef.current);
                 void tentarAvaliacaoAposEncerramento(atendimentoIdRef.current);
-              } else if (!chatFechadoManualRef.current) {
+              } else if (etapaRef.current === 'chat' && !chatFechadoManualRef.current && !['cancelado', 'expirado'].includes(String(encerrado.atendimento?.status || '').toLowerCase())) {
                 return;
               }
             } catch {
-              if (!chatFechadoManualRef.current) return;
+              if (etapaRef.current === 'chat' && !chatFechadoManualRef.current) return;
             }
           }
           atendimentoIdRef.current = null;
@@ -232,18 +232,10 @@ export default function AppRoot() {
           setMostrarInicio(true);
         }}
         onAtualizado={(atual) => {
+          // A ausência no endpoint de atendimento ativo não prova encerramento.
+          // O polling da raiz confirma o status antes de mostrar a finalização.
+          if (!atual) return;
           setAtendimento(atual);
-          if (!atual) {
-            if (atendimento.etapa === 'chat') {
-              setConclusaoAtendimentoId(atendimento.id);
-              void tentarAvaliacaoAposEncerramento(atendimento.id);
-            }
-            atendimentoIdRef.current = null;
-            etapaRef.current = null;
-            chatFechadoManualRef.current = false;
-            setModoAtendimento(false);
-            setMostrarInicio(true);
-          }
         }}
       />
     );
