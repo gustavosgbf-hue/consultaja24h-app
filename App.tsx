@@ -67,8 +67,9 @@ import { aceitarAvisos, deveMostrarConsentimento, dispensarAvisos, registrarCart
 import ThemeToggle from './src/components/ThemeToggle';
 import Visitante, { type ConsultaVisitante } from './src/components/Visitante';
 import { BotaoPrincipal, CabecalhoJornada, Campo, Chips, Segmento, COR, j as jornada, LinkSecundario, Logo, Pulso, TelaJornada } from './src/components/Jornada';
+import EspecialistasPreview from './src/components/EspecialistasPreview';
 import BarraInferior, { type AbaInferior } from './src/components/BarraInferior';
-import { IconReceita, IconPasta, IconSeta, IconEnviar, SetaChamativa } from './src/components/HomeIcons';
+import { IconReceita, IconPasta, IconSeta, IconEnviar, SetaChamativa, IconVideoRealce } from './src/components/HomeIcons';
 import TypingText from './src/components/TypingText';
 import { FadeMenta } from './src/components/HomeIcons';
 import AuroraBackground from './src/components/AuroraBackground';
@@ -78,9 +79,10 @@ import { trackIosEvent } from './src/attribution/iosTelemetry';
 import { WebView } from 'react-native-webview';
 import type { Agendamento, AtendimentoHistorico, DocumentoPaciente, Paciente } from './src/types';
 import { FONTE, fw } from './src/theme/fontes';
+import VideoTesteTela from './src/components/VideoTesteTela';
+import { acessoEspecialistasReview } from './src/api/reviewEspecialistas';
 
 const URL_RENOVACAO = 'https://consultaja24h.com.br/renovacao-de-receita';
-const URL_ESPECIALISTAS = 'https://consultaja24h.com.br/especialistas';
 const SUPPORT_WHATSAPP = '5598989272727';
 
 const PERGUNTA_DOCUMENTO = 'Você precisa de atestado, receita, declaração ou outro documento nesta consulta?';
@@ -95,7 +97,7 @@ Se houver um sinal de alarme importante, deixe isso claro sem alarmismo e ainda 
 Nunca presuma ausência de alergias, medicamentos, comorbidades ou gestação: se não foram perguntados ou respondidos, escreva "Não informado". Preserve o relato original e não transforme suposições em fatos. Depois que a solicitação de documento tiver sido respondida, NÃO faça outra pergunta. Responda exatamente começando por TRIAGEM_CONCLUIDA: e depois gere um resumo clínico objetivo com: Queixa principal; Tempo/evolução; Intensidade/febre; Sintomas associados; Alergias; Comorbidades; Medicações em uso; Sinais de alarme; Solicitação/observações.
 Nunca use o prefixo TRIAGEM_CONCLUIDA: antes de ter feito pelo menos uma pergunta clínica adicional e antes de o paciente responder sobre atestado/receita/declaração/outro documento.`;
 
-type Tela = 'home' | 'finalizacao' | 'perfil' | 'nova-consulta' | 'documentos' | 'historico-chat' | 'servicos' | 'web' | 'renovacao' | 'consultas';
+type Tela = 'home' | 'finalizacao' | 'perfil' | 'nova-consulta' | 'documentos' | 'historico-chat' | 'web' | 'renovacao' | 'consultas' | 'video-teste';
 
 // Fluxo de visitante (sem login na entrada). Em teste nesta branch.
 const FLUXO_VISITANTE = true;
@@ -268,10 +270,12 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   const [homeLoading, setHomeLoading] = useState(false);
   const [etapa, setEtapa] = useState<'telefone' | 'dados' | 'codigo'>('telefone');
   const [tela, setTela] = useState<Tela>('home');
+  const [especialistasPreview, setEspecialistasPreview] = useState(false);
   const [telefone, setTelefone] = useState('');
   const [email, setEmail] = useState('');
   const [cpf, setCpf] = useState('');
   const [codigo, setCodigo] = useState('');
+  const otpEmValidacao = useRef(false);
   const [challengeId, setChallengeId] = useState('');
   const [emailMascarado, setEmailMascarado] = useState('');
   // Código pelo celular: WhatsApp primeiro, SMS como alternativa, e-mail opcional.
@@ -280,6 +284,23 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   const [canalEnviado, setCanalEnviado] = useState<CanalCodigo>('email');
   const [emailOpcional, setEmailOpcional] = useState(false);
   const [paciente, setPaciente] = useState<Paciente | null>(null);
+  const [reviewId, setReviewId] = useState<number | null>(null);
+  const reviewAprovado = !!paciente && paciente.id === reviewId && paciente.nome === 'Apple Review Patient';
+  useEffect(() => {
+    let active = true;
+    setReviewId(null);
+    if (paciente?.nome === 'Apple Review Patient') {
+      void (async () => {
+        for (let tentativa = 0; tentativa < 3 && active; tentativa++) {
+          const ok = await acessoEspecialistasReview();
+          if (!active) return;
+          if (ok) { setReviewId(paciente.id); return; }
+          if (tentativa < 2) await new Promise(resolve => setTimeout(resolve, 650 * (tentativa + 1)));
+        }
+      })();
+    }
+    return () => { active = false; };
+  }, [paciente?.id, paciente?.nome, paciente?.tel]);
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
   const [historico, setHistorico] = useState<AtendimentoHistorico[]>([]);
   const [documentos, setDocumentos] = useState<DocumentoPaciente[]>([]);
@@ -505,8 +526,9 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     }
   }
 
-  async function confirmarCodigo() {
-    const numeros = digits(codigo);
+  async function confirmarCodigo(valor = codigo) {
+    if (otpEmValidacao.current) return;
+    const numeros = digits(valor);
     if (numeros.length !== 6) {
       Alert.alert('Confira o código', 'Digite os 6 dígitos do código de acesso.');
       return;
@@ -515,6 +537,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       Alert.alert('Código expirado', 'Solicite um novo código.');
       return;
     }
+    otpEmValidacao.current = true;
     setLoading(true);
     try {
       const data = await verificarOtpPaciente(challengeId, numeros);
@@ -525,8 +548,10 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       setTela('home');
       await carregarHome();
     } catch (error) {
+      setCodigo('');
       Alert.alert('Não foi possível entrar', error instanceof Error ? error.message : 'Confira o código e tente novamente.');
     } finally {
+      otpEmValidacao.current = false;
       setLoading(false);
     }
   }
@@ -621,6 +646,8 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     );
   }
 
+  if (paciente && reviewAprovado && especialistasPreview) return <EspecialistasPreview permitido={reviewAprovado} onVoltar={()=>setEspecialistasPreview(false)} />;
+
   // Renovação de receita do visitante: dentro do app, como para quem está logado.
   if (!paciente && !mostrarLogin && webPage) {
     return <InternalWebScreen title={webPage.title} url={webPage.url} onVoltar={() => setWebPage(null)} />;
@@ -681,8 +708,8 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
 
             {etapa === 'codigo' && (
               <>
-                <Campo rotulo="Código de acesso" value={codigo} onChangeText={(valor) => setCodigo(digits(valor).slice(0, 6))} placeholder="000000" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} autoFocus style={styles.codigoJornada} />
-                <BotaoPrincipal texto="Entrar" carregando={loading} onPress={confirmarCodigo} />
+                <Campo rotulo="Código de acesso" value={codigo} onChangeText={(valor) => { if (otpEmValidacao.current) return; const n = digits(valor).slice(0, 6); setCodigo(n); if (n.length === 6) void confirmarCodigo(n); }} placeholder="000000" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} autoFocus style={styles.codigoJornada} />
+                {loading ? <ActivityIndicator color={COR.destaque} /> : null}
                 <View style={styles.loginLinks}>
                   <LinkSecundario texto="Reenviar código" onPress={() => { if (!loading) void reenviarCodigo(); }} />
                   <LinkSecundario texto="Alterar número" onPress={voltarTelefone} />
@@ -725,10 +752,19 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     );
   }
 
+  if (tela === 'video-teste' && reviewAprovado) {
+    return <VideoTesteTela permitido={reviewAprovado} onVoltar={() => setTela('perfil')} />;
+  }
+
   if (tela === 'perfil') {
     return (
       <View style={{ flex: 1 }}>
         <Perfil paciente={paciente} onVoltar={() => setTela('home')} onSair={sair} />
+        {reviewAprovado ? (
+          <Pressable onPress={() => setTela('video-teste')} style={{ margin: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#1f9a59', alignItems: 'center' }}>
+            <Text style={{ color: '#13764a', fontWeight: '600' }}>Ambiente de testes: vídeo</Text>
+          </Pressable>
+        ) : null}
         <BarraInferior ativa="conta" onSelecionar={irParaAba} />
       </View>
     );
@@ -754,12 +790,8 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     return <RenovacaoAcompanhamento renovacao={renovacaoSelecionada} onVoltar={() => { setRenovacaoSelecionada(null); setTela('home'); carregarHome(); }} onAtualizar={async () => { if (!renovacaoSelecionada?.id) return; const data = await carregarRenovacaoPaciente(renovacaoSelecionada.id); setRenovacaoSelecionada(data.renovacao); await carregarHome(); }} />;
   }
 
-  if (tela === 'servicos') {
-    return <ServicosSaude onVoltar={() => setTela('home')} onAbrir={(title, url) => { setWebPage({ title, url }); setTela('web'); }} />;
-  }
-
   if (tela === 'web' && webPage) {
-    return <InternalWebScreen title={webPage.title} url={webPage.url} onVoltar={() => { const voltarHome = webPage.title === 'Renovar receita' || webPage.title === 'Psicologia'; const eraRenovacao = webPage.title === 'Renovar receita'; setWebPage(null); setTela(voltarHome ? 'home' : 'servicos'); if (eraRenovacao) carregarHome(); }} />;
+    return <InternalWebScreen title={webPage.title} url={webPage.url} onVoltar={() => { const eraRenovacao = webPage.title === 'Renovar receita'; setWebPage(null); setTela('home'); if (eraRenovacao) carregarHome(); }} />;
   }
 
   if (tela === 'consultas') {
@@ -804,8 +836,8 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       onRetomarAtendimento={(item) => { setRetomarAtendimento(item); setTela('nova-consulta'); }}
       onDocumentos={() => setTela('documentos')}
       onRenovacao={() => { setWebPage({ title: 'Renovar receita', url: URL_RENOVACAO }); setTela('web'); }}
-      onEspecialistas={() => setTela('servicos')}
-      onPsicologia={() => { setWebPage({ title: 'Psicologia', url: 'https://consultaja24h.com.br/psicologo-online' }); setTela('web'); }}
+      reviewEspecialistas={reviewAprovado}
+      onEspecialistas={() => { if (reviewAprovado) setEspecialistasPreview(true); }}
       onAbrirRenovacao={(item) => { setRenovacaoSelecionada(item); setTela('renovacao'); }}
       onAbrirAtendimento={(item) => { setHistoricoOrigem('home'); setHistoricoSelecionado(item); setTela('historico-chat'); }}
       onAba={irParaAba}
@@ -813,7 +845,8 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   );
 }
 
-function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndamento, documentos, renovacoes, loading, initialScrollOffset, onScrollOffset, mostrarTudo, onMostrarTudo, onAtualizar, onPerfil, onNovaConsulta, onRetomarAtendimento, onDocumentos, onRenovacao, onEspecialistas, onPsicologia, onAbrirRenovacao, onAbrirAtendimento, onAba }: {
+function PacienteHome({ reviewEspecialistas, paciente, agendamentos, historico, atendimentoEmAndamento, documentos, renovacoes, loading, initialScrollOffset, onScrollOffset, mostrarTudo, onMostrarTudo, onAtualizar, onPerfil, onNovaConsulta, onRetomarAtendimento, onDocumentos, onRenovacao, onEspecialistas, onAbrirRenovacao, onAbrirAtendimento, onAba }: {
+  reviewEspecialistas: boolean;
   paciente: Paciente;
   agendamentos: Agendamento[];
   historico: AtendimentoHistorico[];
@@ -832,7 +865,6 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
   onDocumentos: () => void;
   onRenovacao: () => void;
   onEspecialistas: () => void;
-  onPsicologia: () => void;
   onAbrirRenovacao: (item: RenovacaoPaciente) => void;
   onAbrirAtendimento: (item: AtendimentoHistorico) => void;
   onAba: (aba: AbaInferior) => void;
@@ -1011,6 +1043,22 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
             </View>
             <View style={styles.renewButton}><Text style={styles.renewButtonText}>Renovar</Text></View>
           </Pressable>
+          {reviewEspecialistas && (
+            <Pressable onPress={onEspecialistas} accessibilityRole="button" accessibilityLabel="Explorar especialistas por chat ou vídeo, ambiente de demonstração" style={({ pressed }) => [styles.renewBand, pressed && [styles.primaryPressed, { transform: [{ scale: .99 }] }]]}>
+              <FadeMenta />
+              <View style={{ flex: 1 }}>
+                <View style={styles.specialistBadge}>
+                  <IconVideoRealce color={styles.specialistBadgeText.color as string} size={14}/>
+                  <Text style={styles.specialistBadgeText}>Chat ou vídeo</Text>
+                </View>
+                <Text style={styles.renewTitle}>Precisa de um especialista?</Text>
+                <Text style={styles.renewText}>Cardiologia, Psiquiatria e mais</Text>
+              </View>
+              <View style={[styles.renewButton, { maxWidth: 132, paddingHorizontal: 12 }]}>
+                <Text style={[styles.renewButtonText, { fontSize: 13, textAlign: 'center' }]}>Explorar</Text>
+              </View>
+            </Pressable>
+          )}
           <Pressable onPress={onDocumentos} style={({ pressed }) => [styles.lineRow, styles.docCard, pressed && styles.homeServiceRowPressed]}>
             <IconPasta color={styles.lineIconColor.color as string} size={22} />
             <View style={{ flex: 1 }}>
@@ -1084,13 +1132,6 @@ function PacienteHome({ paciente, agendamentos, historico, atendimentoEmAndament
           </>
         )}
 
-        <View style={styles.otherServices}>
-          <Text style={styles.otherServicesLabel}>Também atendemos com hora marcada</Text>
-          <View style={styles.otherServicesRow}>
-            <Pressable onPress={onEspecialistas} hitSlop={8}><Text style={styles.otherServicesLink}>Especialistas</Text></Pressable>
-            <Pressable onPress={onPsicologia} hitSlop={8}><Text style={styles.otherServicesLink}>Psicologia</Text></Pressable>
-          </View>
-        </View>
         </View>
 
       </ScrollView>
@@ -2000,38 +2041,6 @@ function ConsultaProgress({ current }: { current: EtapaConsulta }) {
   );
 }
 
-function ServicosSaude({ onVoltar, onAbrir }: { onVoltar: () => void; onAbrir: (title: string, url: string) => void }) {
-  const motion = usePageSlide(onVoltar);
-  const servicos = [
-    { title: 'Psiquiatria', text: 'Saúde mental e acompanhamento médico', code: '01', url: 'https://consultaja24h.com.br/especialistas/psiquiatria' },
-    { title: 'Dermatologia', text: 'Avaliação de pele, cabelos e unhas', code: '02', url: 'https://consultaja24h.com.br/especialistas/dermatologia' },
-    { title: 'Endocrinologia', text: 'Hormônios, metabolismo e acompanhamento', code: '03', url: 'https://consultaja24h.com.br/especialistas/endocrinologia' },
-  ];
-  return (
-    <Animated.View style={motion.style} {...motion.panHandlers}>
-      <SafeAreaView style={styles.safe}>
-        <ScrollView contentContainerStyle={styles.pageWrap}>
-          <PageHeader title="Especialistas" onVoltar={motion.close} />
-          <Text style={styles.pageLead}>Escolha a especialidade para ver profissionais, valores e horários.</Text>
-          <View style={styles.serviceList}>
-            {servicos.map((item) => (
-              <Pressable key={item.title} onPress={() => onAbrir(item.title, item.url)} style={({ pressed }) => [styles.serviceCard, pressed && styles.quickCardPressed]}>
-                <View style={styles.serviceCardTop}>
-                  <Text style={styles.serviceCode}>{item.code}</Text>
-                  <View style={styles.serviceStatus}><View style={styles.serviceStatusDot} /><Text style={styles.serviceStatusText}>ONLINE</Text></View>
-                </View>
-                <Text style={styles.serviceTitle}>{item.title}</Text>
-                <Text style={styles.serviceText}>{item.text}</Text>
-                <Text style={styles.serviceAction}>Ver profissionais</Text>
-              </Pressable>
-            ))}
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </Animated.View>
-  );
-}
-
 const renewalWebCleanupScript = `
 (function() {
   function hideInternalHeader() {
@@ -2296,6 +2305,8 @@ const styles = StyleSheet.create({
   tabText: { fontFamily: FONTE.r, color: themeColor('#5E6B65', '#94a39c'), fontSize: 11 },
   tabTextOn: { color: themeColor('#123D2D', '#8BDD86'), fontFamily: fw('700') },
   tabIconColor: { color: '#7d8a84' },
+  specialistBadge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 3, marginBottom: 5, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 8, backgroundColor: themeColor('#d8edda', '#20392d') },
+  specialistBadgeText: { fontFamily: fw('600'), fontSize: 11, color: themeColor('#116848', '#a7d9b7') },
   renewBand: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: themeColor('#ffffff', '#111a16'), borderRadius: 20, padding: 18, marginTop: 6, marginBottom: 12, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(139,221,134,0.34)' },
   sheetHandle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: themeColor('#d3d9d4', '#2b3631'), marginBottom: 12 },
   renewTitle: { color: themeColor('#123D2D', '#ffffff'), fontSize: COMPACTO ? 16 : 18, fontFamily: fw('800'), letterSpacing: -.4 },
@@ -2402,11 +2413,6 @@ const styles = StyleSheet.create({
   homeServiceTitle: { color: themeColor('#1b1a19', '#ffffff'), fontSize: 15.5, fontFamily: fw('600') },
   homeServiceText: { fontFamily: FONTE.r, color: themeColor('#716e68', '#a9a6a0'), fontSize: 12.5, marginTop: 2 },
   homeServiceDivider: { height: StyleSheet.hairlineWidth, backgroundColor: themeColor('#ebe9e4', '#2a2a2e'), marginLeft: 69 },
-  otherServices: { alignItems: 'center', marginTop: 30, gap: 6 },
-  otherServicesLabel: { fontFamily: FONTE.r, color: themeColor('#5E6B65', '#94a39c'), fontSize: 13 },
-  otherServicesRow: { flexDirection: 'row', alignItems: 'center', gap: 22 },
-  otherServicesLink: { color: themeColor('#123D2D', '#8BDD86'), fontSize: 14.5, fontFamily: fw('700'), textDecorationLine: 'underline' },
-  otherServicesDot: { color: themeColor('#b5b2ab', '#5b5955') },
   topbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   kicker: { color: '#12a875', fontSize: 11, fontFamily: fw('700'), letterSpacing: 1.2 },
@@ -2459,7 +2465,7 @@ const styles = StyleSheet.create({
   historyText: { fontFamily: FONTE.r, color: themeColor('#64615c', '#a6a39e'), fontSize: 13, lineHeight: 19, marginTop: 8 },
   emptyCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 16, padding: 18, marginBottom: 24 },
   emptyTitle: { color: themeColor('#1b1a19', '#fff'), fontFamily: fw('700') },
-  emptyText: { color: themeColor('#716e68', '#8d8a85'), marginTop: 5, lineHeight: 19 },
+  emptyText: { color: themeColor('#716e68', '#8d8a85'), fontFamily: fw('400'), marginTop: 5, lineHeight: 19 },
   appointmentCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 16, padding: 17, marginBottom: 10 },
   appointmentName: { color: themeColor('#1b1a19', '#fff'), fontFamily: fw('700'), fontSize: 16 },
   appointmentMeta: { color: themeColor('#6a6761', '#b2b0ac'), marginTop: 5 },
