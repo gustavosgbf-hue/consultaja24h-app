@@ -1,11 +1,33 @@
 // Homologação isolada: não cria consultas nem pagamentos reais.
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Dimensions, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CabecalhoJornada, TelaJornada, COR, BotaoPrincipal, j } from './Jornada';
 import { IconConta, IconSeta, IconReceita } from './HomeIcons';
 import { fw } from '../theme/fontes';
 
 import VideoTesteTela from './VideoTesteTela';
+
+// A mesma linguagem de movimento das demais telas do app; gesto de retorno pela borda.
+function ReviewMotion({children,onVoltar,bubble=false}:{children:(close:()=>void)=>ReactNode;onVoltar:()=>void;bubble?:boolean}) {
+ const x=useRef(new Animated.Value(28)).current;
+ const opacity=useRef(new Animated.Value(0)).current;
+ const scale=useRef(new Animated.Value(bubble?0.97:1)).current;
+ const closing=useRef(false);
+ const action=useRef(onVoltar); action.current=onVoltar;
+ const width=Dimensions.get('window').width;
+ useEffect(()=>{Animated.parallel([Animated.timing(x,{toValue:0,duration:230,useNativeDriver:true}),Animated.timing(opacity,{toValue:1,duration:190,useNativeDriver:true}),Animated.spring(scale,{toValue:1,damping:20,stiffness:240,useNativeDriver:true})]).start();},[x,opacity,scale]);
+ function close(target=34){
+  if(closing.current)return; closing.current=true;
+  Animated.parallel([Animated.timing(x,{toValue:target,duration:180,useNativeDriver:true}),Animated.timing(opacity,{toValue:0,duration:160,useNativeDriver:true}),Animated.timing(scale,{toValue:bubble?0.97:1,duration:180,useNativeDriver:true})]).start(({finished})=>{if(finished)action.current();else closing.current=false;});
+ }
+ const pan=useMemo(()=>PanResponder.create({
+  onMoveShouldSetPanResponderCapture:(_,g)=>g.x0<36&&g.dx>12&&Math.abs(g.dx)>Math.abs(g.dy)*1.4,
+  onPanResponderMove:(_,g)=>x.setValue(Math.max(0,g.dx)),
+  onPanResponderRelease:(_,g)=>{if(g.dx>width*.32||g.vx>.6)close(width);else Animated.spring(x,{toValue:0,damping:22,stiffness:260,useNativeDriver:true}).start();},
+  onPanResponderTerminate:()=>Animated.spring(x,{toValue:0,damping:22,stiffness:260,useNativeDriver:true}).start()
+ }),[x,width]);
+ return <Animated.View {...pan.panHandlers} style={{flex:1,opacity,transform:[{translateX:x},{scale}]}}>{children(()=>close())}</Animated.View>;
+}
 
 const options = ['Todos','Psiquiatria','Cardiologia','Gastroenterologia'] as const;
 const demo = [
@@ -19,8 +41,8 @@ export default function EspecialistasPreview({onVoltar,permitido}:{onVoltar:()=>
  const [detail,setDetail]=useState<(typeof demo)[number]|null>(null);
  const [video,setVideo]=useState(false);
  if(!permitido)return null;
- if(video)return <VideoTesteTela permitido={permitido} onVoltar={()=>setVideo(false)}/>;
- return <TelaJornada cabecalho={<CabecalhoJornada titulo={detail?detail.esp:'Especialistas'} sub="Ambiente de homologação · nenhum atendimento real" onVoltar={detail?()=>setDetail(null):onVoltar}/>}>
+ if(video)return <ReviewMotion key="video" onVoltar={()=>setVideo(false)}>{close=><VideoTesteTela permitido={permitido} onVoltar={close}/>}</ReviewMotion>;
+ return <ReviewMotion key={detail?.esp||'lista'} bubble={!!detail} onVoltar={detail?()=>setDetail(null):onVoltar}>{close=><TelaJornada cabecalho={<CabecalhoJornada titulo={detail?detail.esp:'Especialistas'} sub="Ambiente de homologação · nenhum atendimento real" onVoltar={close}/>}>
  <ScrollView contentContainerStyle={j.pad}>
  {detail?<View style={s.card}>
    <View style={s.row}>
@@ -44,7 +66,7 @@ export default function EspecialistasPreview({onVoltar,permitido}:{onVoltar:()=>
  {demo.filter(d=>(filter==='Todos'||filter===d.esp)&&(!soAgora||d.agora)).map(d=><Pressable key={d.esp} style={s.card} onPress={()=>setDetail(d)}><View style={s.row}><View style={s.avatar}><IconConta color="#31825D" size={28}/></View><View style={{flex:1,gap:4}}><Text style={s.title}>{d.nome}</Text><Text style={s.muted}>Médico · {d.esp}</Text><Credenciais/></View><IconSeta/></View><View style={s.listFooter}><View style={s.statusRow}>{d.agora&&<View style={s.dot}/>}<Text style={d.agora?s.note:s.muted}>{d.agora?"Disponível agora":d.horarios[0]||"Sem horários"}</Text></View><Text style={s.perfilLink}>Ver perfil</Text></View></Pressable>)}
  </>}
  <BotaoPrincipal texto="Testar videochamada" onPress={()=>setVideo(true)}/>
- </ScrollView></TelaJornada>
+ </ScrollView></TelaJornada>}</ReviewMotion>
 }
 
 function Credenciais({completo=false}:{completo?:boolean}){

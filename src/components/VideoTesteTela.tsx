@@ -42,7 +42,7 @@ export default function VideoTesteTela({ onVoltar, permitido }: { onVoltar: () =
       const e = await chamar('estado');
       setEstado(e.status);
       if (e.status === 'chamando' && e.seq !== seqVisto.current) { seqVisto.current = e.seq; Vibration.vibrate([0, 400, 200, 400]); }
-    } catch (e: any) { if ([401,403,404].includes(e?.status)) { setAlvo(null); setErro('Link inválido para este atendimento de teste.'); } }
+    } catch (e: any) { if ([401,403,404].includes(e?.status)) { setAlvo(null); setErro(e.status === 404 ? 'Atendimento fictício não encontrado. Gere um novo teste no painel.' : e.status === 403 ? 'Acesso restrito à conta Review.' : 'Sessão ou chave do atendimento não reconhecida. Entre novamente na conta Review e copie o link atualizado do painel.'); } }
   }, [alvo, sala, chamar]);
 
   useEffect(() => {

@@ -274,6 +274,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   const [email, setEmail] = useState('');
   const [cpf, setCpf] = useState('');
   const [codigo, setCodigo] = useState('');
+  const otpEmValidacao = useRef(false);
   const [challengeId, setChallengeId] = useState('');
   const [emailMascarado, setEmailMascarado] = useState('');
   // Código pelo celular: WhatsApp primeiro, SMS como alternativa, e-mail opcional.
@@ -288,7 +289,14 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     let active = true;
     setReviewId(null);
     if (paciente?.nome === 'Apple Review Patient') {
-      acessoEspecialistasReview().then(ok => { if(active && ok) setReviewId(paciente.id); });
+      void (async () => {
+        for (let tentativa = 0; tentativa < 3 && active; tentativa++) {
+          const ok = await acessoEspecialistasReview();
+          if (!active) return;
+          if (ok) { setReviewId(paciente.id); return; }
+          if (tentativa < 2) await new Promise(resolve => setTimeout(resolve, 650 * (tentativa + 1)));
+        }
+      })();
     }
     return () => { active = false; };
   }, [paciente?.id, paciente?.nome, paciente?.tel]);
@@ -499,8 +507,9 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     }
   }
 
-  async function confirmarCodigo() {
-    const numeros = digits(codigo);
+  async function confirmarCodigo(valor = codigo) {
+    if (otpEmValidacao.current) return;
+    const numeros = digits(valor);
     if (numeros.length !== 6) {
       Alert.alert('Confira o código', 'Digite os 6 dígitos do código de acesso.');
       return;
@@ -509,6 +518,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       Alert.alert('Código expirado', 'Solicite um novo código.');
       return;
     }
+    otpEmValidacao.current = true;
     setLoading(true);
     try {
       const data = await verificarOtpPaciente(challengeId, numeros);
@@ -519,8 +529,10 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       setTela('home');
       await carregarHome();
     } catch (error) {
+      setCodigo('');
       Alert.alert('Não foi possível entrar', error instanceof Error ? error.message : 'Confira o código e tente novamente.');
     } finally {
+      otpEmValidacao.current = false;
       setLoading(false);
     }
   }
@@ -677,8 +689,8 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
 
             {etapa === 'codigo' && (
               <>
-                <Campo rotulo="Código de acesso" value={codigo} onChangeText={(valor) => setCodigo(digits(valor).slice(0, 6))} placeholder="000000" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} autoFocus style={styles.codigoJornada} />
-                <BotaoPrincipal texto="Entrar" carregando={loading} onPress={confirmarCodigo} />
+                <Campo rotulo="Código de acesso" value={codigo} onChangeText={(valor) => { if (otpEmValidacao.current) return; const n = digits(valor).slice(0, 6); setCodigo(n); if (n.length === 6) void confirmarCodigo(n); }} placeholder="000000" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} autoFocus style={styles.codigoJornada} />
+                {loading ? <ActivityIndicator color={COR.destaque} /> : null}
                 <View style={styles.loginLinks}>
                   <LinkSecundario texto="Reenviar código" onPress={() => { if (!loading) void reenviarCodigo(); }} />
                   <LinkSecundario texto="Alterar número" onPress={voltarTelefone} />
@@ -2431,7 +2443,7 @@ const styles = StyleSheet.create({
   historyText: { fontFamily: FONTE.r, color: themeColor('#64615c', '#a6a39e'), fontSize: 13, lineHeight: 19, marginTop: 8 },
   emptyCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 16, padding: 18, marginBottom: 24 },
   emptyTitle: { color: themeColor('#1b1a19', '#fff'), fontFamily: fw('700') },
-  emptyText: { color: themeColor('#716e68', '#8d8a85'), marginTop: 5, lineHeight: 19 },
+  emptyText: { color: themeColor('#716e68', '#8d8a85'), fontFamily: fw('400'), marginTop: 5, lineHeight: 19 },
   appointmentCard: { backgroundColor: themeColor('#ffffff', '#161618'), borderRadius: 16, padding: 17, marginBottom: 10 },
   appointmentName: { color: themeColor('#1b1a19', '#fff'), fontFamily: fw('700'), fontSize: 16 },
   appointmentMeta: { color: themeColor('#6a6761', '#b2b0ac'), marginTop: 5 },
