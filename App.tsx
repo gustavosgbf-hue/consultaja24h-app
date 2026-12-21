@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   BackHandler,
   Animated,
   Dimensions,
@@ -303,6 +304,24 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     if (paciente && conclusaoAtendimentoId && tela === 'home') setTela('finalizacao');
   }, [paciente, conclusaoAtendimentoId, tela]);
 
+  // Se a consulta terminou enquanto o app estava em segundo plano, recuperar o histórico
+  // ao voltar para a home. Não solicitar avaliações durante uma nova consulta.
+  useEffect(() => {
+    if (!paciente?.id || tela !== 'home') return;
+    const pacienteId = paciente.id;
+    let ativo = true;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      void Promise.all([carregarHistoricoPaciente(), carregarAtendimentoEmAndamento()])
+        .then(([history, active]) => {
+          if (ativo && history.ok && active.ok) {
+            void verificarAvaliacaoPendenteNoRetorno(pacienteId, history.atendimentos, !!active.atendimento);
+          }
+        }).catch(() => {});
+    });
+    return () => { ativo = false; sub.remove(); };
+  }, [paciente?.id, tela]);
+
   // Retomar tanto a triagem paga quanto o PIX pendente após voltar do banco,
   // preservando o atendimento e o código de pagamento já gerados.
   // Retoma automaticamente uma única vez por atendimento/etapa. Sem isso, ao
@@ -409,7 +428,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       if (docs) setDocumentos(docs.documentos || []);
       if (renewalData) setRenovacoes(renewalData.renovacoes || []);
       setAtendimentoEmAndamento(activeData?.atendimento || null);
-      if (history?.atendimentos) {
+      if (history?.atendimentos && activeData?.ok) {
         // Nunca prender o carregamento da página numa API de avaliação.
         void verificarAvaliacaoPendenteNoRetorno(me.paciente.id, history.atendimentos, !!activeData?.atendimento);
       }
@@ -686,7 +705,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   if (tela === 'finalizacao') {
     return (
       <SafeAreaView style={styles.safe}>
-        <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 24, gap: 15 }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 24, gap: 15 }}>
           <View style={{ width: 58, height: 58, borderRadius: 29, justifyContent: 'center', alignItems: 'center', backgroundColor: '#103f2d' }}>
             <Text style={{ color: '#5fd4a4', fontSize: 31, fontFamily: fw('700') }}>✓</Text>
           </View>
@@ -695,10 +714,13 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
           <Pressable onPress={() => { onFecharConclusao?.(); setTela('documentos'); void carregarHome(); }} style={{ backgroundColor: '#12a875', paddingVertical: 16, borderRadius: 14, alignItems: 'center', marginTop: 18 }} accessibilityRole="button">
             <Text style={{ color: '#ffffff', fontFamily: fw('700') }}>Ver meus documentos</Text>
           </Pressable>
+          <Pressable onPress={() => { void abrirAvaliacaoNaLoja('pos_encerramento', conclusaoAtendimentoId ?? undefined).catch(() => Alert.alert('Avaliar o app', 'Não foi possível abrir a loja agora.')); }} style={[styles.reviewButton, { marginTop: 0, backgroundColor: themeColor('#e8f6ee', '#0c2a20') }]} accessibilityRole="link">
+            <Text style={[styles.reviewButtonText, { color: themeColor('#16714d', '#5fd4a4') }]}>Avaliar o aplicativo</Text>
+          </Pressable>
           <Pressable onPress={() => { onFecharConclusao?.(); setTela('home'); void carregarHome(); }} style={{ paddingVertical: 15, alignItems: 'center' }} accessibilityRole="button">
             <Text style={{ color: themeColor('#1b1a19', '#dfdedd'), fontFamily: fw('700') }}>Voltar ao início</Text>
           </Pressable>
-        </View>
+        </ScrollView>
       </SafeAreaView>
     );
   }
