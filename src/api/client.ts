@@ -423,6 +423,7 @@ export async function consultarStatusAtendimento(atendimentoId: number) {
       medico_nome?: string | null;
       tipo?: string | null;
       encerrado_em?: string | null;
+      modo_teste?: boolean;
     };
     fila?: { posicao?: number; total?: number };
   }>(response);

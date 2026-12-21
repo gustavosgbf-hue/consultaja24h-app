@@ -45,6 +45,10 @@ export default function AtendimentoAtual({ atendimentoInicial, onVoltar, onAtual
         if (!ativo) return;
         const atual = status.atendimento;
         if (status.fila?.posicao) setPosicao(status.fila.posicao);
+        if (atual?.status === 'encerrado') {
+          onAtualizado?.(null);
+          return;
+        }
         if (atual?.status === 'assumido' || atual?.medico_id) {
           setAtendimento((prev) => ({
             ...prev,
