@@ -4,9 +4,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, Text, TextInput, Vibration, View } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { Platform, PermissionsAndroid } from 'react-native';
+import { Platform, PermissionsAndroid, Linking } from 'react-native';
 
 
+import * as Updates from 'expo-updates';
 import { chamadaVideoReview } from '../api/reviewEspecialistas';
 import { CabecalhoJornada, TelaJornada, COR, j } from './Jornada';
 import { fw } from '../theme/fontes';
@@ -112,6 +113,14 @@ function VideoWebTeste({ url, token, onSair }: { url: string; token: string; onS
   const [erro, setErro] = useState('');
   const salaValida = /^https:[/][/][a-z0-9-]+[.]daily[.]co[/][a-zA-Z0-9_-]+$/.test(url) && typeof token === 'string' && token.length > 0;
   const origin = salaValida ? new URL(url).origin : '';
+  // Builds de iOS 1.0.6 não declaram microfone no Info.plist: o sistema encerra o app.
+  // Não iniciar WebRTC embutido até a instalação de uma build com permissões corrigidas.
+  const usarSafari = Platform.OS === 'ios' && Updates.runtimeVersion !== '1.0.7';
+  async function abrirNoSafari() {
+    if (!salaValida) return;
+    try { await Linking.openURL(url+'?t='+encodeURIComponent(token)); }
+    catch { setErro('Não foi possível abrir o navegador. Volte ao teste e tente novamente.'); }
+  }
   useEffect(() => {
     if (!salaValida || Platform.OS !== 'android') return;
     let ativo = true;
@@ -125,7 +134,8 @@ function VideoWebTeste({ url, token, onSair }: { url: string; token: string; onS
   }, [salaValida]);
   return <View style={{flex:1, backgroundColor:'#0b1410', paddingTop:44}}>
     <Pressable onPress={onSair} style={{padding:16}}><Text style={{color:'#fff',fontWeight:'600'}}>Voltar ao teste</Text></Pressable>
-    {!salaValida || erro ? <Text style={{color:'#fff',padding:20}}>{erro || 'Sala de teste inválida.'}</Text> : permitido ?
+    {!salaValida || erro ? <Text style={{color:'#fff',padding:20}}>{erro || 'Sala de teste inválida.'}</Text> : usarSafari ?
+      <View style={{padding:24,gap:16}}><Text style={{color:'#fff',fontFamily:fw('600'),fontSize:18}}>Teste de vídeo no iPhone</Text><Text style={{color:'#b6c9be'}}>Nesta versão de teste, abra a sala no Safari para usar a câmera e o microfone sem fechar o aplicativo. Depois, volte ao chat.</Text><Pressable onPress={abrirNoSafari} style={{backgroundColor:'#16654a',padding:16,borderRadius:14,alignItems:'center'}}><Text style={{color:'#fff',fontFamily:fw('600')}}>Abrir videochamada no Safari</Text></Pressable></View> : permitido ?
       <WebView source={{uri:url+'?t='+encodeURIComponent(token)}} originWhitelist={['*']}
         onShouldStartLoadWithRequest={r=>r.url===url || r.url.startsWith(origin+'/') }
         allowsInlineMediaPlayback mediaPlaybackRequiresUserAction={false}
