@@ -285,11 +285,11 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   const [emailOpcional, setEmailOpcional] = useState(false);
   const [paciente, setPaciente] = useState<Paciente | null>(null);
   const [reviewId, setReviewId] = useState<number | null>(null);
-  const reviewAprovado = !!paciente && paciente.id === reviewId && paciente.nome === 'Apple Review Patient';
+  const reviewAprovado = !!paciente && paciente.id === reviewId && paciente.id === 5;
   useEffect(() => {
     let active = true;
     setReviewId(null);
-    if (paciente?.nome === 'Apple Review Patient') {
+    if (paciente?.id === 5) {
       void (async () => {
         for (let tentativa = 0; tentativa < 3 && active; tentativa++) {
           const ok = await acessoEspecialistasReview();
@@ -300,7 +300,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       })();
     }
     return () => { active = false; };
-  }, [paciente?.id, paciente?.nome, paciente?.tel]);
+  }, [paciente?.id, paciente?.tel]);
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
   const [historico, setHistorico] = useState<AtendimentoHistorico[]>([]);
   const [documentos, setDocumentos] = useState<DocumentoPaciente[]>([]);
@@ -597,6 +597,8 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   }
 
   async function sair() {
+    setReviewId(null);
+    setEspecialistasPreview(false);
     await clearSessionToken();
     setPaciente(null);
     setMostrarLogin(!FLUXO_VISITANTE);
