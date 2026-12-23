@@ -68,6 +68,7 @@ import ThemeToggle from './src/components/ThemeToggle';
 import Visitante, { type ConsultaVisitante } from './src/components/Visitante';
 import { BotaoPrincipal, CabecalhoJornada, Campo, Chips, Segmento, COR, j as jornada, LinkSecundario, Logo, Pulso, TelaJornada } from './src/components/Jornada';
 import EspecialistasPreview from './src/components/EspecialistasPreview';
+import EspecialidadesEmBreve from './src/components/EspecialidadesEmBreve';
 import BarraInferior, { type AbaInferior } from './src/components/BarraInferior';
 import { IconReceita, IconPasta, IconSeta, IconEnviar, SetaChamativa, IconVideoRealce } from './src/components/HomeIcons';
 import TypingText from './src/components/TypingText';
@@ -1045,6 +1046,7 @@ function PacienteHome({ reviewEspecialistas, paciente, agendamentos, historico, 
             </View>
             <View style={styles.renewButton}><Text style={styles.renewButtonText}>Renovar</Text></View>
           </Pressable>
+          {!reviewEspecialistas && <EspecialidadesEmBreve />}
           {reviewEspecialistas && (
             <Pressable onPress={onEspecialistas} accessibilityRole="button" accessibilityLabel="Explorar especialistas por chat ou vídeo, ambiente de demonstração" style={({ pressed }) => [styles.renewBand, pressed && [styles.primaryPressed, { transform: [{ scale: .99 }] }]]}>
               <FadeMenta />

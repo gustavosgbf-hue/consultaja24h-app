@@ -21,6 +21,7 @@ import {
   BotaoPrincipal, CabecalhoJornada, Campo, CartaoSelo, COR, FundoMarca, j, LinkSecundario, Logo, Pulso, Segmento, TelaJornada, themeColor,
 } from './Jornada';
 import ThemeToggle from './ThemeToggle';
+import EspecialidadesEmBreve from './EspecialidadesEmBreve';
 import { consultarStatusAtendimento } from '../api/client';
 import { lerAcessoVisitante, limparAcessoVisitante, prepararAcessoVisitante, type AcessoVisitante } from '../auth/guestAccess';
 import { trackIosEvent } from '../attribution/iosTelemetry';
@@ -381,6 +382,7 @@ export default function Visitante({ onEntrar, onConsulta, onRenovar }: {
                   <Text style={v.retomarBtn}>Continuar</Text>
                 </Pressable>
               ) : null}
+              <EspecialidadesEmBreve />
               {['Conte o que sente', 'Pague por Pix ou cartão', 'Converse com o médico'].map((t, i) => (
                 <View key={t} style={v.passoRow}>
                   <View style={v.num}><Text style={v.numText}>{i + 1}</Text></View>
