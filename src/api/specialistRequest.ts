@@ -1,4 +1,4 @@
-export type Specialty = 'endocrinologia' | 'psiquiatria';
+export type Specialty = 'endocrinologia' | 'psiquiatria' | 'ginecologia';
 export type Modality = 'chat' | 'video';
 export type Period = 'manha' | 'tarde' | 'noite' | 'qualquer';
 export type RequestBody = { especialidade: Specialty; modalidade: Modality; nome: string; contato: string; preferencia: Period; consentimento: true; request_id: string };

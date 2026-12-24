@@ -2,21 +2,36 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { validContact, submitRequest, type Specialty, type Modality, type Period, type RequestBody } from '../api/specialistRequest';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 import { COR, themeColor } from './Jornada';
 import { fw } from '../theme/fontes';
 
-function EspecialidadeIcone({ tipo }: { tipo: 'endocrino' | 'psiquiatria' }) {
+type Icone = 'endocrino' | 'psiquiatria' | 'gineco';
+
+/** Ícones de traço fino, no mesmo estilo: tireoide, cérebro e símbolo feminino. */
+function EspecialidadeIcone({ tipo }: { tipo: Icone }) {
+  const cor = themeColor('#2E6A4F', '#9AD88C');
+  const traco = { stroke: cor, strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
   return (
     <View style={s.icone} accessible={false}>
-      <Svg width={19} height={19} viewBox="0 0 24 24" fill="none">
+      <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
         {tipo === 'endocrino' ? (
+          // Tireoide: dois lobos ovais que se tocam no meio.
           <>
-            <Path d="M12 5v14M12 10c-2.8-4.1-8-3.4-8 .7 0 3.6 3.5 5.7 8 3.1m0-3.8c2.8-4.1 8-3.4 8 .7 0 3.6-3.5 5.7-8 3.1" stroke="#238258" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
-            <Circle cx={12} cy={12} r={1.5} fill="#238258" />
+            <Ellipse {...traco} cx={8.4} cy={12} rx={3.9} ry={6.2} />
+            <Ellipse {...traco} cx={15.6} cy={12} rx={3.9} ry={6.2} />
+          </>
+        ) : tipo === 'psiquiatria' ? (
+          <>
+            <Path {...traco} d="M12 5a3 3 0 1 0-6 .13 4 4 0 0 0-2.52 5.77 4 4 0 0 0 .55 6.59A4 4 0 1 0 12 18Z" />
+            <Path {...traco} d="M12 5a3 3 0 1 1 6 .13 4 4 0 0 1 2.52 5.77 4 4 0 0 1-.55 6.59A4 4 0 1 1 12 18Z" />
+            <Path {...traco} d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4M12 5v13" />
           </>
         ) : (
-          <Path d="M9 20H5v-5l-2-1.4L5 9a7.5 7.5 0 1 1 11 9v2h-4m1-12.5c0-2 3.5-2.5 4.2 0 .7-2.5 4.2-2 4.2 0 0 2.3-4.2 4.5-4.2 4.5S13 9.8 13 7.5Z" stroke="#238258" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+          <>
+            <Circle {...traco} cx={12} cy={9} r={5} />
+            <Path {...traco} d="M12 14v7M9 18h6" />
+          </>
         )}
       </Svg>
     </View>
@@ -26,6 +41,8 @@ function EspecialidadeIcone({ tipo }: { tipo: 'endocrino' | 'psiquiatria' }) {
 const doctors = {
   endocrinologia: { specialty: 'Endocrinologia', name: 'Dr. Jonathan Oliveira de Medeiros', initials: 'JM', crm: 'CRM-RJ 1097270', rqe: 'RQE 44825', icon: 'endocrino' },
   psiquiatria: { specialty: 'Psiquiatria', name: 'Dr. Augusto Cézar de Carvalho Souza', initials: 'AC', crm: 'CRM-MA 5409', rqe: 'RQE 2351', icon: 'psiquiatria' },
+  // Mesmos dados da página de especialistas do site (assets/cj-specialist-profile.js).
+  ginecologia: { specialty: 'Ginecologia', name: 'Dra. Margareth Menezes Siqueira', initials: 'MS', crm: 'CRM-SP 55650', rqe: 'RQE 138824', icon: 'gineco' },
 } as const;
 const periods: { id: Period; label: string }[] = [{id:'manha',label:'Manhã'}, {id:'tarde',label:'Tarde'}, {id:'noite',label:'Noite'}, {id:'qualquer',label:'Qualquer'}];
 const options: { id: Modality; label: string; price: string }[] = [{id:'chat',label:'Chat',price:'R$ 119,90'}, {id:'video',label:'Videochamada + chat',price:'R$ 199,90'}];
@@ -83,19 +100,19 @@ export default function EspecialidadesEmBreve() {
   return (
     <View style={s.cartao} testID="especialidades-em-breve">
       <Text style={s.titulo} accessibilityRole="header">Especialistas</Text>
-      <Text style={s.descricao}>Escolha a especialidade e solicite sua consulta.</Text>
-      <View style={s.lista}>
-        {(Object.keys(doctors) as Specialty[]).map(key=>(
-          <Pressable key={key} accessibilityRole="button" accessibilityLabel={doctors[key].specialty} onPress={()=>open(key)} style={({pressed})=>[s.item,pressed&&s.pressed]}>
+      <Text style={s.descricao}>Médicos com RQE, por chat ou vídeo.</Text>
+      <View>
+        {(Object.keys(doctors) as Specialty[]).map((key, i)=>(
+          <Pressable key={key} accessibilityRole="button" accessibilityLabel={doctors[key].specialty} onPress={()=>open(key)} style={({pressed})=>[s.item,i>0&&s.itemDivisor,pressed&&s.pressed]}>
             <EspecialidadeIcone tipo={doctors[key].icon}/>
-            <Text style={s.nome}>{doctors[key].specialty}</Text>
-            <Svg width={17} height={17} viewBox="0 0 24 24" fill="none" accessible={false}><Path d="m9 5 7 7-7 7" stroke="#238258" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"/></Svg>
+            <Text style={s.nomeLinha}>{doctors[key].specialty}</Text>
+            <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" accessible={false}><Path d="m9 5 7 7-7 7" stroke={COR.apagado as string} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"/></Svg>
           </Pressable>
         ))}
       </View>
       <Modal visible={!!doctor} transparent={false} animationType="slide" onRequestClose={close}>
         <SafeAreaView style={s.safe}>
-          <KeyboardAvoidingView style={s.flex} behavior={Platform.OS==='ios'?'padding':undefined}>
+          <KeyboardAvoidingView style={s.flex} behavior="padding">
             <ScrollView contentContainerStyle={s.sheet} keyboardShouldPersistTaps="handled">
               <View style={s.top}>
                 <Text accessibilityRole="header" style={s.titulo}>{doctor?.specialty}</Text>
@@ -160,12 +177,15 @@ export default function EspecialidadesEmBreve() {
 }
 
 const s = StyleSheet.create({
-  cartao:{backgroundColor:COR.campo,borderRadius:18,borderWidth:StyleSheet.hairlineWidth,borderColor:COR.linha,padding:15,marginBottom:14},
-  titulo:{color:COR.tinta,fontFamily:fw('700'),fontSize:17,letterSpacing:-.35},
-  descricao:{color:COR.apagado,fontFamily:fw('400'),fontSize:13,lineHeight:18,marginTop:6,marginBottom:12},
+  // Lista direta na folha, sem caixa em volta: ícone, nome e seta, separados por linha fina.
+  cartao:{marginBottom:18},
+  titulo:{color:COR.tinta,fontFamily:fw('700'),fontSize:19,letterSpacing:-.4},
+  descricao:{color:COR.apagado,fontFamily:fw('400'),fontSize:14,lineHeight:19,marginTop:4,marginBottom:6},
   lista:{flexDirection:'row',flexWrap:'wrap',gap:8},
-  item:{minHeight:44,flexDirection:'row',alignItems:'center',gap:7,paddingRight:8,borderRadius:12,borderWidth:1,borderColor:COR.linha},
-  icone:{width:32,height:32,borderRadius:9,marginLeft:3,backgroundColor:themeColor('#E6F4E3','#CDEDDC'),alignItems:'center',justifyContent:'center'},
+  item:{minHeight:68,flexDirection:'row',alignItems:'center',gap:14,paddingVertical:10},
+  itemDivisor:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:COR.linha},
+  icone:{width:46,height:46,borderRadius:14,backgroundColor:themeColor('#E1EEDD','#1A3327'),alignItems:'center',justifyContent:'center'},
+  nomeLinha:{flex:1,color:COR.tinta,fontFamily:fw('700'),fontSize:17,letterSpacing:-.3},
   nome:{color:COR.tinta,fontFamily:fw('600'),fontSize:13},
   pressed:{opacity:.68},
   safe:{flex:1,backgroundColor:COR.papel},
