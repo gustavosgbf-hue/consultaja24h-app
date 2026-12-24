@@ -44,6 +44,15 @@ function ProfilePhoto({doctor}: {doctor: Specialist}) {
     <Image accessibilityLabel="Foto do profissional" source={{uri:doctor.foto_url}} onError={()=>setFailed(true)} style={s.avatar}/>
   ) : <View style={s.avatar} accessible={false}><Text style={s.initials}>{initials || 'CJ'}</Text></View>;
 }
+/** Perfis fixos (ids negativos): aparecem enquanto o médico não está no catálogo V4. A solicitação vai sem especialista_id. */
+const FIXOS: Specialist[] = [
+  {id:-1,especialidade:'endocrinologia',nome_exibicao:'Dra. Mariana J. Franco',crm:'236748',uf:'SP',rqe:'136829',foto_url:'https://arquivos.consultaja24h.com.br/especialistas/11_1774627222500.jpg',modalidades:[{id:'chat',valor_centavos:25000},{id:'video',valor_centavos:27000}]},
+  {id:-2,especialidade:'endocrinologia',nome_exibicao:'Dr. Jonathan Oliveira de Medeiros',crm:'1097270',uf:'RJ',rqe:'44825',modalidades:[{id:'chat',valor_centavos:11990},{id:'video',valor_centavos:19990}]},
+  {id:-3,especialidade:'psiquiatria',nome_exibicao:'Dr. Augusto Cézar de Carvalho Souza',crm:'5409',uf:'MA',rqe:'2351',foto_url:'https://consultaja24h.com.br/assets/especialistas/augusto.jpg',modalidades:[{id:'chat',valor_centavos:11990},{id:'video',valor_centavos:19990}]},
+  {id:-4,especialidade:'ginecologia',nome_exibicao:'Dra. Margareth Menezes Siqueira',crm:'55650',uf:'SP',rqe:'138824',modalidades:[{id:'chat',valor_centavos:11990},{id:'video',valor_centavos:19990}]},
+];
+const nomeBase = (n: string) => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^dra?\.?\s+/,'').trim();
+
 const PRIVACY = 'https://consultaja24h.com.br/privacy';
 
 /** Solicitação manual de horário; sem checkout, dados clínicos ou eventos de analytics. */
@@ -105,7 +114,7 @@ export default function EspecialidadesEmBreve() {
     if (!pending.current[key] && !modes.some(m=>m.id===modality)) {
       setError('Esta modalidade não está disponível. Escolha outra opção.');return;
     }
-    const body = pending.current[key] ?? {especialidade:selected,modalidade:modality,nome:cleanName,contato:cleanContact,preferencia:period,consentimento:true,request_id:randomUUID(),...(doctor ? {especialista_id:doctor.id}: {})};
+    const body = pending.current[key] ?? {especialidade:selected,modalidade:modality,nome:cleanName,contato:cleanContact,preferencia:period,consentimento:true,request_id:randomUUID(),...(doctor && doctor.id > 0 ? {especialista_id:doctor.id}: {})};
     pending.current[key] = body;
     inFlight.current = true;setBusy(true);setError('');
     const result = await submitRequest(body);
@@ -122,7 +131,8 @@ export default function EspecialidadesEmBreve() {
     }
   }
 
-  const professionals = catalog.filter(d=>d.especialidade===selected);
+  const doCatalogo = catalog.filter(d=>d.especialidade===selected);
+  const professionals = [...doCatalogo, ...FIXOS.filter(f=>f.especialidade===selected&&!doCatalogo.some(d=>nomeBase(d.nome_exibicao)===nomeBase(f.nome_exibicao)))];
   const modes = doctor ? doctor.modalidades : generalOptions;
   return (
     <View style={s.cartao} testID="especialidades-em-breve">
@@ -155,8 +165,8 @@ export default function EspecialidadesEmBreve() {
                   <Text style={s.hero}>Escolha seu profissional</Text>
                   {!!error && <Text accessibilityLiveRegion="polite" style={s.error}>{error}</Text>}
                   {catalogState==='loading' && <ActivityIndicator color="#238258"/>}
-                  {catalogState==='error' && <View style={s.profile}><View style={s.flex}><Text style={s.body}>Não foi possível atualizar os profissionais agora.</Text><Pressable accessibilityRole="button" onPress={()=>void refreshCatalog()} style={s.retry}><Text style={s.link}>Tentar novamente</Text></Pressable></View></View>}
-                  {catalogState==='ready' && professionals.map(professional=>(
+                  {catalogState==='error' && !professionals.length && <View style={s.profile}><View style={s.flex}><Text style={s.body}>Não foi possível atualizar os profissionais agora.</Text><Pressable accessibilityRole="button" onPress={()=>void refreshCatalog()} style={s.retry}><Text style={s.link}>Tentar novamente</Text></Pressable></View></View>}
+                  {catalogState!=='loading' && professionals.map(professional=>(
                     <Pressable key={professional.id} accessibilityRole="button" accessibilityLabel={professional.nome_exibicao} onPress={()=>selected&&choose(selected,professional)} style={({pressed})=>[s.profile,pressed&&s.pressed]}>
                       <ProfilePhoto doctor={professional}/>
                       <View style={s.flex}><Text style={s.professionalName}>{professional.nome_exibicao}</Text><Text style={s.body}>{selected && specialties[selected].name}</Text><Text style={s.verified}>Ver perfil e modalidades</Text></View>
