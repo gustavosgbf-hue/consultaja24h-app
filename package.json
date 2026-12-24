@@ -5,8 +5,8 @@
   "main": "src/AppEntry.tsx",
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "node scripts/apply-attachment-confirm-and-swipe.mjs && node scripts/apply-light-theme-and-home-startup.mjs && node scripts/apply-patient-profile-api.mjs && node scripts/apply-patient-profile-form.mjs && node scripts/apply-personal-data-visual-polish.mjs && node scripts/apply-support-entry.mjs && node scripts/apply-renewal-webview-cleanup.mjs && node scripts/apply-account-deletion.mjs && node scripts/apply-review-login.mjs && node scripts/apply-app-review-sandbox.mjs && node scripts/apply-review-flow-resume-fix.mjs && tsc --noEmit"
   },
@@ -14,6 +14,7 @@
     "@react-native-firebase/analytics": "^26.4.0",
     "@react-native-firebase/app": "^26.4.0",
     "expo": "~57.0.0",
+    "expo-apple-adservices": "file:modules/expo-apple-adservices",
     "expo-audio": "~57.0.4",
     "expo-clipboard": "~57.0.1",
     "expo-crypto": "~57.0.3",
