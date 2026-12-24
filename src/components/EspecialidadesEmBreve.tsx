@@ -45,9 +45,9 @@ function ProfilePhoto({doctor}: {doctor: Specialist}) {
   ) : <View style={s.avatar} accessible={false}><Text style={s.initials}>{initials || 'CJ'}</Text></View>;
 }
 /** Perfis fixos (ids negativos): aparecem enquanto o médico não está no catálogo V4. A solicitação vai sem especialista_id. */
-const FIXOS: Specialist[] = [
-  {id:-2,especialidade:'endocrinologia',nome_exibicao:'Dr. Jonathan Oliveira de Medeiros',crm:'1097270',uf:'RJ',rqe:'34202 · RQE 44825',foto_url:'https://consultaja24h.com.br/assets/especialistas/jonathan.jpg',modalidades:[{id:'chat',valor_centavos:11990},{id:'video',valor_centavos:19990}]},
-  {id:-1,especialidade:'endocrinologia',nome_exibicao:'Dra. Mariana J. Franco',crm:'236748',uf:'SP',rqe:'136829',foto_url:'https://arquivos.consultaja24h.com.br/especialistas/11_1774627222500.jpg',bio:"Sou médica formada pela Universidade Anhembi Morumbi (SP), com especialização em Clínica Médica pelo Hospital do Servidor Público Estadual de São Paulo e Endocrinologia pelo Hospital Santa Marcelina (SP).\n\nAcredito em uma medicina centrada no paciente, com escuta ativa, atenção genuína e cuidado individualizado. Busco compreender não apenas as queixas, mas o contexto de cada pessoa, valorizando uma abordagem completa e humanizada.\n\nMinhas consultas são conduzidas com responsabilidade e propósito: cada orientação e prescrição é pensada de forma criteriosa, respeitando as particularidades de cada paciente, como se fosse único. Meu objetivo é promover saúde de forma consistente, acolhedora e baseada em evidências.",modalidades:[{id:'chat',valor_centavos:25000},{id:'video',valor_centavos:27000}]},
+const FIXOS: (Specialist & {micro?: string})[] = [
+  {id:-2,micro:'Endocrinologia pela UFRJ, Clínica Médica pela UERJ',especialidade:'endocrinologia',nome_exibicao:'Dr. Jonathan Oliveira de Medeiros',crm:'1097270',uf:'RJ',rqe:'34202 · RQE 44825',foto_url:'https://consultaja24h.com.br/assets/especialistas/jonathan.jpg',modalidades:[{id:'chat',valor_centavos:11990},{id:'video',valor_centavos:19990}]},
+  {id:-1,micro:'Endocrinologia pelo Hospital Santa Marcelina (SP)',especialidade:'endocrinologia',nome_exibicao:'Dra. Mariana J. Franco',crm:'236748',uf:'SP',rqe:'136829',foto_url:'https://arquivos.consultaja24h.com.br/especialistas/11_1774627222500.jpg',bio:"Sou médica formada pela Universidade Anhembi Morumbi (SP), com especialização em Clínica Médica pelo Hospital do Servidor Público Estadual de São Paulo e Endocrinologia pelo Hospital Santa Marcelina (SP).\n\nAcredito em uma medicina centrada no paciente, com escuta ativa, atenção genuína e cuidado individualizado. Busco compreender não apenas as queixas, mas o contexto de cada pessoa, valorizando uma abordagem completa e humanizada.\n\nMinhas consultas são conduzidas com responsabilidade e propósito: cada orientação e prescrição é pensada de forma criteriosa, respeitando as particularidades de cada paciente, como se fosse único. Meu objetivo é promover saúde de forma consistente, acolhedora e baseada em evidências.",modalidades:[{id:'chat',valor_centavos:25000},{id:'video',valor_centavos:27000}]},
   {id:-3,especialidade:'psiquiatria',nome_exibicao:'Dr. Augusto Cézar de Carvalho Souza',crm:'5409',uf:'MA',rqe:'2351',foto_url:'https://consultaja24h.com.br/assets/especialistas/augusto.jpg',modalidades:[{id:'chat',valor_centavos:11990},{id:'video',valor_centavos:19990}]},
   {id:-4,especialidade:'ginecologia',nome_exibicao:'Dra. Margareth Menezes Siqueira',crm:'55650',uf:'SP',rqe:'138824',modalidades:[{id:'chat',valor_centavos:11990},{id:'video',valor_centavos:19990}]},
 ];
@@ -185,7 +185,7 @@ export default function EspecialidadesEmBreve() {
                   {catalogState!=='loading' && professionals.map(professional=>(
                     <Pressable key={professional.id} accessibilityRole="button" accessibilityLabel={professional.nome_exibicao} onPress={()=>choose(professional.especialidade,professional)} style={({pressed})=>[s.profile,pressed&&s.pressed]}>
                       <ProfilePhoto doctor={professional}/>
-                      <View style={s.flex}><Text style={s.professionalName}>{professional.nome_exibicao}</Text><Text style={s.body}>{specialties[professional.especialidade].name}</Text><Text style={s.verified}>Ver perfil e modalidades</Text></View>
+                      <View style={s.flex}><Text style={s.professionalName}>{professional.nome_exibicao}</Text><Text style={s.body}>{specialties[professional.especialidade].name}</Text>{!!(professional as {micro?: string}).micro && <Text style={s.micro}>{(professional as {micro?: string}).micro}</Text>}<Text style={s.verified}>Ver perfil e modalidades</Text></View>
                       <Svg width={17} height={17} viewBox="0 0 24 24" fill="none" accessible={false}><Path d="m9 5 7 7-7 7" stroke="#238258" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"/></Svg>
                     </Pressable>
                   ))}
@@ -254,6 +254,7 @@ export default function EspecialidadesEmBreve() {
 }
 
 const s = StyleSheet.create({
+  micro:{fontSize:13,lineHeight:18,color:COR.tinta,fontFamily:fw('500'),marginTop:2},
   verTodos:{flexDirection:'row',alignItems:'center',gap:12,marginTop:14,padding:12,borderRadius:18,borderWidth:1,borderColor:COR.linha,backgroundColor:COR.campo},
   pilha:{flexDirection:'row'},
   mini:{width:32,height:32,borderRadius:10,overflow:'hidden',borderWidth:2,borderColor:themeColor('#ffffff','#121a16'),backgroundColor:COR.suave,alignItems:'center',justifyContent:'center'},
