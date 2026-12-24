@@ -114,7 +114,6 @@ export function CabecalhoJornada({ passo, passos = PASSOS, titulo, sub, onVoltar
       <StatusBar barStyle="light-content" />
       <View style={j.over} pointerEvents="none" />
       <FundoMarca />
-      <BolhasLiquidGlass />
       <View style={j.topo}>
         {onVoltar ? (
           <Pressable onPress={onVoltar} hitSlop={10} style={({ pressed }) => [j.voltar, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel="Voltar">

@@ -43,16 +43,10 @@ function mascaraTel(v: string) { const d = digitos(v).slice(-11); return d.lengt
 function dataParaBr(v?: string | null) { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : mascaraData(String(v || '')); }
 
 function Escolha({ texto, ativo, onPress }: { texto: string; ativo: boolean; onPress: () => void }) {
-  const escala = useRef(new Animated.Value(1)).current;
-  const mola = (v: number) => Animated.spring(escala, { toValue: v, damping: 12, stiffness: 340, mass: 0.5, useNativeDriver: true }).start();
   return (
-    <Animated.View style={{ transform: [{ scale: escala }] }}>
-      <Pressable onPress={() => { mola(1.06); setTimeout(() => mola(1), 120); onPress(); }} onPressIn={() => mola(0.94)} accessibilityRole="radio" accessibilityState={{ checked: ativo }}>
-        <View style={[r.escolha, ativo && r.escolhaOn]}>
-          <Text style={[r.escolhaT, ativo && r.escolhaTOn]}>{texto}</Text>
-        </View>
-      </Pressable>
-    </Animated.View>
+    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: ativo }} style={({ pressed }) => [r.escolha, ativo && r.escolhaOn, pressed && { opacity: 0.85 }]}>
+      <Text style={[r.escolhaT, ativo && r.escolhaTOn]}>{texto}</Text>
+    </Pressable>
   );
 }
 
