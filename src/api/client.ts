@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import * as FileSystem from 'expo-file-system/legacy';
 import { getSessionToken } from '../auth/session';
 import { chaveDoAtendimento, registrarChaveVisitante } from '../auth/guestAccess';
 import { getAndroidAttributionPayload } from '../attribution/installAttribution';
@@ -515,12 +516,28 @@ export async function criarRenovacao(dados: DadosRenovacao) {
 }
 
 export async function enviarReceitaAnterior(atendimentoId: number, arquivo: { uri: string; nome: string; tipo: string }) {
-  const form = new FormData();
-  form.append('arquivo', { uri: arquivo.uri, name: arquivo.nome, type: arquivo.tipo } as unknown as Blob);
-  form.append('atendimentoId', String(atendimentoId));
-  form.append('tipo_anexo', 'receita_anterior');
-  const response = await fetch(`${API_BASE_URL}/api/renovacao/upload-anexo`, { method: 'POST', body: form });
-  return parseJson<{ ok: boolean; url: string }>(response);
+  // O fetch do Expo não aceita {uri,name,type} no FormData: envia pelo uploadAsync, como os anexos do chat.
+  const permitidas = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+  const extDe = (v: string) => (v.split('?')[0].split('.').pop() || '').toLowerCase();
+  const ext = permitidas.find((e) => e === extDe(arquivo.nome)) || (arquivo.tipo.includes('pdf') ? 'pdf' : arquivo.tipo.includes('png') ? 'png' : arquivo.tipo.includes('webp') ? 'webp' : 'jpg');
+  let uri = arquivo.uri;
+  // O backend valida pela extensão do nome do arquivo, que o uploadAsync tira do caminho.
+  if (extDe(uri) !== ext) {
+    const destino = `${FileSystem.cacheDirectory}receita-${Date.now()}.${ext}`;
+    await FileSystem.copyAsync({ from: uri, to: destino });
+    uri = destino;
+  }
+  const result = await FileSystem.uploadAsync(`${API_BASE_URL}/api/renovacao/upload-anexo`, uri, {
+    httpMethod: 'POST',
+    uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+    fieldName: 'arquivo',
+    mimeType: arquivo.tipo || (ext === 'pdf' ? 'application/pdf' : 'image/jpeg'),
+    parameters: { atendimentoId: String(atendimentoId), tipo_anexo: 'receita_anterior' },
+  });
+  let data: any = {};
+  try { data = result.body ? JSON.parse(result.body) : {}; } catch { data = {}; }
+  if (result.status < 200 || result.status >= 300 || !data?.ok) throw new Error(typeof data?.error === 'string' ? data.error : 'Não foi possível enviar a receita anterior.');
+  return data as { ok: boolean; url: string };
 }
 
 export async function gerarPixRenovacao(atendimentoId: number, nome: string, cpf: string, email?: string) {
