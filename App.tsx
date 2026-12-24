@@ -872,7 +872,9 @@ function PacienteHome({ reviewEspecialistas, paciente, agendamentos, historico, 
   onAbrirAtendimento: (item: AtendimentoHistorico) => void;
   onAba: (aba: AbaInferior) => void;
 }) {
-  const primeiroNome = paciente.nome?.split(' ')[0] || 'Paciente';
+  const nomeExibicao = String(paciente.nome || '').trim();
+  const nomeValido = nomeExibicao && !/^(paciente|paciente whatsapp|-)$/i.test(nomeExibicao);
+  const primeiroNome = nomeValido ? nomeExibicao.split(/\s+/)[0] : '';
   const historicoConsultas = historico.filter((item) => !String(item.tipo || '').toLowerCase().startsWith('renovacao_'));
   const atendimentoAtivoHistorico = historicoConsultas.find((item) => String(item.status || '').trim().toLowerCase() === 'assumido');
   const atendimentoAtivo = atendimentoEmAndamento || atendimentoAtivoHistorico || null;
@@ -944,7 +946,7 @@ function PacienteHome({ reviewEspecialistas, paciente, agendamentos, historico, 
           <View style={styles.homeHeadOverscroll} pointerEvents="none" />
           <View style={[styles.topbar, { marginBottom: 4 }]}>
             <View>
-              <Text style={styles.homeHello}>Olá, {primeiroNome}</Text>
+              <Text style={styles.homeHello}>{primeiroNome ? `Olá, ${primeiroNome}` : 'Olá!'}</Text>
               {historicoFinalizados.length > 0 ? (
                 <Pressable onPress={() => { void abrirAvaliacaoNaLoja().catch(() => Alert.alert('Avaliar o app', 'Não foi possível abrir a loja agora.')); }} hitSlop={8} accessibilityRole="link" style={styles.rateLink}>
                   <Text style={styles.rateLinkText}>★ Avaliar o app</Text>
@@ -976,7 +978,7 @@ function PacienteHome({ reviewEspecialistas, paciente, agendamentos, historico, 
               <View style={styles.bubbleRow}>
                 <View style={styles.bubbleAvatar}><Text style={styles.bubbleAvatarText}>Já</Text></View>
                 <View style={styles.bubble}>
-                  <TypingText style={styles.bubbleText} text={`Oi, ${primeiroNome}. Um médico pode te atender agora. Me conta o que você está sentindo.`} />
+                  <TypingText style={styles.bubbleText} text="Oi! Estou aqui para ajudar. O que você está sentindo hoje?" />
                 </View>
               </View>
               <View style={styles.composer}>
@@ -1038,8 +1040,9 @@ function PacienteHome({ reviewEspecialistas, paciente, agendamentos, historico, 
               )}
             </View>
           ) : null}
-          <Pressable onPress={onRenovacao} style={({ pressed }) => [styles.renewBand, pressed && styles.primaryPressed]} accessibilityRole="button">
+          <Pressable onPress={onRenovacao} style={({ pressed }) => [styles.renewBand, pressed && styles.primaryPressed]} accessibilityRole="button" accessibilityLabel="Renovar receita de medicamento de uso contínuo">
             <FadeMenta />
+            <View style={styles.renewIconWrap}><IconReceita color={styles.lineIconColor.color as string} size={22} /></View>
             <View style={{ flex: 1 }}>
               <Text style={styles.renewTitle}>Sua receita acabou?</Text>
               <Text style={styles.renewText}>Renove a receita do remédio de uso contínuo, com avaliação médica online.</Text>
@@ -2311,7 +2314,8 @@ const styles = StyleSheet.create({
   tabIconColor: { color: '#7d8a84' },
   specialistBadge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 3, marginBottom: 5, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 8, backgroundColor: themeColor('#d8edda', '#20392d') },
   specialistBadgeText: { fontFamily: fw('600'), fontSize: 11, color: themeColor('#116848', '#a7d9b7') },
-  renewBand: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: themeColor('#ffffff', '#111a16'), borderRadius: 20, padding: 18, marginTop: 6, marginBottom: 12, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(139,221,134,0.34)' },
+  renewIconWrap: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: themeColor('#e7f4e6', '#20392d') },
+  renewBand: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: themeColor('#ffffff', '#111a16'), borderRadius: 20, padding: 18, marginTop: 6, marginBottom: 12, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(139,221,134,0.34)' },
   sheetHandle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: themeColor('#d3d9d4', '#2b3631'), marginBottom: 12 },
   renewTitle: { color: themeColor('#123D2D', '#ffffff'), fontSize: COMPACTO ? 16 : 18, fontFamily: fw('800'), letterSpacing: -.4 },
   renewText: { fontFamily: FONTE.r, color: themeColor('#2f5e4a', '#a7d9b7'), fontSize: 13, lineHeight: 18, marginTop: 4 },

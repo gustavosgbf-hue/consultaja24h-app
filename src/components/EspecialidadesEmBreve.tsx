@@ -124,8 +124,11 @@ export default function EspecialidadesEmBreve() {
   const modes = doctor ? doctor.modalidades : generalOptions;
   return (
     <View style={s.cartao} testID="especialidades-em-breve">
-      <Text style={s.titulo} accessibilityRole="header">Especialistas</Text>
-      <Text style={s.descricao}>Escolha a especialidade e solicite sua consulta.</Text>
+      <View style={s.cabecalhoEspecialistas}>
+        <Text style={s.titulo} accessibilityRole="header">Especialistas</Text>
+        <View style={s.contagemEspecialistas}><Text style={s.contagemTexto}>{Object.keys(specialties).length} áreas</Text></View>
+      </View>
+      <Text style={s.descricao}>Médicos com RQE, por chat ou vídeo.</Text>
       <View style={s.lista}>
         {(Object.keys(specialties) as Specialty[]).map(key=>(
           <Pressable key={key} accessibilityRole="button" accessibilityLabel={specialties[key].name} onPress={()=>open(key)} style={({pressed})=>[s.item,pressed&&s.pressed]}>
@@ -224,12 +227,15 @@ export default function EspecialidadesEmBreve() {
 
 const s = StyleSheet.create({
   cartao:{backgroundColor:COR.campo,borderRadius:18,borderWidth:StyleSheet.hairlineWidth,borderColor:COR.linha,padding:15,marginBottom:14},
+  cabecalhoEspecialistas:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},
   titulo:{color:COR.tinta,fontFamily:fw('700'),fontSize:17,letterSpacing:-.35},
+  contagemEspecialistas:{paddingHorizontal:9,paddingVertical:5,borderRadius:99,backgroundColor:themeColor('#E6F4E3','#20392d')},
+  contagemTexto:{color:themeColor('#238258','#a7d9b7'),fontFamily:fw('700'),fontSize:11.5},
   descricao:{color:COR.apagado,fontFamily:fw('400'),fontSize:13,lineHeight:18,marginTop:6,marginBottom:12},
-  lista:{flexDirection:'row',flexWrap:'wrap',gap:8},
-  item:{minHeight:44,flexDirection:'row',alignItems:'center',gap:7,paddingRight:8,borderRadius:12,borderWidth:1,borderColor:COR.linha},
+  lista:{flexDirection:'column',gap:0},
+  item:{width:'100%',minHeight:62,flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8,paddingRight:4,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:COR.linha},
   icone:{width:32,height:32,borderRadius:9,marginLeft:3,backgroundColor:themeColor('#E6F4E3','#CDEDDC'),alignItems:'center',justifyContent:'center'},
-  nome:{color:COR.tinta,fontFamily:fw('600'),fontSize:13},
+  nome:{flex:1,color:COR.tinta,fontFamily:fw('600'),fontSize:15},
   pressed:{opacity:.83,transform:[{scale:.985}]},
   safe:{flex:1,backgroundColor:COR.papel},
   flex:{flex:1},
