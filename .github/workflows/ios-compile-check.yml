@@ -1,0 +1,64 @@
+name: iOS compile check (sem publicar)
+
+# Compila o app iOS nativo para o simulador, sem assinatura e sem enviar nada
+# para a App Store. Serve para validar módulos nativos antes de uma versão.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'modules/**'
+      - 'app.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'plugins/**'
+      - '.github/workflows/ios-compile-check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-compile-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Prebuild iOS
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Pods
+        working-directory: ios
+        run: pod install
+
+      - name: Conferir modulo Apple Ads no projeto
+        run: grep -q "ExpoAsaAttribution" ios/Podfile.lock
+
+      - name: Compilar para simulador (sem assinatura)
+        working-directory: ios
+        run: |
+          WS=$(ls -d *.xcworkspace | head -1)
+          SCHEME=$(xcodebuild -list -json -workspace "$WS" | python3 -c "import sys,json; d=json.load(sys.stdin); s=[x for x in d['workspace']['schemes'] if not x.startswith('Pods') and 'Expo' not in x and 'React' not in x]; print(s[0])")
+          echo "Workspace=$WS Scheme=$SCHEME"
+          set -o pipefail
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build | tail -80
