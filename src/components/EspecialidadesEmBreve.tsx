@@ -133,7 +133,7 @@ export default function EspecialidadesEmBreve() {
                       <Text style={s.label}>Seu nome</Text>
                       <TextInput accessibilityLabel="Seu nome" placeholder="Nome completo" placeholderTextColor="#88968e" editable={!busy&&!locked} maxLength={120} value={name} onChangeText={setName} autoComplete="name" style={s.input}/>
                       <Text style={s.label}>E-mail ou telefone</Text>
-                      <TextInput accessibilityLabel="E-mail ou telefone" placeholder="E-mail ou telefone com DDD" placeholderTextColor="#88968e" editable={!busy&&!locked} maxLength={254} value={contact} onChangeText={setContact} autoCapitalize="none" autoCorrect={false} style={s.input}/>
+                      <TextInput accessibilityLabel="E-mail ou telefone" placeholder="E-mail (preferencial) ou telefone" placeholderTextColor="#88968e" editable={!busy&&!locked} maxLength={254} value={contact} onChangeText={setContact} autoCapitalize="none" autoCorrect={false} style={s.input}/>
                       <Text style={s.label}>Melhor período</Text>
                       <View style={s.lista}>
                         {periods.map(p=><Pressable key={p.id} disabled={busy||locked} accessibilityRole="radio" accessibilityState={{checked:period===p.id,disabled:busy||locked}} onPress={()=>setPeriod(p.id)} style={[s.period,period===p.id&&s.selected]}><Text style={s.nome}>{p.label}</Text></Pressable>)}
