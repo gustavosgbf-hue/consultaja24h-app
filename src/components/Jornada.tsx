@@ -60,6 +60,38 @@ export function Logo({ tamanho = 20 }: { tamanho?: number }) {
 
 export const PASSOS = ['Seus dados', 'Pagamento', 'Triagem'] as const;
 
+// Bolhas translúcidas em movimento lento: brilho de vidro líquido sem dependência nativa.
+function BolhasLiquidGlass() {
+  const a = useRef(new Animated.Value(0)).current;
+  const b = useRef(new Animated.Value(0)).current;
+  const c = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = (v: Animated.Value, duration: number, delay: number) => {
+      const animation = Animated.loop(Animated.sequence([
+        Animated.delay(delay),
+        Animated.timing(v, { toValue: 1, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(v, { toValue: 0, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]));
+      animation.start();
+      return animation;
+    };
+    const one = loop(a, 5200, 0), two = loop(b, 6800, 450), three = loop(c, 6100, 900);
+    return () => { one.stop(); two.stop(); three.stop(); };
+  }, [a,b,c]);
+  const bubble = (v: Animated.Value, size: number, left: number | `${number}%`, top: number, opacity: number) => (
+    <Animated.View pointerEvents="none" style={{ position:'absolute', left, top, width:size, height:size, borderRadius:size/2,
+      borderWidth:1, borderColor:`rgba(218,255,231,${opacity})`, backgroundColor:`rgba(180,244,207,${opacity * .12})`,
+      opacity:v.interpolate({inputRange:[0,1],outputRange:[.55,1]}),
+      transform:[{translateY:v.interpolate({inputRange:[0,1],outputRange:[8,-13]})},{translateX:v.interpolate({inputRange:[0,1],outputRange:[-5,8]})},{scale:v.interpolate({inputRange:[0,1],outputRange:[.94,1.08]})}],
+    }} />
+  );
+  return <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    {bubble(a,74, '70%', 14, .26)}
+    {bubble(b,38, '84%', 86, .32)}
+    {bubble(c,22, '60%', 112, .22)}
+  </View>;
+}
+
 // Faixa verde com voltar, logo, tema, progresso animado e título.
 export function CabecalhoJornada({ passo, passos = PASSOS, titulo, sub, onVoltar }: {
   passo?: number;
@@ -82,6 +114,7 @@ export function CabecalhoJornada({ passo, passos = PASSOS, titulo, sub, onVoltar
       <StatusBar barStyle="light-content" />
       <View style={j.over} pointerEvents="none" />
       <FundoMarca />
+      <BolhasLiquidGlass />
       <View style={j.topo}>
         {onVoltar ? (
           <Pressable onPress={onVoltar} hitSlop={10} style={({ pressed }) => [j.voltar, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel="Voltar">
