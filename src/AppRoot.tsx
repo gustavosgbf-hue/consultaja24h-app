@@ -25,6 +25,7 @@ import AtendimentoEmAndamentoCard from './components/AtendimentoEmAndamentoCard'
 import { observarToquesEmPush, registrarPushDoPaciente } from './notifications/push';
 import { emitPushNavigation } from './navigation/pushNavigation';
 import { initializeAndroidAttribution } from './attribution/installAttribution';
+import { initializeAppleSearchAdsAttribution } from './attribution/appleSearchAds';
 import { trackIosEvent } from './attribution/iosTelemetry';
 import { tentarAvaliacaoAposEncerramento } from './storeReview';
 import { FONTE, fw } from './theme/fontes';
@@ -72,6 +73,9 @@ export default function AppRoot() {
   useEffect(() => {
     initializeAndroidAttribution().catch(() => {
       // O tracking nunca pode impedir a abertura nem o atendimento no app.
+    });
+    initializeAppleSearchAdsAttribution().catch(() => {
+      // AdServices é passivo; falhas não podem afetar o app.
     });
     void trackIosEvent('ios_first_open');
   }, []);
