@@ -13,6 +13,7 @@ export type Agendamento = {
   psicologo_nome?: string | null;
   tipo_consulta?: string | null;
   modulo?: string | null;
+  modalidade?: string | null;
   horario_agendado: string;
   valor_cobrado?: number | string | null;
   pagamento_status?: string | null;

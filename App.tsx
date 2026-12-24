@@ -62,6 +62,7 @@ import {
 } from './src/auth/session';
 import PagamentoConsulta from './src/components/PagamentoConsulta';
 import ChatPaciente from './src/components/ChatPaciente';
+import ChatEspecialistaAgendado from './src/components/ChatEspecialistaAgendado';
 import { abrirAvaliacaoNaLoja, verificarAvaliacaoPendenteNoRetorno } from './src/storeReview';
 import { aceitarAvisos, deveMostrarConsentimento, dispensarAvisos, registrarCartaoExibido, type OrigemConsentimento } from './src/consentimentoAvisos';
 import ThemeToggle from './src/components/ThemeToggle';
@@ -98,7 +99,7 @@ Se houver um sinal de alarme importante, deixe isso claro sem alarmismo e ainda 
 Nunca presuma ausência de alergias, medicamentos, comorbidades ou gestação: se não foram perguntados ou respondidos, escreva "Não informado". Preserve o relato original e não transforme suposições em fatos. Depois que a solicitação de documento tiver sido respondida, NÃO faça outra pergunta. Responda exatamente começando por TRIAGEM_CONCLUIDA: e depois gere um resumo clínico objetivo com: Queixa principal; Tempo/evolução; Intensidade/febre; Sintomas associados; Alergias; Comorbidades; Medicações em uso; Sinais de alarme; Solicitação/observações.
 Nunca use o prefixo TRIAGEM_CONCLUIDA: antes de ter feito pelo menos uma pergunta clínica adicional e antes de o paciente responder sobre atestado/receita/declaração/outro documento.`;
 
-type Tela = 'home' | 'finalizacao' | 'perfil' | 'nova-consulta' | 'documentos' | 'historico-chat' | 'web' | 'renovacao' | 'consultas' | 'video-teste';
+type Tela = 'home' | 'finalizacao' | 'perfil' | 'nova-consulta' | 'documentos' | 'historico-chat' | 'web' | 'renovacao' | 'consultas' | 'video-teste' | 'especialista-chat';
 
 // Fluxo de visitante (sem login na entrada). Em teste nesta branch.
 const FLUXO_VISITANTE = true;
@@ -271,6 +272,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
   const [homeLoading, setHomeLoading] = useState(false);
   const [etapa, setEtapa] = useState<'telefone' | 'dados' | 'codigo'>('telefone');
   const [tela, setTela] = useState<Tela>('home');
+  const [especialistaAgendado,setEspecialistaAgendado]=useState<Agendamento|null>(null);
   const [especialistasPreview, setEspecialistasPreview] = useState(false);
   const [telefone, setTelefone] = useState('');
   const [email, setEmail] = useState('');
@@ -592,7 +594,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
 
   function irParaAba(aba: AbaInferior) {
     if (aba === 'inicio') setTela('home');
-    if (aba === 'consultas') setTela('consultas');
+    if (aba === 'consultas') {setTela('consultas');void carregarAgendamentos().then(d=>setAgendamentos(d.agendamentos||[])).catch(()=>{});}
     if (aba === 'documentos') setTela('documentos');
     if (aba === 'conta') setTela('perfil');
   }
@@ -797,10 +799,15 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     return <InternalWebScreen title={webPage.title} url={webPage.url} onVoltar={() => { const eraRenovacao = webPage.title === 'Renovar receita'; setWebPage(null); setTela('home'); if (eraRenovacao) carregarHome(); }} />;
   }
 
+  if (tela === 'especialista-chat' && especialistaAgendado) {
+    return <ChatEspecialistaAgendado item={especialistaAgendado} onVoltar={()=>{setEspecialistaAgendado(null);setTela('consultas');void carregarHome();}}/>;
+  }
   if (tela === 'consultas') {
     return (
       <View style={{ flex: 1 }}>
         <ConsultasPaciente
+          agendamentos={agendamentos}
+          onEspecialista={(item)=>{setEspecialistaAgendado(item);setTela('especialista-chat');}}
           historico={historico}
           atendimentoEmAndamento={atendimentoEmAndamento}
           onRetomar={(item) => { setRetomarAtendimento(item); setTela('nova-consulta'); }}
@@ -1233,7 +1240,9 @@ function RenewalStep({ title, done, active, last }: { title: string; done?: bool
   </View>;
 }
 
-function ConsultasPaciente({ historico, atendimentoEmAndamento, onRetomar, onAbrir }: {
+function ConsultasPaciente({ agendamentos, onEspecialista, historico, atendimentoEmAndamento, onRetomar, onAbrir }: {
+  agendamentos: Agendamento[];
+  onEspecialista:(item:Agendamento)=>void;
   historico: AtendimentoHistorico[];
   atendimentoEmAndamento: AtendimentoEmAndamento | null;
   onRetomar: (item: AtendimentoEmAndamento) => void;
@@ -1243,6 +1252,11 @@ function ConsultasPaciente({ historico, atendimentoEmAndamento, onRetomar, onAbr
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
         <Text style={styles.consultasTitulo}>Consultas</Text>
+        {agendamentos.filter(item=>item.modulo==='especialista'&&item.modalidade==='chat'&&item.pagamento_status==='confirmado'&&!['cancelada','cancelado'].includes(item.status||'')).map(item=>(
+          <Pressable key={'esp-'+item.id} onPress={()=>onEspecialista(item)} style={({pressed})=>[styles.lineRow,styles.docCard,pressed&&styles.homeServiceRowPressed]}>
+            <View style={{flex:1}}><Text style={styles.lineTitle}>{item.profissional_nome||'Especialista'}</Text><Text style={styles.lineText}>Chat · {new Date(item.horario_agendado).toLocaleString('pt-BR',{timeZone:'America/Fortaleza'})}</Text></View><IconSeta/>
+          </Pressable>
+        ))}
         {atendimentoEmAndamento ? (
           <Pressable onPress={() => onRetomar(atendimentoEmAndamento)} style={({ pressed }) => [styles.consultaAtiva, pressed && styles.primaryPressed]}>
             <Text style={styles.consultaAtivaRotulo}>Em andamento</Text>
