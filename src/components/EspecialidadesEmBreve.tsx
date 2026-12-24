@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Image, Linking, Modal, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { validContact, submitRequest, type Specialty, type Modality, type Period, type RequestBody } from '../api/specialistRequest';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -38,12 +38,13 @@ function EspecialidadeIcone({ tipo }: { tipo: Icone }) {
   );
 }
 
-const doctors = {
-  endocrinologia: { specialty: 'Endocrinologia', name: 'Dr. Jonathan Oliveira de Medeiros', initials: 'JM', crm: 'CRM-RJ 1097270', rqe: 'RQE 44825', icon: 'endocrino' },
+type Medico = { specialty: string; name: string; initials: string; crm: string; rqe: string; icon: Icone; foto?: string; precos?: Partial<Record<Modality, string>> };
+const doctors: Record<Specialty, Medico> = {
+  endocrinologia: { specialty: 'Endocrinologia', name: 'Dra. Mariana J. Franco', initials: 'MF', crm: 'CRM-SP 236748', rqe: 'RQE 136829', icon: 'endocrino', foto: 'https://arquivos.consultaja24h.com.br/especialistas/11_1774627222500.jpg', precos: { chat: 'R$ 250,00', video: 'R$ 250,00' } },
   psiquiatria: { specialty: 'Psiquiatria', name: 'Dr. Augusto Cézar de Carvalho Souza', initials: 'AC', crm: 'CRM-MA 5409', rqe: 'RQE 2351', icon: 'psiquiatria' },
   // Mesmos dados da página de especialistas do site (assets/cj-specialist-profile.js).
   ginecologia: { specialty: 'Ginecologia', name: 'Dra. Margareth Menezes Siqueira', initials: 'MS', crm: 'CRM-SP 55650', rqe: 'RQE 138824', icon: 'gineco' },
-} as const;
+};
 const periods: { id: Period; label: string }[] = [{id:'manha',label:'Manhã'}, {id:'tarde',label:'Tarde'}, {id:'noite',label:'Noite'}, {id:'qualquer',label:'Qualquer'}];
 const options: { id: Modality; label: string; price: string }[] = [{id:'chat',label:'Chat',price:'R$ 119,90'}, {id:'video',label:'Videochamada + chat',price:'R$ 199,90'}];
 const PRIVACY = 'https://consultaja24h.com.br/privacy';
@@ -129,7 +130,7 @@ export default function EspecialidadesEmBreve() {
               ):(
                 <>
                   <View style={s.profile}>
-                    <View style={s.avatar}><Text style={s.initials}>{doctor?.initials}</Text></View>
+                    <View style={s.avatar}>{doctor?.foto ? <Image source={{ uri: doctor.foto }} style={s.avatarFoto} /> : <Text style={s.initials}>{doctor?.initials}</Text>}</View>
                     <View style={s.flex}>
                       <Text style={s.hero}>{doctor?.name}</Text>
                       <Text style={s.body}>{doctor?.crm} · {doctor?.rqe}</Text>
@@ -137,7 +138,7 @@ export default function EspecialidadesEmBreve() {
                     </View>
                   </View>
                   <Text style={s.label}>Modalidade</Text>
-                  {options.map(option=>(
+                  {options.map(option=>({...option, price: doctor?.precos?.[option.id] || option.price})).map(option=>(
                     <Pressable key={option.id} disabled={busy||locked} accessibilityRole="radio" accessibilityState={{checked:modality===option.id,disabled:busy||locked}} onPress={()=>setModality(option.id)} style={[s.option,modality===option.id&&s.selected]}>
                       <Text style={s.nome}>{option.label}</Text><Text style={s.price}>{option.price}</Text>
                     </Pressable>
@@ -194,7 +195,8 @@ const s = StyleSheet.create({
   top:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:10},
   close:{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:22,backgroundColor:COR.suave},
   profile:{flexDirection:'row',alignItems:'center',gap:14,padding:17,borderRadius:18,borderColor:COR.linha,borderWidth:1,backgroundColor:COR.campo},
-  avatar:{width:58,height:58,borderRadius:29,backgroundColor:COR.suave,justifyContent:'center',alignItems:'center'},
+  avatar:{width:58,height:58,borderRadius:29,backgroundColor:COR.suave,justifyContent:'center',alignItems:'center',overflow:'hidden'},
+  avatarFoto:{width:'100%',height:'100%'},
   initials:{fontSize:19,fontFamily:fw('700'),color:COR.destaque},
   hero:{fontSize:21,lineHeight:25,fontFamily:fw('700'),color:COR.tinta,letterSpacing:-.4},
   body:{fontSize:14,lineHeight:20,fontFamily:fw('400'),color:COR.apagado},
