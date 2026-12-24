@@ -43,10 +43,16 @@ function mascaraTel(v: string) { const d = digitos(v).slice(-11); return d.lengt
 function dataParaBr(v?: string | null) { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : mascaraData(String(v || '')); }
 
 function Escolha({ texto, ativo, onPress }: { texto: string; ativo: boolean; onPress: () => void }) {
+  const escala = useRef(new Animated.Value(1)).current;
+  const mola = (v: number) => Animated.spring(escala, { toValue: v, damping: 12, stiffness: 340, mass: 0.5, useNativeDriver: true }).start();
   return (
-    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: ativo }} style={({ pressed }) => [r.escolha, ativo && r.escolhaOn, pressed && { opacity: 0.8 }]}>
-      <Text style={[r.escolhaT, ativo && r.escolhaTOn]}>{texto}</Text>
-    </Pressable>
+    <Animated.View style={{ transform: [{ scale: escala }] }}>
+      <Pressable onPress={() => { mola(1.06); setTimeout(() => mola(1), 120); onPress(); }} onPressIn={() => mola(0.94)} accessibilityRole="radio" accessibilityState={{ checked: ativo }}>
+        <View style={[r.escolha, ativo && r.escolhaOn]}>
+          <Text style={[r.escolhaT, ativo && r.escolhaTOn]}>{texto}</Text>
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -68,6 +74,34 @@ function TipoReceitaCard({ item, active, onPress }: { item: typeof TIPOS[number]
         {active?<View pointerEvents="none" style={r.tipoShine}/>:null}
       </Pressable>
     </Animated.View>
+  );
+}
+
+/** Lista de tipos com um anel de seleção que desliza de um cartão para o outro. */
+function ListaTipos({ tipo, onEscolher }: { tipo: string; onEscolher: (id: string) => void }) {
+  const posicoes = useRef<Record<string, { y: number; h: number }>>({});
+  const y = useRef(new Animated.Value(0)).current;
+  const h = useRef(new Animated.Value(74)).current;
+  const visivel = useRef(new Animated.Value(0)).current;
+  const mover = (id: string, animar: boolean) => {
+    const p = posicoes.current[id];
+    if (!p) return;
+    if (!animar) { y.setValue(p.y); h.setValue(p.h); }
+    else {
+      Animated.spring(y, { toValue: p.y, damping: 19, stiffness: 230, mass: 0.75, useNativeDriver: false }).start();
+      Animated.spring(h, { toValue: p.h, damping: 19, stiffness: 230, mass: 0.75, useNativeDriver: false }).start();
+    }
+    Animated.timing(visivel, { toValue: 1, duration: 180, useNativeDriver: false }).start();
+  };
+  return (
+    <View style={{ gap: 9 }}>
+      {tipo ? <Animated.View pointerEvents="none" style={[r.anel, { top: y, height: h, opacity: visivel }]} /> : null}
+      {TIPOS.map((t) => (
+        <View key={t.id} onLayout={(e) => { const { y: py, height } = e.nativeEvent.layout; posicoes.current[t.id] = { y: py, h: height }; if (t.id === tipo) mover(t.id, false); }}>
+          <TipoReceitaCard item={t} active={tipo === t.id} onPress={() => { const primeiro = !tipo; onEscolher(t.id); mover(t.id, !primeiro); }} />
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -266,9 +300,7 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
                   <Text style={[j.rotulo, { marginTop: 18 }]}>Ou escolha o tipo de receita</Text>
                 </View>
               ) : null}
-              <View style={{gap:9}}>
-                {TIPOS.map((t) => <TipoReceitaCard key={t.id} item={t} active={tipo===t.id} onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setTipo(t.id); }} />)}
-              </View>
+              <ListaTipos tipo={tipo} onEscolher={setTipo} />
               {tipo === 'azul' || tipo === 'amarela' ? <Text style={j.dica}>Para receitas azul e amarela, o médico pode pedir informações adicionais. A forma de emissão segue as regras vigentes.</Text> : null}
               <BotaoPrincipal seta texto="Continuar" desativado={!tipo} onPress={() => setEtapa('remedio')} />
             </>
@@ -388,9 +420,10 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
 }
 
 const r = StyleSheet.create({
+  anel: { position:'absolute', left:0, right:0, borderRadius:18, borderWidth:2, borderColor:themeColor('#2E8A5E','#9AD88C'), zIndex:2 },
   tipoDiv: { borderTopWidth:StyleSheet.hairlineWidth, borderTopColor:COR.linha },
   tipoCard: { minHeight:74, flexDirection:'row', alignItems:'center', gap:13, paddingHorizontal:14, paddingVertical:12, borderRadius:18, backgroundColor:COR.campo, borderWidth:1, borderColor:COR.linha, overflow:'hidden' },
-  tipoCardOn: { backgroundColor:themeColor('#F1FAF0','#17291f'), borderColor:themeColor('#65B987','#75C98E'), shadowColor:'#4DAD79', shadowOpacity:.14, shadowRadius:12, shadowOffset:{width:0,height:5}, elevation:2 },
+  tipoCardOn: { backgroundColor:themeColor('#F1FAF0','#17291f'), shadowColor:'#4DAD79', shadowOpacity:.14, shadowRadius:12, shadowOffset:{width:0,height:5}, elevation:2 },
   tipoShine: {position:'absolute',top:0,left:0,right:0,height:1,backgroundColor:'rgba(255,255,255,0.72)'},
   tipoCor: { width: 10, height: 40, borderRadius: 5, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(120,135,128,0.45)' },
   tipoCorVazia: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: COR.linha },

@@ -68,6 +68,7 @@ import ThemeToggle from './src/components/ThemeToggle';
 import Visitante, { type ConsultaVisitante } from './src/components/Visitante';
 import { BotaoPrincipal, CabecalhoJornada, Campo, Chips, Segmento, COR, j as jornada, LinkSecundario, Logo, Pulso, TelaJornada } from './src/components/Jornada';
 import RenovacaoNova from './src/components/RenovacaoNova';
+import Transicao from './src/components/Transicao';
 import EspecialistasPreview from './src/components/EspecialistasPreview';
 import EspecialidadesEmBreve from './src/components/EspecialidadesEmBreve';
 import BarraInferior, { type AbaInferior } from './src/components/BarraInferior';
@@ -619,242 +620,252 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     setEtapa('telefone');
   }
 
-  if (booting) {
-    return <AppSkeleton />;
-  }
+  // Telas empurradas deslizam da direita; abas e início fazem fade. Bordas esquerdas voltam onde é seguro.
+  const telaEmpurrada = ['renovacao-nova', 'renovacao', 'web', 'historico-chat', 'nova-consulta', 'finalizacao', 'video-teste'].includes(tela);
+  const chaveTela = booting ? 'boot' : !paciente ? (mostrarLogin ? 'login' : webPage ? 'v-web' : consultaVisitante ? 'v-consulta' : 'visitante') : tela;
+  const voltarPorGesto = !paciente ? undefined
+    : tela === 'renovacao' ? () => { setRenovacaoSelecionada(null); setTela('home'); carregarHome(); }
+    : tela === 'web' && webPage ? () => { const eraRenovacao = webPage.title === 'Renovar receita'; setWebPage(null); setTela('home'); if (eraRenovacao) carregarHome(); }
+    : undefined;
+  const conteudo = (() => {
+    if (booting) {
+      return <AppSkeleton />;
+    }
 
-  if (!paciente && !mostrarLogin && consultaVisitante) {
-    const c = consultaVisitante;
-    return (
-      <NovaConsulta
-        key={`visitante-${c.atendimentoId}`}
-        paciente={c.titular}
-        visitante
-        queixaInicial={c.queixa}
-        atendimentoInicial={{
-          id: c.atendimentoId,
-          etapa: c.etapa === 'pagamento' ? 'triagem' : c.etapa,
-          nome: c.pacienteNome,
-          cpf: c.pacienteCpf,
-          tel: c.titular.tel,
-          email: c.titular.email,
-          data_nascimento: c.pacienteNascimento,
-          atendimento_para_terceiro: c.paraTerceiro,
-          medico_nome: c.medicoNome || null,
-          queixa: c.queixa,
-          pagamento_status: 'confirmado',
-        }}
-        onVoltar={() => setConsultaVisitante(null)}
-        onPerfilAtualizado={() => {}}
-      />
-    );
-  }
-
-  if (paciente && reviewAprovado && especialistasPreview) return <EspecialistasPreview permitido={reviewAprovado} onVoltar={()=>setEspecialistasPreview(false)} />;
-
-  // Renovação de receita do visitante: dentro do app, como para quem está logado.
-  if (!paciente && !mostrarLogin && webPage) {
-    return <InternalWebScreen title={webPage.title} url={webPage.url} onVoltar={() => setWebPage(null)} />;
-  }
-
-  if (!paciente && !mostrarLogin) {
-    return (
-      <Visitante
-        onEntrar={() => setMostrarLogin(true)}
-        onRenovar={() => setWebPage({ title: 'Renovar receita', url: URL_RENOVACAO })}
-        onConsulta={setConsultaVisitante}
-      />
-    );
-  }
-
-  if (!paciente) {
-    // Entrar / primeiro acesso: mesma identidade da jornada (faixa verde, folha clara, um botão por tela).
-    const tituloLogin = etapa === 'telefone' ? 'Entrar' : etapa === 'dados' ? 'Confirme seus dados' : 'Digite o código';
-    const subLogin = etapa === 'telefone'
-      ? 'Use o celular das suas consultas.'
-      : etapa === 'dados'
-        ? 'É seu primeiro acesso neste celular.'
-        : canalEnviado === 'whatsapp'
-          ? `Enviamos pelo WhatsApp para ${emailMascarado}.`
-          : canalEnviado === 'sms'
-            ? `Enviamos por SMS para ${emailMascarado}.`
-            : `Enviamos 6 dígitos para ${emailMascarado || 'seu e-mail'}.`;
-    const opcoesCanal = ([['whatsapp', 'WhatsApp'], ['sms', 'SMS'], ['email', 'E-mail']] as const)
-      .filter(([c]) => canais[c])
-      .map(([valor, rotulo]) => ({ valor, rotulo }));
-    const voltarLogin = etapa === 'telefone' ? (FLUXO_VISITANTE ? () => setMostrarLogin(false) : undefined) : voltarTelefone;
-    return (
-      <TelaJornada cabecalho={<CabecalhoJornada key={etapa} titulo={tituloLogin} sub={subLogin} onVoltar={voltarLogin} />}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-          <ScrollView contentContainerStyle={jornada.pad} keyboardShouldPersistTaps="handled">
-            {etapa === 'telefone' && (
-              <>
-                <Campo rotulo="Celular com DDD" value={telefone} onChangeText={(valor) => setTelefone(formatarTelefone(valor))} placeholder="(98) 99999-9999" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={15} autoFocus returnKeyType="done" onSubmitEditing={continuarComTelefone} />
-                {opcoesCanal.length > 1 ? (
-                  <View style={{ marginTop: 18 }}>
-                    <Text style={jornada.rotulo}>Receber o código por</Text>
-                    <Segmento opcoes={opcoesCanal} valor={canal} onMudar={setCanal} />
-                  </View>
-                ) : null}
-                <BotaoPrincipal seta texto="Continuar" carregando={loading} onPress={continuarComTelefone} />
-                <Text style={jornada.nota}>Primeiro acesso? Confirmamos seus dados antes de mostrar seu histórico.</Text>
-              </>
-            )}
-
-            {etapa === 'dados' && (
-              <>
-                <Campo rotulo="CPF do paciente" value={cpf} onChangeText={(valor) => setCpf(formatarCpf(valor))} placeholder="000.000.000-00" keyboardType="number-pad" maxLength={14} autoFocus />
-                <Campo rotulo={emailOpcional ? 'E-mail (opcional)' : 'E-mail'} value={email} onChangeText={setEmail} placeholder="voce@email.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" dica={emailOpcional ? 'Para receber comprovantes. O código vai pelo ' + (canal === 'sms' ? 'SMS.' : 'WhatsApp.') : 'O código de acesso chega por aqui.'} returnKeyType="send" onSubmitEditing={enviarDadosPrimeiroAcesso} />
-                <BotaoPrincipal texto="Enviar código" carregando={loading} onPress={enviarDadosPrimeiroAcesso} />
-                <LinkSecundario texto="Alterar número" onPress={voltarTelefone} />
-              </>
-            )}
-
-            {etapa === 'codigo' && (
-              <>
-                <Campo rotulo="Código de acesso" value={codigo} onChangeText={(valor) => { if (otpEmValidacao.current) return; const n = digits(valor).slice(0, 6); setCodigo(n); if (n.length === 6) void confirmarCodigo(n); }} placeholder="000000" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} autoFocus style={styles.codigoJornada} />
-                {loading ? <ActivityIndicator color={COR.destaque} /> : null}
-                <View style={styles.loginLinks}>
-                  <LinkSecundario texto="Reenviar código" onPress={() => { if (!loading) void reenviarCodigo(); }} />
-                  <LinkSecundario texto="Alterar número" onPress={voltarTelefone} />
-                </View>
-                {canalEnviado !== 'email' ? (
-                  <View style={styles.loginLinks}>
-                    {canais.sms && canalEnviado !== 'sms' ? <LinkSecundario texto="Receber por SMS" onPress={() => { if (!loading) void reenviarCodigo('sms'); }} /> : null}
-                    <LinkSecundario texto="Receber por e-mail" onPress={() => { if (!loading) void reenviarCodigo('email'); }} />
-                  </View>
-                ) : null}
-              </>
-            )}
-            <Text style={[jornada.nota, { marginTop: 18 }]}>Protegido por sigilo médico.</Text>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </TelaJornada>
-    );
-  }
-
-  if (tela === 'finalizacao') {
-    return (
-      <SafeAreaView style={styles.safe}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 24, gap: 15 }}>
-          <View style={{ width: 58, height: 58, borderRadius: 29, justifyContent: 'center', alignItems: 'center', backgroundColor: '#103f2d' }}>
-            <Text style={{ color: '#5fd4a4', fontSize: 31, fontFamily: fw('700') }}>✓</Text>
-          </View>
-          <Text style={{ fontSize: 29, fontFamily: fw('700'), color: themeColor('#1b1a19', '#f4f4f4') }}>Atendimento finalizado</Text>
-          <Text style={{ fontFamily: FONTE.r, color: themeColor('#716e68', '#adaba6'), fontSize: 15, lineHeight: 23 }}>Obrigado por utilizar a ConsultaJá24h. Você pode consultar seu histórico e os documentos disponíveis a qualquer momento.</Text>
-          <Pressable onPress={() => { onFecharConclusao?.(); setTela('documentos'); void carregarHome(); }} style={{ backgroundColor: '#12a875', paddingVertical: 16, borderRadius: 14, alignItems: 'center', marginTop: 18 }} accessibilityRole="button">
-            <Text style={{ color: '#ffffff', fontFamily: fw('700') }}>Ver meus documentos</Text>
-          </Pressable>
-          <Pressable onPress={() => { void abrirAvaliacaoNaLoja('pos_encerramento', conclusaoAtendimentoId ?? undefined).catch(() => Alert.alert('Avaliar o app', 'Não foi possível abrir a loja agora.')); }} style={[styles.reviewButton, { marginTop: 0, backgroundColor: themeColor('#e8f6ee', '#0c2a20') }]} accessibilityRole="link">
-            <Text style={[styles.reviewButtonText, { color: themeColor('#16714d', '#5fd4a4') }]}>Avaliar o aplicativo</Text>
-          </Pressable>
-          <Pressable onPress={() => { onFecharConclusao?.(); setTela('home'); void carregarHome(); }} style={{ paddingVertical: 15, alignItems: 'center' }} accessibilityRole="button">
-            <Text style={{ color: themeColor('#1b1a19', '#dfdedd'), fontFamily: fw('700') }}>Voltar ao início</Text>
-          </Pressable>
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
-
-  if (tela === 'video-teste' && reviewAprovado) {
-    return <VideoTesteTela permitido={reviewAprovado} onVoltar={() => setTela('perfil')} />;
-  }
-
-  if (tela === 'perfil') {
-    return (
-      <View style={{ flex: 1 }}>
-        <Perfil paciente={paciente} onVoltar={() => setTela('home')} onSair={sair} />
-        {reviewAprovado ? (
-          <Pressable onPress={() => setTela('video-teste')} style={{ margin: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#1f9a59', alignItems: 'center' }}>
-            <Text style={{ color: '#13764a', fontWeight: '600' }}>Ambiente de testes: vídeo</Text>
-          </Pressable>
-        ) : null}
-        <BarraInferior ativa="conta" onSelecionar={irParaAba} />
-      </View>
-    );
-  }
-
-  if (tela === 'nova-consulta') {
-    return <NovaConsulta paciente={paciente} atendimentoInicial={retomarAtendimento} queixaInicial={queixaHome} onVoltar={() => { setRetomarAtendimento(null); setQueixaHome(''); setTela('home'); carregarHome(); }} onPerfilAtualizado={setPaciente} />;
-  }
-
-  if (tela === 'documentos') {
-    return (
-      <View style={{ flex: 1 }}>
-        <DocumentosPaciente documentos={documentos} onVoltar={() => setTela('home')} onAbrirConsulta={(id) => {
-          const item = historico.find((h) => h.id === id) || null;
-          if (item) { setHistoricoOrigem('documentos'); setHistoricoSelecionado(item); setTela('historico-chat'); }
-        }} />
-        <BarraInferior ativa="documentos" onSelecionar={irParaAba} />
-      </View>
-    );
-  }
-
-  if (tela === 'renovacao') {
-    return <RenovacaoAcompanhamento renovacao={renovacaoSelecionada} onVoltar={() => { setRenovacaoSelecionada(null); setTela('home'); carregarHome(); }} onAtualizar={async () => { if (!renovacaoSelecionada?.id) return; const data = await carregarRenovacaoPaciente(renovacaoSelecionada.id); setRenovacaoSelecionada(data.renovacao); await carregarHome(); }} />;
-  }
-
-  if (tela === 'renovacao-nova' && paciente) {
-    return <RenovacaoNova paciente={paciente} renovacoes={renovacoes} onFechar={() => { setTela('home'); carregarHome(); }} onConcluida={(id) => {
-      setTela('renovacao');
-      carregarRenovacaoPaciente(id).then((data) => setRenovacaoSelecionada(data.renovacao)).catch(() => setTela('home'));
-      carregarHome();
-    }} />;
-  }
-
-  if (tela === 'web' && webPage) {
-    return <InternalWebScreen title={webPage.title} url={webPage.url} onVoltar={() => { const eraRenovacao = webPage.title === 'Renovar receita'; setWebPage(null); setTela('home'); if (eraRenovacao) carregarHome(); }} />;
-  }
-
-  if (tela === 'consultas') {
-    return (
-      <View style={{ flex: 1 }}>
-        <ConsultasPaciente
-          historico={historico}
-          atendimentoEmAndamento={atendimentoEmAndamento}
-          onRetomar={(item) => { setRetomarAtendimento(item); setTela('nova-consulta'); }}
-          onAbrir={(item) => { setHistoricoOrigem('consultas'); setHistoricoSelecionado(item); setTela('historico-chat'); }}
+    if (!paciente && !mostrarLogin && consultaVisitante) {
+      const c = consultaVisitante;
+      return (
+        <NovaConsulta
+          key={`visitante-${c.atendimentoId}`}
+          paciente={c.titular}
+          visitante
+          queixaInicial={c.queixa}
+          atendimentoInicial={{
+            id: c.atendimentoId,
+            etapa: c.etapa === 'pagamento' ? 'triagem' : c.etapa,
+            nome: c.pacienteNome,
+            cpf: c.pacienteCpf,
+            tel: c.titular.tel,
+            email: c.titular.email,
+            data_nascimento: c.pacienteNascimento,
+            atendimento_para_terceiro: c.paraTerceiro,
+            medico_nome: c.medicoNome || null,
+            queixa: c.queixa,
+            pagamento_status: 'confirmado',
+          }}
+          onVoltar={() => setConsultaVisitante(null)}
+          onPerfilAtualizado={() => {}}
         />
-        <BarraInferior ativa="consultas" onSelecionar={irParaAba} />
-      </View>
-    );
-  }
+      );
+    }
 
-  if (tela === 'historico-chat' && historicoSelecionado) {
+    if (paciente && reviewAprovado && especialistasPreview) return <EspecialistasPreview permitido={reviewAprovado} onVoltar={()=>setEspecialistasPreview(false)} />;
+
+    // Renovação de receita do visitante: dentro do app, como para quem está logado.
+    if (!paciente && !mostrarLogin && webPage) {
+      return <InternalWebScreen title={webPage.title} url={webPage.url} onVoltar={() => setWebPage(null)} />;
+    }
+
+    if (!paciente && !mostrarLogin) {
+      return (
+        <Visitante
+          onEntrar={() => setMostrarLogin(true)}
+          onRenovar={() => setWebPage({ title: 'Renovar receita', url: URL_RENOVACAO })}
+          onConsulta={setConsultaVisitante}
+        />
+      );
+    }
+
+    if (!paciente) {
+      // Entrar / primeiro acesso: mesma identidade da jornada (faixa verde, folha clara, um botão por tela).
+      const tituloLogin = etapa === 'telefone' ? 'Entrar' : etapa === 'dados' ? 'Confirme seus dados' : 'Digite o código';
+      const subLogin = etapa === 'telefone'
+        ? 'Use o celular das suas consultas.'
+        : etapa === 'dados'
+          ? 'É seu primeiro acesso neste celular.'
+          : canalEnviado === 'whatsapp'
+            ? `Enviamos pelo WhatsApp para ${emailMascarado}.`
+            : canalEnviado === 'sms'
+              ? `Enviamos por SMS para ${emailMascarado}.`
+              : `Enviamos 6 dígitos para ${emailMascarado || 'seu e-mail'}.`;
+      const opcoesCanal = ([['whatsapp', 'WhatsApp'], ['sms', 'SMS'], ['email', 'E-mail']] as const)
+        .filter(([c]) => canais[c])
+        .map(([valor, rotulo]) => ({ valor, rotulo }));
+      const voltarLogin = etapa === 'telefone' ? (FLUXO_VISITANTE ? () => setMostrarLogin(false) : undefined) : voltarTelefone;
+      return (
+        <TelaJornada cabecalho={<CabecalhoJornada key={etapa} titulo={tituloLogin} sub={subLogin} onVoltar={voltarLogin} />}>
+          <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+            <ScrollView contentContainerStyle={jornada.pad} keyboardShouldPersistTaps="handled">
+              {etapa === 'telefone' && (
+                <>
+                  <Campo rotulo="Celular com DDD" value={telefone} onChangeText={(valor) => setTelefone(formatarTelefone(valor))} placeholder="(98) 99999-9999" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={15} autoFocus returnKeyType="done" onSubmitEditing={continuarComTelefone} />
+                  {opcoesCanal.length > 1 ? (
+                    <View style={{ marginTop: 18 }}>
+                      <Text style={jornada.rotulo}>Receber o código por</Text>
+                      <Segmento opcoes={opcoesCanal} valor={canal} onMudar={setCanal} />
+                    </View>
+                  ) : null}
+                  <BotaoPrincipal seta texto="Continuar" carregando={loading} onPress={continuarComTelefone} />
+                  <Text style={jornada.nota}>Primeiro acesso? Confirmamos seus dados antes de mostrar seu histórico.</Text>
+                </>
+              )}
+
+              {etapa === 'dados' && (
+                <>
+                  <Campo rotulo="CPF do paciente" value={cpf} onChangeText={(valor) => setCpf(formatarCpf(valor))} placeholder="000.000.000-00" keyboardType="number-pad" maxLength={14} autoFocus />
+                  <Campo rotulo={emailOpcional ? 'E-mail (opcional)' : 'E-mail'} value={email} onChangeText={setEmail} placeholder="voce@email.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" dica={emailOpcional ? 'Para receber comprovantes. O código vai pelo ' + (canal === 'sms' ? 'SMS.' : 'WhatsApp.') : 'O código de acesso chega por aqui.'} returnKeyType="send" onSubmitEditing={enviarDadosPrimeiroAcesso} />
+                  <BotaoPrincipal texto="Enviar código" carregando={loading} onPress={enviarDadosPrimeiroAcesso} />
+                  <LinkSecundario texto="Alterar número" onPress={voltarTelefone} />
+                </>
+              )}
+
+              {etapa === 'codigo' && (
+                <>
+                  <Campo rotulo="Código de acesso" value={codigo} onChangeText={(valor) => { if (otpEmValidacao.current) return; const n = digits(valor).slice(0, 6); setCodigo(n); if (n.length === 6) void confirmarCodigo(n); }} placeholder="000000" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} autoFocus style={styles.codigoJornada} />
+                  {loading ? <ActivityIndicator color={COR.destaque} /> : null}
+                  <View style={styles.loginLinks}>
+                    <LinkSecundario texto="Reenviar código" onPress={() => { if (!loading) void reenviarCodigo(); }} />
+                    <LinkSecundario texto="Alterar número" onPress={voltarTelefone} />
+                  </View>
+                  {canalEnviado !== 'email' ? (
+                    <View style={styles.loginLinks}>
+                      {canais.sms && canalEnviado !== 'sms' ? <LinkSecundario texto="Receber por SMS" onPress={() => { if (!loading) void reenviarCodigo('sms'); }} /> : null}
+                      <LinkSecundario texto="Receber por e-mail" onPress={() => { if (!loading) void reenviarCodigo('email'); }} />
+                    </View>
+                  ) : null}
+                </>
+              )}
+              <Text style={[jornada.nota, { marginTop: 18 }]}>Protegido por sigilo médico.</Text>
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </TelaJornada>
+      );
+    }
+
+    if (tela === 'finalizacao') {
+      return (
+        <SafeAreaView style={styles.safe}>
+          <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 24, gap: 15 }}>
+            <View style={{ width: 58, height: 58, borderRadius: 29, justifyContent: 'center', alignItems: 'center', backgroundColor: '#103f2d' }}>
+              <Text style={{ color: '#5fd4a4', fontSize: 31, fontFamily: fw('700') }}>✓</Text>
+            </View>
+            <Text style={{ fontSize: 29, fontFamily: fw('700'), color: themeColor('#1b1a19', '#f4f4f4') }}>Atendimento finalizado</Text>
+            <Text style={{ fontFamily: FONTE.r, color: themeColor('#716e68', '#adaba6'), fontSize: 15, lineHeight: 23 }}>Obrigado por utilizar a ConsultaJá24h. Você pode consultar seu histórico e os documentos disponíveis a qualquer momento.</Text>
+            <Pressable onPress={() => { onFecharConclusao?.(); setTela('documentos'); void carregarHome(); }} style={{ backgroundColor: '#12a875', paddingVertical: 16, borderRadius: 14, alignItems: 'center', marginTop: 18 }} accessibilityRole="button">
+              <Text style={{ color: '#ffffff', fontFamily: fw('700') }}>Ver meus documentos</Text>
+            </Pressable>
+            <Pressable onPress={() => { void abrirAvaliacaoNaLoja('pos_encerramento', conclusaoAtendimentoId ?? undefined).catch(() => Alert.alert('Avaliar o app', 'Não foi possível abrir a loja agora.')); }} style={[styles.reviewButton, { marginTop: 0, backgroundColor: themeColor('#e8f6ee', '#0c2a20') }]} accessibilityRole="link">
+              <Text style={[styles.reviewButtonText, { color: themeColor('#16714d', '#5fd4a4') }]}>Avaliar o aplicativo</Text>
+            </Pressable>
+            <Pressable onPress={() => { onFecharConclusao?.(); setTela('home'); void carregarHome(); }} style={{ paddingVertical: 15, alignItems: 'center' }} accessibilityRole="button">
+              <Text style={{ color: themeColor('#1b1a19', '#dfdedd'), fontFamily: fw('700') }}>Voltar ao início</Text>
+            </Pressable>
+          </ScrollView>
+        </SafeAreaView>
+      );
+    }
+
+    if (tela === 'video-teste' && reviewAprovado) {
+      return <VideoTesteTela permitido={reviewAprovado} onVoltar={() => setTela('perfil')} />;
+    }
+
+    if (tela === 'perfil') {
+      return (
+        <View style={{ flex: 1 }}>
+          <Perfil paciente={paciente} onVoltar={() => setTela('home')} onSair={sair} />
+          {reviewAprovado ? (
+            <Pressable onPress={() => setTela('video-teste')} style={{ margin: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#1f9a59', alignItems: 'center' }}>
+              <Text style={{ color: '#13764a', fontWeight: '600' }}>Ambiente de testes: vídeo</Text>
+            </Pressable>
+          ) : null}
+          <BarraInferior ativa="conta" onSelecionar={irParaAba} />
+        </View>
+      );
+    }
+
+    if (tela === 'nova-consulta') {
+      return <NovaConsulta paciente={paciente} atendimentoInicial={retomarAtendimento} queixaInicial={queixaHome} onVoltar={() => { setRetomarAtendimento(null); setQueixaHome(''); setTela('home'); carregarHome(); }} onPerfilAtualizado={setPaciente} />;
+    }
+
+    if (tela === 'documentos') {
+      return (
+        <View style={{ flex: 1 }}>
+          <DocumentosPaciente documentos={documentos} onVoltar={() => setTela('home')} onAbrirConsulta={(id) => {
+            const item = historico.find((h) => h.id === id) || null;
+            if (item) { setHistoricoOrigem('documentos'); setHistoricoSelecionado(item); setTela('historico-chat'); }
+          }} />
+          <BarraInferior ativa="documentos" onSelecionar={irParaAba} />
+        </View>
+      );
+    }
+
+    if (tela === 'renovacao') {
+      return <RenovacaoAcompanhamento renovacao={renovacaoSelecionada} onVoltar={() => { setRenovacaoSelecionada(null); setTela('home'); carregarHome(); }} onAtualizar={async () => { if (!renovacaoSelecionada?.id) return; const data = await carregarRenovacaoPaciente(renovacaoSelecionada.id); setRenovacaoSelecionada(data.renovacao); await carregarHome(); }} />;
+    }
+
+    if (tela === 'renovacao-nova' && paciente) {
+      return <RenovacaoNova paciente={paciente} renovacoes={renovacoes} onFechar={() => { setTela('home'); carregarHome(); }} onConcluida={(id) => {
+        setTela('renovacao');
+        carregarRenovacaoPaciente(id).then((data) => setRenovacaoSelecionada(data.renovacao)).catch(() => setTela('home'));
+        carregarHome();
+      }} />;
+    }
+
+    if (tela === 'web' && webPage) {
+      return <InternalWebScreen title={webPage.title} url={webPage.url} onVoltar={() => { const eraRenovacao = webPage.title === 'Renovar receita'; setWebPage(null); setTela('home'); if (eraRenovacao) carregarHome(); }} />;
+    }
+
+    if (tela === 'consultas') {
+      return (
+        <View style={{ flex: 1 }}>
+          <ConsultasPaciente
+            historico={historico}
+            atendimentoEmAndamento={atendimentoEmAndamento}
+            onRetomar={(item) => { setRetomarAtendimento(item); setTela('nova-consulta'); }}
+            onAbrir={(item) => { setHistoricoOrigem('consultas'); setHistoricoSelecionado(item); setTela('historico-chat'); }}
+          />
+          <BarraInferior ativa="consultas" onSelecionar={irParaAba} />
+        </View>
+      );
+    }
+
+    if (tela === 'historico-chat' && historicoSelecionado) {
+      return (
+        <HistoricoChatPage
+          item={historicoSelecionado}
+          onVoltar={() => { setTela(historicoOrigem === 'documentos' ? 'documentos' : historicoOrigem === 'consultas' ? 'consultas' : 'home'); setHistoricoSelecionado(null); }}
+        />
+      );
+    }
+
     return (
-      <HistoricoChatPage
-        item={historicoSelecionado}
-        onVoltar={() => { setTela(historicoOrigem === 'documentos' ? 'documentos' : historicoOrigem === 'consultas' ? 'consultas' : 'home'); setHistoricoSelecionado(null); }}
+      <PacienteHome
+        paciente={paciente}
+        agendamentos={agendamentos}
+        historico={historico}
+        atendimentoEmAndamento={atendimentoEmAndamento}
+        documentos={documentos}
+        renovacoes={renovacoes}
+        loading={homeLoading}
+        initialScrollOffset={homeScrollOffsetRef.current}
+        onScrollOffset={(y) => { homeScrollOffsetRef.current = y; }}
+        mostrarTudo={mostrarHistoricoCompleto}
+        onMostrarTudo={() => setMostrarHistoricoCompleto((valor) => !valor)}
+        onAtualizar={carregarHome}
+        onPerfil={() => setTela('perfil')}
+        onNovaConsulta={(texto?: string) => { setRetomarAtendimento(null); setQueixaHome(texto || ''); setTela('nova-consulta'); }}
+        onRetomarAtendimento={(item) => { setRetomarAtendimento(item); setTela('nova-consulta'); }}
+        onDocumentos={() => setTela('documentos')}
+        onRenovacao={() => setTela('renovacao-nova')}
+        reviewEspecialistas={reviewAprovado}
+        onEspecialistas={() => { if (reviewAprovado) setEspecialistasPreview(true); }}
+        onAbrirRenovacao={(item) => { setRenovacaoSelecionada(item); setTela('renovacao'); }}
+        onAbrirAtendimento={(item) => { setHistoricoOrigem('home'); setHistoricoSelecionado(item); setTela('historico-chat'); }}
+        onAba={irParaAba}
       />
     );
-  }
-
-  return (
-    <PacienteHome
-      paciente={paciente}
-      agendamentos={agendamentos}
-      historico={historico}
-      atendimentoEmAndamento={atendimentoEmAndamento}
-      documentos={documentos}
-      renovacoes={renovacoes}
-      loading={homeLoading}
-      initialScrollOffset={homeScrollOffsetRef.current}
-      onScrollOffset={(y) => { homeScrollOffsetRef.current = y; }}
-      mostrarTudo={mostrarHistoricoCompleto}
-      onMostrarTudo={() => setMostrarHistoricoCompleto((valor) => !valor)}
-      onAtualizar={carregarHome}
-      onPerfil={() => setTela('perfil')}
-      onNovaConsulta={(texto?: string) => { setRetomarAtendimento(null); setQueixaHome(texto || ''); setTela('nova-consulta'); }}
-      onRetomarAtendimento={(item) => { setRetomarAtendimento(item); setTela('nova-consulta'); }}
-      onDocumentos={() => setTela('documentos')}
-      onRenovacao={() => setTela('renovacao-nova')}
-      reviewEspecialistas={reviewAprovado}
-      onEspecialistas={() => { if (reviewAprovado) setEspecialistasPreview(true); }}
-      onAbrirRenovacao={(item) => { setRenovacaoSelecionada(item); setTela('renovacao'); }}
-      onAbrirAtendimento={(item) => { setHistoricoOrigem('home'); setHistoricoSelecionado(item); setTela('historico-chat'); }}
-      onAba={irParaAba}
-    />
-  );
+  })();
+  return <Transicao chave={chaveTela} tipo={(telaEmpurrada && !!paciente) || chaveTela === 'v-web' || chaveTela === 'v-consulta' ? 'empurrar' : 'fade'} onDeslizarVoltar={voltarPorGesto}>{conteudo}</Transicao>;
 }
 
 function PacienteHome({ reviewEspecialistas, paciente, agendamentos, historico, atendimentoEmAndamento, documentos, renovacoes, loading, initialScrollOffset, onScrollOffset, mostrarTudo, onMostrarTudo, onAtualizar, onPerfil, onNovaConsulta, onRetomarAtendimento, onDocumentos, onRenovacao, onEspecialistas, onAbrirRenovacao, onAbrirAtendimento, onAba }: {
