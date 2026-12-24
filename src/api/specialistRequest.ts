@@ -12,13 +12,14 @@ export function validContact(contact: string) {
   return /^[1-9][0-9][2-9][0-9]{7,8}$/.test(local);
 }
 
-export async function submitRequest(body: RequestBody): Promise<'ok' | 'invalid' | 'retry'> {
+export async function submitRequest(body: RequestBody): Promise<'ok' | 'invalid' | 'retry' | 'unavailable'> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 18000);
   try {
     const response = await fetch(API, {method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body),signal:controller.signal});
     const data = await response.json();
     if (response.ok && data?.ok === true && data.id === body.request_id && data.status === 'pendente') return 'ok';
+    if (response.status === 409 && data?.code === 'ESPECIALISTA_INDISPONIVEL') return 'unavailable';
     return response.status === 400 || response.status === 422 ? 'invalid' : 'retry';
   } catch { return 'retry'; }
   finally { clearTimeout(timeout); }

@@ -35,3 +35,14 @@ test('specialist request sends exact chosen professional and protocol, no paymen
  assert.equal(validContact('00 90000-0001'),false);
  assert.equal(validContact('11912345678'),true);
 });
+
+test('unavailable specialist 409 distinct from uncertain protocol conflict', async()=>{
+ const prior=globalThis.fetch;
+ const body={especialidade:'ginecologia',especialista_id:7,modalidade:'chat',nome:'Paciente Exemplo',contato:'exemplo@example.invalid',preferencia:'noite',consentimento:true,request_id:'aaaaaaaa-0000-4000-8000-000000000111'};
+ try {
+   globalThis.fetch=async()=>new Response(JSON.stringify({ok:false,code:'ESPECIALISTA_INDISPONIVEL'}),{status:409});
+   assert.equal(await submitRequest(body),'unavailable');
+   globalThis.fetch=async()=>new Response(JSON.stringify({ok:false,error:'Protocolo já utilizado.'}),{status:409});
+   assert.equal(await submitRequest(body),'retry');
+ } finally {globalThis.fetch=prior;}
+});

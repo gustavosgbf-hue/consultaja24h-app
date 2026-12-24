@@ -110,6 +110,9 @@ export default function EspecialidadesEmBreve() {
     inFlight.current = false;setBusy(false);
     if (result === 'ok') {
       delete pending.current[key];setName('');setContact('');setConsent(false);setLocked(false);setPage('done');
+    } else if (result === 'unavailable') {
+      delete pending.current[key];setLocked(false);setDoctor(null);setPage('list');setError('Este especialista não está disponível para novas solicitações. Escolha outro profissional ou solicite por especialidade.');
+      void refreshCatalog();
     } else if (result === 'invalid') {
       delete pending.current[key];setLocked(false);setError('Revise os dados e tente novamente.');
     } else {
@@ -145,6 +148,7 @@ export default function EspecialidadesEmBreve() {
               {page==='list'?(
                 <>
                   <Text style={s.hero}>Escolha seu profissional</Text>
+                  {!!error && <Text accessibilityLiveRegion="polite" style={s.error}>{error}</Text>}
                   {catalogState==='loading' && <ActivityIndicator color="#238258"/>}
                   {catalogState==='error' && <View style={s.profile}><View style={s.flex}><Text style={s.body}>Não foi possível atualizar os profissionais agora.</Text><Pressable accessibilityRole="button" onPress={()=>void refreshCatalog()} style={s.retry}><Text style={s.link}>Tentar novamente</Text></Pressable></View></View>}
                   {catalogState==='ready' && professionals.map(professional=>(
