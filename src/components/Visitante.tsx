@@ -21,6 +21,7 @@ import {
   BotaoPrincipal, CabecalhoJornada, Campo, CartaoSelo, COR, FundoMarca, j, LinkSecundario, Logo, Pulso, Segmento, TelaJornada, themeColor,
 } from './Jornada';
 import ThemeToggle from './ThemeToggle';
+import Svg, { Path } from 'react-native-svg';
 import EspecialidadesEmBreve from './EspecialidadesEmBreve';
 import { consultarStatusAtendimento } from '../api/client';
 import { lerAcessoVisitante, limparAcessoVisitante, prepararAcessoVisitante, type AcessoVisitante } from '../auth/guestAccess';
@@ -382,6 +383,20 @@ export default function Visitante({ onEntrar, onConsulta, onRenovar }: {
                   <Text style={v.retomarBtn}>Continuar</Text>
                 </Pressable>
               ) : null}
+              {/* Renovação logo no topo: é um serviço próprio e não pode ficar escondido no fim da tela. */}
+              <Pressable onPress={onRenovar} accessibilityRole="button" accessibilityLabel="Renovar receita" style={({ pressed }) => [v.renova, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}>
+                <View style={v.renovaIcone}>
+                  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+                    <Path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M14 3l5 5M14 3v5h5M19 8v2" stroke="#9AD88C" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+                    <Path d="M20.5 17a3.5 3.5 0 1 1-1.2-2.65M20.5 13.5v2.2h-2.2" stroke="#9AD88C" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+                  </Svg>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={v.renovaT}>Receita acabou?</Text>
+                  <Text style={v.renovaSub}>Renove a receita do remédio de uso contínuo, sem sair de casa.</Text>
+                </View>
+                <View style={v.renovaBtn}><Text style={v.renovaBtnT}>Renovar</Text></View>
+              </Pressable>
               <EspecialidadesEmBreve />
               {['Conte o que sente', 'Pague por Pix ou cartão', 'Converse com o médico'].map((t, i) => (
                 <View key={t} style={v.passoRow}>
@@ -389,10 +404,6 @@ export default function Visitante({ onEntrar, onConsulta, onRenovar }: {
                   <Text style={v.passoT}>{t}</Text>
                 </View>
               ))}
-              <Pressable onPress={onRenovar} style={({ pressed }) => [v.renova, pressed && { opacity: 0.85 }]}>
-                <Text style={[v.passoT, { flex: 1 }]}>Receita acabou?</Text>
-                <Text style={v.renovaBtn}>Renovar</Text>
-              </Pressable>
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -441,9 +452,13 @@ const v = StyleSheet.create({
   numText: { color: COR.destaque, fontSize: 12.5, fontFamily: fw('800') },
   passoT: { color: COR.tinta, fontSize: 15.5, fontFamily: fw('700'), letterSpacing: -0.2 },
   passoD: { fontFamily: FONTE.r, color: COR.apagado, fontSize: 13, marginTop: 2 },
-  renova: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 15, marginTop: 4, backgroundColor: COR.suave },
+  renova: { flexDirection: 'row', alignItems: 'center', gap: 13, borderRadius: 20, padding: 16, marginBottom: 22, backgroundColor: themeColor('#0F3B2B', '#163A2C') },
+  renovaIcone: { width: 46, height: 46, borderRadius: 14, backgroundColor: 'rgba(154,216,140,0.14)', alignItems: 'center', justifyContent: 'center' },
+  renovaT: { color: '#FFFFFF', fontSize: 17, fontFamily: fw('700'), letterSpacing: -0.3 },
+  renovaSub: { color: 'rgba(255,255,255,0.72)', fontSize: 13, lineHeight: 18, fontFamily: fw('400'), marginTop: 3 },
+  renovaBtnT: { color: '#0F2A1F', fontSize: 14.5, fontFamily: fw('700') },
   jaSou: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 15, marginTop: 10, marginBottom: 6, backgroundColor: COR.campo, borderWidth: StyleSheet.hairlineWidth, borderColor: COR.linha },
-  renovaBtn: { color: COR.destaque, fontSize: 14.5, fontFamily: fw('700') },
+  renovaBtn: { backgroundColor: '#9AD88C', borderRadius: 999, paddingHorizontal: 15, paddingVertical: 9 },
   selos: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 14, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: COR.linha },
   selo: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   seloText: { fontFamily: FONTE.r, color: COR.apagado, fontSize: 12.5 },
