@@ -2,13 +2,13 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { validContact, submitRequest, type Specialty, type Modality, type Period, type RequestBody } from '../api/specialistRequest';
-import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { COR, themeColor } from './Jornada';
 import { fw } from '../theme/fontes';
 
 type Icone = 'endocrino' | 'psiquiatria' | 'gineco';
 
-/** Ícones de traço fino, no mesmo estilo: tireoide, cérebro e símbolo feminino. */
+/** Ícones de traço fino, no mesmo estilo: frasco, cérebro e símbolo feminino. */
 function EspecialidadeIcone({ tipo }: { tipo: Icone }) {
   const cor = themeColor('#2E6A4F', '#9AD88C');
   const traco = { stroke: cor, strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
@@ -16,10 +16,10 @@ function EspecialidadeIcone({ tipo }: { tipo: Icone }) {
     <View style={s.icone} accessible={false}>
       <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
         {tipo === 'endocrino' ? (
-          // Tireoide: dois lobos ovais que se tocam no meio.
+          // Frasco de laboratório (exames hormonais).
           <>
-            <Ellipse {...traco} cx={8.4} cy={12} rx={3.9} ry={6.2} />
-            <Ellipse {...traco} cx={15.6} cy={12} rx={3.9} ry={6.2} />
+            <Path {...traco} d="M10 2v7.31L4.5 19.2A1.9 1.9 0 0 0 6.16 22h11.68a1.9 1.9 0 0 0 1.66-2.8L14 9.31V2" />
+            <Path {...traco} d="M8.5 2h7M7 16h10" />
           </>
         ) : tipo === 'psiquiatria' ? (
           <>
