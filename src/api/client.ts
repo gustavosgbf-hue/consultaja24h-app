@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import * as FileSystem from 'expo-file-system/legacy';
 import { getSessionToken } from '../auth/session';
 import { chaveDoAtendimento, registrarChaveVisitante } from '../auth/guestAccess';
 import { getAndroidAttributionPayload } from '../attribution/installAttribution';
@@ -500,4 +501,59 @@ export function isContaTeste(tel?: string | null) {
 }
 export async function encerrarTesteBeta() {
   return postJson<{ ok: boolean; encerrados: number }>('/api/paciente/beta/encerrar', {}, true);
+}
+
+// ── Renovação de receita nativa: as mesmas rotas do site, com os dados da conta logada ──
+export type DadosRenovacao = {
+  nome: string; tel: string; cpf: string; data_nascimento: string; email?: string;
+  medicamentos: string; questionario: Record<string, string>;
+};
+
+export async function criarRenovacao(dados: DadosRenovacao) {
+  return postJson<{ ok: boolean; atendimentoId: number; valorCentavos: number }>('/api/renovacao/criar-pre', {
+    ...dados, tipo_renovacao: 'digital', ads: { utm_source: 'app', attribution_stage: 'touch' },
+  });
+}
+
+export async function enviarReceitaAnterior(atendimentoId: number, arquivo: { uri: string; nome: string; tipo: string }) {
+  // O fetch do Expo não aceita {uri,name,type} no FormData: envia pelo uploadAsync, como os anexos do chat.
+  const permitidas = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+  const extDe = (v: string) => (v.split('?')[0].split('.').pop() || '').toLowerCase();
+  const ext = permitidas.find((e) => e === extDe(arquivo.nome)) || (arquivo.tipo.includes('pdf') ? 'pdf' : arquivo.tipo.includes('png') ? 'png' : arquivo.tipo.includes('webp') ? 'webp' : 'jpg');
+  let uri = arquivo.uri;
+  // O backend valida pela extensão do nome do arquivo, que o uploadAsync tira do caminho.
+  if (extDe(uri) !== ext) {
+    const destino = `${FileSystem.cacheDirectory}receita-${Date.now()}.${ext}`;
+    await FileSystem.copyAsync({ from: uri, to: destino });
+    uri = destino;
+  }
+  const result = await FileSystem.uploadAsync(`${API_BASE_URL}/api/renovacao/upload-anexo`, uri, {
+    httpMethod: 'POST',
+    uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+    fieldName: 'arquivo',
+    mimeType: arquivo.tipo || (ext === 'pdf' ? 'application/pdf' : 'image/jpeg'),
+    parameters: { atendimentoId: String(atendimentoId), tipo_anexo: 'receita_anterior' },
+  });
+  let data: any = {};
+  try { data = result.body ? JSON.parse(result.body) : {}; } catch { data = {}; }
+  if (result.status < 200 || result.status >= 300 || !data?.ok) throw new Error(typeof data?.error === 'string' ? data.error : 'Não foi possível enviar a receita anterior.');
+  return data as { ok: boolean; url: string };
+}
+
+export async function gerarPixRenovacao(atendimentoId: number, nome: string, cpf: string, email?: string) {
+  return postJson<{ ok: boolean; order_id: string; qr_code_text: string; valor: number }>('/api/renovacao/pagbank/order', { atendimentoId, nome, cpf, email });
+}
+
+export async function criarCartaoRenovacao(atendimentoId: number) {
+  return postJson<{ ok: boolean; sessionId: string; clientSecret: string; already_paid?: boolean }>('/api/renovacao/stripe/checkout-session', { atendimentoId, app: true });
+}
+
+export async function verificarCartaoRenovacao(sessionId: string) {
+  const response = await fetch(`${API_BASE_URL}/api/renovacao/stripe/session-status?session_id=${encodeURIComponent(sessionId)}`);
+  return parseJson<{ ok: boolean; paid: boolean }>(response);
+}
+
+export async function statusRenovacao(atendimentoId: number) {
+  const response = await fetch(`${API_BASE_URL}/api/renovacao/${atendimentoId}/status`);
+  return parseJson<{ ok: boolean; status: string; pagamento_status: string }>(response);
 }

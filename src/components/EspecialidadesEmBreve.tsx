@@ -7,19 +7,21 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { COR, themeColor } from './Jornada';
 import { fw } from '../theme/fontes';
 
-function EspecialidadeIcone({ tipo }: { tipo: 'endocrino' | 'psiquiatria' | 'gineco' }) {
+type Icone = 'endocrino' | 'psiquiatria' | 'gineco';
+
+/** Ícones de traço fino, no mesmo estilo visual da home. */
+function EspecialidadeIcone({ tipo }: { tipo: Icone }) {
+  const cor = themeColor('#2E6A4F', '#9AD88C');
+  const traco = { stroke: cor, strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
   return (
     <View style={s.icone} accessible={false}>
-      <Svg width={19} height={19} viewBox="0 0 24 24" fill="none">
+      <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
         {tipo === 'endocrino' ? (
-          <>
-            <Path d="M12 5v14M12 10c-2.8-4.1-8-3.4-8 .7 0 3.6 3.5 5.7 8 3.1m0-3.8c2.8-4.1 8-3.4 8 .7 0 3.6-3.5 5.7-8 3.1" stroke="#238258" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
-            <Circle cx={12} cy={12} r={1.5} fill="#238258" />
-          </>
-        ) : tipo === 'gineco' ? (
-          <><Circle cx={12} cy={8} r={5} stroke="#238258" strokeWidth={1.7}/><Path d="M12 13v8M8.5 17h7" stroke="#238258" strokeWidth={1.7} strokeLinecap="round"/></>
+          <><Path {...traco} d="M10 2v7.31L4.5 19.2A1.9 1.9 0 0 0 6.16 22h11.68a1.9 1.9 0 0 0 1.66-2.8L14 9.31V2" /><Path {...traco} d="M8.5 2h7M7 16h10" /></>
+        ) : tipo === 'psiquiatria' ? (
+          <><Path {...traco} d="M12 5a3 3 0 1 0-6 .13 4 4 0 0 0-2.52 5.77 4 4 0 0 0 .55 6.59A4 4 0 1 0 12 18Z" /><Path {...traco} d="M12 5a3 3 0 1 1 6 .13 4 4 0 0 1 2.52 5.77 4 4 0 0 1-.55 6.59A4 4 0 1 1 12 18Z" /><Path {...traco} d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4M12 5v13" /></>
         ) : (
-          <Path d="M9 20H5v-5l-2-1.4L5 9a7.5 7.5 0 1 1 11 9v2h-4m1-12.5c0-2 3.5-2.5 4.2 0 .7-2.5 4.2-2 4.2 0 0 2.3-4.2 4.5-4.2 4.5S13 9.8 13 7.5Z" stroke="#238258" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+          <><Circle {...traco} cx={12} cy={9} r={5} /><Path {...traco} d="M12 14v7M9 18h6" /></>
         )}
       </Svg>
     </View>
@@ -130,11 +132,11 @@ export default function EspecialidadesEmBreve() {
       </View>
       <Text style={s.descricao}>Médicos com RQE, por chat ou vídeo.</Text>
       <View style={s.lista}>
-        {(Object.keys(specialties) as Specialty[]).map(key=>(
-          <Pressable key={key} accessibilityRole="button" accessibilityLabel={specialties[key].name} onPress={()=>open(key)} style={({pressed})=>[s.item,pressed&&s.pressed]}>
+        {(Object.keys(specialties) as Specialty[]).map((key,i)=>(
+          <Pressable key={key} accessibilityRole="button" accessibilityLabel={specialties[key].name} onPress={()=>open(key)} style={({pressed})=>[s.item,i>0&&s.itemDivisor,pressed&&s.pressed]}>
             <EspecialidadeIcone tipo={specialties[key].icon}/>
             <Text style={s.nome}>{specialties[key].name}</Text>
-            <Svg width={17} height={17} viewBox="0 0 24 24" fill="none" accessible={false}><Path d="m9 5 7 7-7 7" stroke="#238258" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"/></Svg>
+            <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" accessible={false}><Path d="m9 5 7 7-7 7" stroke={COR.apagado as string} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"/></Svg>
           </Pressable>
         ))}
       </View>
@@ -226,17 +228,19 @@ export default function EspecialidadesEmBreve() {
 }
 
 const s = StyleSheet.create({
-  cartao:{backgroundColor:COR.campo,borderRadius:18,borderWidth:StyleSheet.hairlineWidth,borderColor:COR.linha,padding:15,marginBottom:14},
+  // Lista vertical com ícones generosos, como no desenho aprovado da home.
+  cartao:{marginBottom:18},
   cabecalhoEspecialistas:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},
-  titulo:{color:COR.tinta,fontFamily:fw('700'),fontSize:17,letterSpacing:-.35},
+  titulo:{color:COR.tinta,fontFamily:fw('700'),fontSize:19,letterSpacing:-.4},
   contagemEspecialistas:{paddingHorizontal:9,paddingVertical:5,borderRadius:99,backgroundColor:themeColor('#E6F4E3','#20392d')},
   contagemTexto:{color:themeColor('#238258','#a7d9b7'),fontFamily:fw('700'),fontSize:11.5},
-  descricao:{color:COR.apagado,fontFamily:fw('400'),fontSize:13,lineHeight:18,marginTop:6,marginBottom:12},
+  descricao:{color:COR.apagado,fontFamily:fw('400'),fontSize:14,lineHeight:19,marginTop:4,marginBottom:6},
   lista:{flexDirection:'column',gap:0},
-  item:{width:'100%',minHeight:62,flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8,paddingRight:4,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:COR.linha},
-  icone:{width:32,height:32,borderRadius:9,marginLeft:3,backgroundColor:themeColor('#E6F4E3','#CDEDDC'),alignItems:'center',justifyContent:'center'},
-  nome:{flex:1,color:COR.tinta,fontFamily:fw('600'),fontSize:15},
-  pressed:{opacity:.83,transform:[{scale:.985}]},
+  item:{width:'100%',minHeight:68,flexDirection:'row',alignItems:'center',gap:14,paddingVertical:10},
+  itemDivisor:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:COR.linha},
+  icone:{width:46,height:46,borderRadius:14,backgroundColor:themeColor('#E1EEDD','#1A3327'),alignItems:'center',justifyContent:'center'},
+  nome:{flex:1,color:COR.tinta,fontFamily:fw('700'),fontSize:17,letterSpacing:-.3},
+  pressed:{opacity:.68},
   safe:{flex:1,backgroundColor:COR.papel},
   flex:{flex:1},
   sheet:{padding:20,paddingBottom:44,gap:12},

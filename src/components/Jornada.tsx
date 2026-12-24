@@ -61,8 +61,9 @@ export function Logo({ tamanho = 20 }: { tamanho?: number }) {
 export const PASSOS = ['Seus dados', 'Pagamento', 'Triagem'] as const;
 
 // Faixa verde com voltar, logo, tema, progresso animado e título.
-export function CabecalhoJornada({ passo, titulo, sub, onVoltar }: {
+export function CabecalhoJornada({ passo, passos = PASSOS, titulo, sub, onVoltar }: {
   passo?: number;
+  passos?: readonly string[];
   titulo: string;
   sub?: string;
   onVoltar?: () => void;
@@ -91,8 +92,8 @@ export function CabecalhoJornada({ passo, titulo, sub, onVoltar }: {
         <ThemeToggle sobreVerde />
       </View>
       {passo ? (
-        <View style={j.progresso} accessibilityLabel={`Passo ${passo} de ${PASSOS.length}, ${PASSOS[passo - 1]}`}>
-          {PASSOS.map((p, i) => (
+        <View style={j.progresso} accessibilityLabel={`Passo ${passo} de ${passos.length}, ${passos[passo - 1]}`}>
+          {passos.map((p, i) => (
             <View key={p} style={j.barra}>
               {i < passo - 1 ? <View style={j.barraCheia} /> : null}
               {i === passo - 1 ? <Animated.View style={[j.barraCheia, { width: largura }]} /> : null}
