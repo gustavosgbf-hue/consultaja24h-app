@@ -3,8 +3,8 @@
  * Usa as mesmas rotas do site: criar-pre, upload da receita anterior, Pix PagBank e cartão Stripe.
  * Quem está logado não digita nome, CPF nem telefone de novo; o histórico de renovações sugere o remédio.
  */
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Animated, AppState, Easing, LayoutAnimation, PanResponder, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
@@ -44,9 +44,58 @@ function dataParaBr(v?: string | null) { const m = String(v || '').match(/^(\d{4
 
 function Escolha({ texto, ativo, onPress }: { texto: string; ativo: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: ativo }} style={({ pressed }) => [r.escolha, ativo && r.escolhaOn, pressed && { opacity: 0.8 }]}>
+    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: ativo }} style={({ pressed }) => [r.escolha, ativo && r.escolhaOn, pressed && { opacity: 0.85 }]}>
       <Text style={[r.escolhaT, ativo && r.escolhaTOn]}>{texto}</Text>
     </Pressable>
+  );
+}
+
+function TipoReceitaCard({ item, active, onPress }: { item: typeof TIPOS[number]; active: boolean; onPress: () => void }) {
+  const scale = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    Animated.spring(scale, { toValue: active ? 1.012 : 1, damping: 16, stiffness: 260, mass: .7, useNativeDriver: true }).start();
+  }, [active, scale]);
+  return (
+    <Animated.View style={{ transform:[{scale}] }}>
+      <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{checked:active}}
+        style={({pressed})=>[r.tipoCard,active&&r.tipoCardOn,pressed&&{opacity:.88}]}>
+        <View style={[r.tipoCor,{backgroundColor:item.cor},item.id==='nao_sei'&&r.tipoCorVazia]} />
+        <View style={{flex:1}}>
+          <Text style={r.tipoT}>{item.titulo}</Text>
+          <Text style={r.tipoSub}>{item.sub}</Text>
+        </View>
+        <View style={[r.radio,active&&r.radioOn]}>{active?<View style={r.radioMiolo}/>:null}</View>
+        {active?<View pointerEvents="none" style={r.tipoShine}/>:null}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/** Lista de tipos com um anel de seleção que desliza de um cartão para o outro. */
+function ListaTipos({ tipo, onEscolher }: { tipo: string; onEscolher: (id: string) => void }) {
+  const posicoes = useRef<Record<string, { y: number; h: number }>>({});
+  const y = useRef(new Animated.Value(0)).current;
+  const h = useRef(new Animated.Value(74)).current;
+  const visivel = useRef(new Animated.Value(0)).current;
+  const mover = (id: string, animar: boolean) => {
+    const p = posicoes.current[id];
+    if (!p) return;
+    if (!animar) { y.setValue(p.y); h.setValue(p.h); }
+    else {
+      Animated.spring(y, { toValue: p.y, damping: 19, stiffness: 230, mass: 0.75, useNativeDriver: false }).start();
+      Animated.spring(h, { toValue: p.h, damping: 19, stiffness: 230, mass: 0.75, useNativeDriver: false }).start();
+    }
+    Animated.timing(visivel, { toValue: 1, duration: 180, useNativeDriver: false }).start();
+  };
+  return (
+    <View style={{ gap: 9 }}>
+      {tipo ? <Animated.View pointerEvents="none" style={[r.anel, { top: y, height: h, opacity: visivel }]} /> : null}
+      {TIPOS.map((t) => (
+        <View key={t.id} onLayout={(e) => { const { y: py, height } = e.nativeEvent.layout; posicoes.current[t.id] = { y: py, h: height }; if (t.id === tipo) mover(t.id, false); }}>
+          <TipoReceitaCard item={t} active={tipo === t.id} onPress={() => { const primeiro = !tipo; onEscolher(t.id); mover(t.id, !primeiro); }} />
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -81,6 +130,33 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
   const confirmado = useRef(false);
+  const stageMotion = useRef(new Animated.Value(1)).current;
+  const swipeX = useRef(new Animated.Value(0)).current;
+  const previousStage = useRef(etapa);
+  const voltarRef = useRef<() => void>(() => {});
+
+  // Troca de etapa com slide curto, fade e spring, sem bloquear a rolagem vertical.
+  useEffect(() => {
+    if (previousStage.current !== etapa) {
+      const ordem: Etapa[] = ['tipo','remedio','tratamento','dados','pagamento','pronto'];
+      const forward = ordem.indexOf(etapa) >= ordem.indexOf(previousStage.current);
+      previousStage.current = etapa;
+      stageMotion.setValue(0);
+      Animated.spring(stageMotion, {toValue:1, damping:20, stiffness:190, mass:.72, useNativeDriver:true}).start();
+      swipeX.setValue(forward ? 14 : -14);
+      Animated.timing(swipeX, {toValue:0,duration:260,easing:Easing.out(Easing.cubic),useNativeDriver:true}).start();
+    }
+  }, [etapa,stageMotion,swipeX]);
+
+  const swipeBack = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_event, gesture) => gesture.dx > 48 && gesture.dx > Math.abs(gesture.dy) * 1.35,
+    onPanResponderMove: (_event, gesture) => { if (gesture.dx > 0) swipeX.setValue(Math.min(gesture.dx * .42, 72)); },
+    onPanResponderRelease: (_event, gesture) => {
+      if (gesture.dx > 92 || gesture.vx > .75) voltarRef.current();
+      Animated.spring(swipeX,{toValue:0,damping:18,stiffness:220,useNativeDriver:true}).start();
+    },
+    onPanResponderTerminate: () => Animated.spring(swipeX,{toValue:0,damping:18,stiffness:220,useNativeDriver:true}).start(),
+  }), [swipeX]);
 
   // Remédios das renovações anteriores do mesmo CPF e celular, para repetir com um toque.
   const anteriores = Array.from(new Set(renovacoes.map((x) => String(x.medicamento || '').trim()).filter((m) => m.length >= 3))).slice(0, 3);
@@ -186,6 +262,7 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
     const i = ordem.indexOf(etapa);
     if (i <= 0 || etapa === 'pronto') onFechar(); else setEtapa(ordem[i - 1]);
   };
+  voltarRef.current = voltar;
   const passo = { tipo: 1, remedio: 2, tratamento: 3, dados: 4, pagamento: 5, pronto: undefined }[etapa];
   const titulo = { tipo: 'Renovar receita', remedio: 'Seu remédio', tratamento: 'Sobre o tratamento', dados: 'Confira seus dados', pagamento: 'Pagamento', pronto: 'Pedido enviado' }[etapa];
   const sub = {
@@ -200,31 +277,24 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
   return (
     <TelaJornada cabecalho={<CabecalhoJornada key={etapa} passo={passo} passos={PASSOS} titulo={titulo} sub={sub} onVoltar={etapa === 'pronto' ? undefined : voltar} />}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={j.pad} keyboardShouldPersistTaps="handled">
+        <Animated.View style={{flex:1,opacity:stageMotion,transform:[{translateX:Animated.add(swipeX,stageMotion.interpolate({inputRange:[0,1],outputRange:[12,0]}))},{translateY:stageMotion.interpolate({inputRange:[0,1],outputRange:[7,0]})}]}} {...swipeBack.panHandlers}>
+        <ScrollView contentContainerStyle={j.pad} keyboardShouldPersistTaps="handled" scrollEventThrottle={16}>
           {etapa === 'tipo' && (
             <>
               {anteriores.length ? (
                 <View style={{ marginBottom: 10 }}>
                   <Text style={j.rotulo}>Renovar de novo</Text>
                   {anteriores.map((m) => (
-                    <Pressable key={m} onPress={() => { setRemedio(m); if (!tipo) setTipo('nao_sei'); setEtapa('remedio'); }} style={({ pressed }) => [r.repetir, pressed && { opacity: 0.8 }]} accessibilityRole="button">
+                    <Pressable key={m} onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setRemedio(m); if (!tipo) setTipo('nao_sei'); setEtapa('remedio'); }} style={({ pressed }) => [r.repetir, pressed && r.repetirPressed]} accessibilityRole="button">
+                      <View style={r.repetirIcon}><Text style={r.repetirIconText}>Rx</Text></View>
                       <Text style={r.repetirT} numberOfLines={2}>{m}</Text>
-                      <Text style={r.repetirSeta}>›</Text>
+                      <Text style={r.repetirSeta}>↗</Text>
                     </Pressable>
                   ))}
                   <Text style={[j.rotulo, { marginTop: 18 }]}>Ou escolha o tipo de receita</Text>
                 </View>
               ) : null}
-              {TIPOS.map((t, i) => (
-                <Pressable key={t.id} onPress={() => setTipo(t.id)} accessibilityRole="radio" accessibilityState={{ checked: tipo === t.id }} style={({ pressed }) => [r.tipo, i > 0 && r.tipoDiv, pressed && { opacity: 0.8 }]}>
-                  <View style={[r.tipoCor, { backgroundColor: t.cor }, t.id === 'nao_sei' && r.tipoCorVazia]} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={r.tipoT}>{t.titulo}</Text>
-                    <Text style={r.tipoSub}>{t.sub}</Text>
-                  </View>
-                  <View style={[r.radio, tipo === t.id && r.radioOn]}>{tipo === t.id ? <View style={r.radioMiolo} /> : null}</View>
-                </Pressable>
-              ))}
+              <ListaTipos tipo={tipo} onEscolher={setTipo} />
               {tipo === 'azul' || tipo === 'amarela' ? <Text style={j.dica}>Para receitas azul e amarela, o médico pode pedir informações adicionais. A forma de emissão segue as regras vigentes.</Text> : null}
               <BotaoPrincipal seta texto="Continuar" desativado={!tipo} onPress={() => setEtapa('remedio')} />
             </>
@@ -337,14 +407,18 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
           )}
           {ocupado && etapa === 'pagamento' ? <ActivityIndicator style={{ marginTop: 12 }} color={COR.destaque as string} /> : null}
         </ScrollView>
+        </Animated.View>
       </KeyboardAvoidingView>
     </TelaJornada>
   );
 }
 
 const r = StyleSheet.create({
-  tipo: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
-  tipoDiv: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: COR.linha },
+  anel: { position:'absolute', left:0, right:0, borderRadius:18, borderWidth:2, borderColor:themeColor('#2E8A5E','#9AD88C'), zIndex:2 },
+  tipoDiv: { borderTopWidth:StyleSheet.hairlineWidth, borderTopColor:COR.linha },
+  tipoCard: { minHeight:74, flexDirection:'row', alignItems:'center', gap:13, paddingHorizontal:14, paddingVertical:12, borderRadius:18, backgroundColor:COR.campo, borderWidth:1, borderColor:COR.linha, overflow:'hidden' },
+  tipoCardOn: { backgroundColor:themeColor('#F1FAF0','#17291f'), shadowColor:'#4DAD79', shadowOpacity:.14, shadowRadius:12, shadowOffset:{width:0,height:5}, elevation:2 },
+  tipoShine: {position:'absolute',top:0,left:0,right:0,height:1,backgroundColor:'rgba(255,255,255,0.72)'},
   tipoCor: { width: 10, height: 40, borderRadius: 5, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(120,135,128,0.45)' },
   tipoCorVazia: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: COR.linha },
   tipoT: { color: COR.tinta, fontSize: 16.5, fontFamily: fw('700'), letterSpacing: -0.2 },
@@ -352,7 +426,10 @@ const r = StyleSheet.create({
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.6, borderColor: COR.linha, alignItems: 'center', justifyContent: 'center' },
   radioOn: { borderColor: COR.destaque },
   radioMiolo: { width: 11, height: 11, borderRadius: 6, backgroundColor: COR.destaque },
-  repetir: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 15, borderRadius: 16, backgroundColor: COR.suave, marginTop: 8 },
+  repetir: { flexDirection:'row', alignItems:'center', gap:11, padding:13, borderRadius:17, backgroundColor:themeColor('rgba(230,244,227,0.88)','rgba(27,61,45,0.72)'), marginTop:8, borderWidth:1, borderColor:themeColor('rgba(91,163,117,0.24)','rgba(139,221,134,0.20)') },
+  repetirPressed:{transform:[{scale:.985}],opacity:.86},
+  repetirIcon:{width:38,height:38,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:themeColor('rgba(255,255,255,0.78)','rgba(255,255,255,0.10)'),borderWidth:1,borderColor:'rgba(255,255,255,0.45)'},
+  repetirIconText:{fontSize:12,fontFamily:fw('800'),color:COR.destaque},
   repetirT: { flex: 1, color: COR.tinta, fontSize: 15, fontFamily: fw('600') },
   repetirSeta: { color: COR.destaque, fontSize: 24, fontFamily: fw('400') },
   multi: { height: 96, paddingTop: 14, textAlignVertical: 'top' },
