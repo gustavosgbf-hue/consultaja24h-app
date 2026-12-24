@@ -67,6 +67,7 @@ import { aceitarAvisos, deveMostrarConsentimento, dispensarAvisos, registrarCart
 import ThemeToggle from './src/components/ThemeToggle';
 import Visitante, { type ConsultaVisitante } from './src/components/Visitante';
 import { BotaoPrincipal, CabecalhoJornada, Campo, Chips, Segmento, COR, j as jornada, LinkSecundario, Logo, Pulso, TelaJornada } from './src/components/Jornada';
+import RenovacaoNova from './src/components/RenovacaoNova';
 import EspecialistasPreview from './src/components/EspecialistasPreview';
 import EspecialidadesEmBreve from './src/components/EspecialidadesEmBreve';
 import BarraInferior, { type AbaInferior } from './src/components/BarraInferior';
@@ -98,7 +99,7 @@ Se houver um sinal de alarme importante, deixe isso claro sem alarmismo e ainda 
 Nunca presuma ausência de alergias, medicamentos, comorbidades ou gestação: se não foram perguntados ou respondidos, escreva "Não informado". Preserve o relato original e não transforme suposições em fatos. Depois que a solicitação de documento tiver sido respondida, NÃO faça outra pergunta. Responda exatamente começando por TRIAGEM_CONCLUIDA: e depois gere um resumo clínico objetivo com: Queixa principal; Tempo/evolução; Intensidade/febre; Sintomas associados; Alergias; Comorbidades; Medicações em uso; Sinais de alarme; Solicitação/observações.
 Nunca use o prefixo TRIAGEM_CONCLUIDA: antes de ter feito pelo menos uma pergunta clínica adicional e antes de o paciente responder sobre atestado/receita/declaração/outro documento.`;
 
-type Tela = 'home' | 'finalizacao' | 'perfil' | 'nova-consulta' | 'documentos' | 'historico-chat' | 'web' | 'renovacao' | 'consultas' | 'video-teste';
+type Tela = 'home' | 'finalizacao' | 'perfil' | 'nova-consulta' | 'documentos' | 'historico-chat' | 'web' | 'renovacao' | 'renovacao-nova' | 'consultas' | 'video-teste';
 
 // Fluxo de visitante (sem login na entrada). Em teste nesta branch.
 const FLUXO_VISITANTE = true;
@@ -793,6 +794,14 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     return <RenovacaoAcompanhamento renovacao={renovacaoSelecionada} onVoltar={() => { setRenovacaoSelecionada(null); setTela('home'); carregarHome(); }} onAtualizar={async () => { if (!renovacaoSelecionada?.id) return; const data = await carregarRenovacaoPaciente(renovacaoSelecionada.id); setRenovacaoSelecionada(data.renovacao); await carregarHome(); }} />;
   }
 
+  if (tela === 'renovacao-nova' && paciente) {
+    return <RenovacaoNova paciente={paciente} renovacoes={renovacoes} onFechar={() => { setTela('home'); carregarHome(); }} onConcluida={(id) => {
+      setTela('renovacao');
+      carregarRenovacaoPaciente(id).then((data) => setRenovacaoSelecionada(data.renovacao)).catch(() => setTela('home'));
+      carregarHome();
+    }} />;
+  }
+
   if (tela === 'web' && webPage) {
     return <InternalWebScreen title={webPage.title} url={webPage.url} onVoltar={() => { const eraRenovacao = webPage.title === 'Renovar receita'; setWebPage(null); setTela('home'); if (eraRenovacao) carregarHome(); }} />;
   }
@@ -838,7 +847,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
       onNovaConsulta={(texto?: string) => { setRetomarAtendimento(null); setQueixaHome(texto || ''); setTela('nova-consulta'); }}
       onRetomarAtendimento={(item) => { setRetomarAtendimento(item); setTela('nova-consulta'); }}
       onDocumentos={() => setTela('documentos')}
-      onRenovacao={() => { setWebPage({ title: 'Renovar receita', url: URL_RENOVACAO }); setTela('web'); }}
+      onRenovacao={() => setTela('renovacao-nova')}
       reviewEspecialistas={reviewAprovado}
       onEspecialistas={() => { if (reviewAprovado) setEspecialistasPreview(true); }}
       onAbrirRenovacao={(item) => { setRenovacaoSelecionada(item); setTela('renovacao'); }}

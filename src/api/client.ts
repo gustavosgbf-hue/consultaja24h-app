@@ -501,3 +501,42 @@ export function isContaTeste(tel?: string | null) {
 export async function encerrarTesteBeta() {
   return postJson<{ ok: boolean; encerrados: number }>('/api/paciente/beta/encerrar', {}, true);
 }
+
+// ── Renovação de receita nativa: as mesmas rotas do site, com os dados da conta logada ──
+export type DadosRenovacao = {
+  nome: string; tel: string; cpf: string; data_nascimento: string; email?: string;
+  medicamentos: string; questionario: Record<string, string>;
+};
+
+export async function criarRenovacao(dados: DadosRenovacao) {
+  return postJson<{ ok: boolean; atendimentoId: number; valorCentavos: number }>('/api/renovacao/criar-pre', {
+    ...dados, tipo_renovacao: 'digital', ads: { utm_source: 'app', attribution_stage: 'touch' },
+  });
+}
+
+export async function enviarReceitaAnterior(atendimentoId: number, arquivo: { uri: string; nome: string; tipo: string }) {
+  const form = new FormData();
+  form.append('arquivo', { uri: arquivo.uri, name: arquivo.nome, type: arquivo.tipo } as unknown as Blob);
+  form.append('atendimentoId', String(atendimentoId));
+  form.append('tipo_anexo', 'receita_anterior');
+  const response = await fetch(`${API_BASE_URL}/api/renovacao/upload-anexo`, { method: 'POST', body: form });
+  return parseJson<{ ok: boolean; url: string }>(response);
+}
+
+export async function gerarPixRenovacao(atendimentoId: number, nome: string, cpf: string, email?: string) {
+  return postJson<{ ok: boolean; order_id: string; qr_code_text: string; valor: number }>('/api/renovacao/pagbank/order', { atendimentoId, nome, cpf, email });
+}
+
+export async function criarCartaoRenovacao(atendimentoId: number) {
+  return postJson<{ ok: boolean; sessionId: string; clientSecret: string; already_paid?: boolean }>('/api/renovacao/stripe/checkout-session', { atendimentoId, app: true });
+}
+
+export async function verificarCartaoRenovacao(sessionId: string) {
+  const response = await fetch(`${API_BASE_URL}/api/renovacao/stripe/session-status?session_id=${encodeURIComponent(sessionId)}`);
+  return parseJson<{ ok: boolean; paid: boolean }>(response);
+}
+
+export async function statusRenovacao(atendimentoId: number) {
+  const response = await fetch(`${API_BASE_URL}/api/renovacao/${atendimentoId}/status`);
+  return parseJson<{ ok: boolean; status: string; pagamento_status: string }>(response);
+}
