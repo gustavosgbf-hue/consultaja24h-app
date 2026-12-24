@@ -46,8 +46,8 @@ function ProfilePhoto({doctor}: {doctor: Specialist}) {
 }
 /** Perfis fixos (ids negativos): aparecem enquanto o médico não está no catálogo V4. A solicitação vai sem especialista_id. */
 const FIXOS: Specialist[] = [
+  {id:-2,especialidade:'endocrinologia',nome_exibicao:'Dr. Jonathan Oliveira de Medeiros',crm:'1097270',uf:'RJ',rqe:'34202 · RQE 44825',foto_url:'https://consultaja24h.com.br/assets/especialistas/jonathan.jpg',modalidades:[{id:'chat',valor_centavos:11990},{id:'video',valor_centavos:19990}]},
   {id:-1,especialidade:'endocrinologia',nome_exibicao:'Dra. Mariana J. Franco',crm:'236748',uf:'SP',rqe:'136829',foto_url:'https://arquivos.consultaja24h.com.br/especialistas/11_1774627222500.jpg',modalidades:[{id:'chat',valor_centavos:25000},{id:'video',valor_centavos:27000}]},
-  {id:-2,especialidade:'endocrinologia',nome_exibicao:'Dr. Jonathan Oliveira de Medeiros',crm:'1097270',uf:'RJ',rqe:'44825',modalidades:[{id:'chat',valor_centavos:11990},{id:'video',valor_centavos:19990}]},
   {id:-3,especialidade:'psiquiatria',nome_exibicao:'Dr. Augusto Cézar de Carvalho Souza',crm:'5409',uf:'MA',rqe:'2351',foto_url:'https://consultaja24h.com.br/assets/especialistas/augusto.jpg',modalidades:[{id:'chat',valor_centavos:11990},{id:'video',valor_centavos:19990}]},
   {id:-4,especialidade:'ginecologia',nome_exibicao:'Dra. Margareth Menezes Siqueira',crm:'55650',uf:'SP',rqe:'138824',modalidades:[{id:'chat',valor_centavos:11990},{id:'video',valor_centavos:19990}]},
 ];
@@ -58,6 +58,8 @@ const PRIVACY = 'https://consultaja24h.com.br/privacy';
 /** Solicitação manual de horário; sem checkout, dados clínicos ou eventos de analytics. */
 export default function EspecialidadesEmBreve() {
   const [selected, setSelected] = useState<Specialty | null>(null);
+  const [todos, setTodos] = useState(false);
+  const [filtro, setFiltro] = useState<Specialty | 'todos'>('todos');
   const [page, setPage] = useState<'list'|'profile'|'form'|'done'>('list');
   const [catalog, setCatalog] = useState<Specialist[]>([]);
   const [catalogState, setCatalogState] = useState<'loading'|'ready'|'error'>('loading');
@@ -85,12 +87,18 @@ export default function EspecialidadesEmBreve() {
     try {setCatalog(await fetchSpecialistCatalog());setCatalogState('ready');}
     catch {setCatalog([]);setCatalogState('error');}
   }
+  function abrirTodos() {
+    setTodos(true);setFiltro('todos');setSelected('endocrinologia');setDoctor(null);setPage('list');setError('');
+    if(catalogState !== 'loading') void refreshCatalog();
+  }
   function open(specialty: Specialty) {
+    setTodos(false);
     setSelected(specialty);setDoctor(null);setPage('list');setError('');
     if(catalogState !== 'loading') void refreshCatalog();
   }
   function choose(specialty: Specialty, professional: Specialist|null) {
     const prior = pending.current[`${specialty}:${professional?.id ?? 'general'}`];
+    if(todos) setSelected(specialty);
     setDoctor(professional);setPage(prior ? 'form':'profile');
     setModality(prior?.modalidade ?? professional?.modalidades[0]?.id ?? 'chat');
     setName(prior?.nome ?? '');setContact(prior?.contato ?? '');
@@ -99,7 +107,7 @@ export default function EspecialidadesEmBreve() {
   }
   function close() {
     if (inFlight.current) return;
-    setSelected(null);setDoctor(null);setPage('list');setName('');setContact('');setConsent(false);setError('');
+    setSelected(null);setTodos(false);setDoctor(null);setPage('list');setName('');setContact('');setConsent(false);setError('');
     setLocked(false);
   }
   async function send() {
@@ -131,8 +139,8 @@ export default function EspecialidadesEmBreve() {
     }
   }
 
-  const doCatalogo = catalog.filter(d=>d.especialidade===selected);
-  const professionals = [...doCatalogo, ...FIXOS.filter(f=>f.especialidade===selected&&!doCatalogo.some(d=>nomeBase(d.nome_exibicao)===nomeBase(f.nome_exibicao)))];
+  const todosProf = [...catalog, ...FIXOS.filter(f=>!catalog.some(d=>nomeBase(d.nome_exibicao)===nomeBase(f.nome_exibicao)))];
+  const professionals = todos ? todosProf.filter(d=>filtro==='todos'||d.especialidade===filtro) : todosProf.filter(d=>d.especialidade===selected);
   const modes = doctor ? doctor.modalidades : generalOptions;
   return (
     <View style={s.cartao} testID="especialidades-em-breve">
@@ -150,12 +158,17 @@ export default function EspecialidadesEmBreve() {
           </Pressable>
         ))}
       </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Ver todos os especialistas" onPress={abrirTodos} style={({pressed})=>[s.verTodos,pressed&&s.pressed]}>
+        <View style={s.pilha}>{FIXOS.map((d,i)=><View key={d.id} style={[s.mini,i>0&&{marginLeft:-9}]}>{d.foto_url?<Image source={{uri:d.foto_url}} style={s.miniFoto}/>:<Text style={s.miniTexto}>{d.nome_exibicao.replace(/^dra?\.?\s+/i,'').split(/\s+/).slice(0,2).map(n=>n[0]).join('')}</Text>}</View>)}</View>
+        <Text style={[s.nome,s.flex]}>Ver todos os especialistas</Text>
+        <View style={s.contador}><Text style={s.contadorTexto}>{FIXOS.length}</Text></View>
+      </Pressable>
       <Modal visible={!!selected} transparent={false} animationType="slide" onRequestClose={close}>
         <SafeAreaView style={s.safe}>
           <KeyboardAvoidingView style={s.flex} behavior={Platform.OS==='ios'?'padding':undefined}>
             <ScrollView contentContainerStyle={s.sheet} keyboardShouldPersistTaps="handled">
               <View style={s.top}>
-                <Text accessibilityRole="header" style={s.titulo}>{selected && specialties[selected].name}</Text>
+                <Text accessibilityRole="header" style={s.titulo}>{todos && page==='list' ? 'Especialistas' : selected && specialties[selected].name}</Text>
                 <Pressable accessibilityRole="button" accessibilityLabel="Fechar" disabled={busy} onPress={close} style={s.close}>
                   <Svg width={20} height={20} viewBox="0 0 24 24" fill="none"><Path d="m6 6 12 12M18 6 6 18" stroke="#238258" strokeWidth={2} strokeLinecap="round"/></Svg>
                 </Pressable>
@@ -163,18 +176,21 @@ export default function EspecialidadesEmBreve() {
               {page==='list'?(
                 <>
                   <Text style={s.hero}>Escolha seu profissional</Text>
+                  {todos && <View style={s.chips}>{(['todos', ...Object.keys(specialties)] as (Specialty|'todos')[]).map(f=>(
+                    <Pressable key={f} accessibilityRole="button" accessibilityState={{selected:filtro===f}} onPress={()=>setFiltro(f)} style={[s.chip,filtro===f&&s.chipOn]}><Text style={[s.chipText,filtro===f&&s.chipTextOn]}>{f==='todos'?'Todos':specialties[f].name}</Text></Pressable>
+                  ))}</View>}
                   {!!error && <Text accessibilityLiveRegion="polite" style={s.error}>{error}</Text>}
                   {catalogState==='loading' && <ActivityIndicator color="#238258"/>}
                   {catalogState==='error' && !professionals.length && <View style={s.profile}><View style={s.flex}><Text style={s.body}>Não foi possível atualizar os profissionais agora.</Text><Pressable accessibilityRole="button" onPress={()=>void refreshCatalog()} style={s.retry}><Text style={s.link}>Tentar novamente</Text></Pressable></View></View>}
                   {catalogState!=='loading' && professionals.map(professional=>(
-                    <Pressable key={professional.id} accessibilityRole="button" accessibilityLabel={professional.nome_exibicao} onPress={()=>selected&&choose(selected,professional)} style={({pressed})=>[s.profile,pressed&&s.pressed]}>
+                    <Pressable key={professional.id} accessibilityRole="button" accessibilityLabel={professional.nome_exibicao} onPress={()=>choose(professional.especialidade,professional)} style={({pressed})=>[s.profile,pressed&&s.pressed]}>
                       <ProfilePhoto doctor={professional}/>
-                      <View style={s.flex}><Text style={s.professionalName}>{professional.nome_exibicao}</Text><Text style={s.body}>{selected && specialties[selected].name}</Text><Text style={s.verified}>Ver perfil e modalidades</Text></View>
+                      <View style={s.flex}><Text style={s.professionalName}>{professional.nome_exibicao}</Text><Text style={s.body}>{specialties[professional.especialidade].name}</Text><Text style={s.verified}>Ver perfil e modalidades</Text></View>
                       <Svg width={17} height={17} viewBox="0 0 24 24" fill="none" accessible={false}><Path d="m9 5 7 7-7 7" stroke="#238258" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"/></Svg>
                     </Pressable>
                   ))}
                   {catalogState==='ready' && !professionals.length && <Text style={s.body}>Ainda não há profissionais disponíveis para escolha direta. Você pode enviar uma solicitação para nossa equipe, sem compromisso.</Text>}
-                  {catalogState!=='loading' && <Pressable accessibilityRole="button" onPress={()=>selected&&choose(selected,null)} style={s.cta}><Text style={s.ctaText}>Solicitar consulta por especialidade</Text></Pressable>}
+                  {catalogState!=='loading' && !todos && <Pressable accessibilityRole="button" onPress={()=>selected&&choose(selected,null)} style={s.cta}><Text style={s.ctaText}>Solicitar consulta por especialidade</Text></Pressable>}
                 </>
               ):page==='done'?(
                 <View style={s.success}>
@@ -238,6 +254,18 @@ export default function EspecialidadesEmBreve() {
 }
 
 const s = StyleSheet.create({
+  verTodos:{flexDirection:'row',alignItems:'center',gap:12,marginTop:14,padding:12,borderRadius:18,borderWidth:1,borderColor:COR.linha,backgroundColor:COR.campo},
+  pilha:{flexDirection:'row'},
+  mini:{width:32,height:32,borderRadius:10,overflow:'hidden',borderWidth:2,borderColor:themeColor('#ffffff','#121a16'),backgroundColor:COR.suave,alignItems:'center',justifyContent:'center'},
+  miniFoto:{width:'100%',height:'100%'},
+  miniTexto:{fontSize:10,fontFamily:fw('800'),color:COR.destaque},
+  contador:{minWidth:28,height:28,paddingHorizontal:8,borderRadius:14,backgroundColor:COR.destaque,alignItems:'center',justifyContent:'center'},
+  contadorTexto:{color:'#fff',fontFamily:fw('800'),fontSize:13},
+  chips:{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:4},
+  chip:{paddingHorizontal:13,paddingVertical:8,borderRadius:999,borderWidth:1,borderColor:COR.linha,backgroundColor:COR.campo},
+  chipOn:{backgroundColor:COR.destaque,borderColor:COR.destaque},
+  chipText:{color:COR.tinta,fontSize:13.5,fontFamily:fw('600')},
+  chipTextOn:{color:'#fff'},
   // Lista vertical com ícones generosos, como no desenho aprovado da home.
   cartao:{marginBottom:18},
   cabecalhoEspecialistas:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},
