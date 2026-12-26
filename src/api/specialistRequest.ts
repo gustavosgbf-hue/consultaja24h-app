@@ -1,4 +1,5 @@
-export type Specialty = 'endocrinologia' | 'psiquiatria' | 'ginecologia';
+/** Slug from the published specialty catalog; backend validates the published area. */
+export type Specialty = string;
 export type Modality = 'chat' | 'video';
 export type Period = 'manha' | 'tarde' | 'noite' | 'qualquer';
 export type RequestBody = { especialidade: Specialty; modalidade: Modality; nome: string; contato: string; preferencia: Period; consentimento: true; request_id: string; especialista_id?: number };
