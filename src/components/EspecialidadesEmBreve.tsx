@@ -7,7 +7,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { COR, themeColor } from './Jornada';
 import { fw } from '../theme/fontes';
 
-type Icone = 'endocrino' | 'psiquiatria' | 'gineco';
+type Icone = 'endocrino' | 'psiquiatria' | 'gineco' | 'ortopedia';
 
 /** Ícones de traço fino, no mesmo estilo visual da home. */
 function EspecialidadeIcone({ tipo }: { tipo: Icone }) {
@@ -20,6 +20,8 @@ function EspecialidadeIcone({ tipo }: { tipo: Icone }) {
           <><Path {...traco} d="M10 2v7.31L4.5 19.2A1.9 1.9 0 0 0 6.16 22h11.68a1.9 1.9 0 0 0 1.66-2.8L14 9.31V2" /><Path {...traco} d="M8.5 2h7M7 16h10" /></>
         ) : tipo === 'psiquiatria' ? (
           <><Path {...traco} d="M12 5a3 3 0 1 0-6 .13 4 4 0 0 0-2.52 5.77 4 4 0 0 0 .55 6.59A4 4 0 1 0 12 18Z" /><Path {...traco} d="M12 5a3 3 0 1 1 6 .13 4 4 0 0 1 2.52 5.77 4 4 0 0 1-.55 6.59A4 4 0 1 1 12 18Z" /><Path {...traco} d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4M12 5v13" /></>
+        ) : tipo === 'ortopedia' ? (
+          <Path {...traco} d="M7 7a2.6 2.6 0 1 1 3-3l10 10a2.6 2.6 0 1 1-3 3 2.6 2.6 0 1 1-3 3L4 10a2.6 2.6 0 1 1 3-3Z" />
         ) : (
           <><Circle {...traco} cx={12} cy={9} r={5} /><Path {...traco} d="M12 14v7M9 18h6" /></>
         )}
@@ -32,6 +34,7 @@ const specialties = {
   endocrinologia: { name: 'Endocrinologia', icon: 'endocrino' },
   psiquiatria: { name: 'Psiquiatria', icon: 'psiquiatria' },
   ginecologia: { name: 'Ginecologia', icon: 'gineco' },
+  ortopedia: { name: 'Ortopedia', icon: 'ortopedia' },
 } as const;
 const periods: { id: Period; label: string }[] = [{id:'manha',label:'Manhã'}, {id:'tarde',label:'Tarde'}, {id:'noite',label:'Noite'}, {id:'qualquer',label:'Qualquer'}];
 const labels: Record<Modality,string> = {chat:'Chat',video:'Videochamada + chat'};
@@ -50,6 +53,7 @@ const FIXOS: (Specialist & {micro?: string})[] = [
   {id:-1,micro:'Endocrinologia pelo Hospital Santa Marcelina (SP)',especialidade:'endocrinologia',nome_exibicao:'Dra. Mariana J. Franco',crm:'236748',uf:'SP',rqe:'136829',foto_url:'https://arquivos.consultaja24h.com.br/especialistas/11_1774627222500.jpg',bio:"Sou médica formada pela Universidade Anhembi Morumbi (SP), com especialização em Clínica Médica pelo Hospital do Servidor Público Estadual de São Paulo e Endocrinologia pelo Hospital Santa Marcelina (SP).\n\nAcredito em uma medicina centrada no paciente, com escuta ativa, atenção genuína e cuidado individualizado. Busco compreender não apenas as queixas, mas o contexto de cada pessoa, valorizando uma abordagem completa e humanizada.\n\nMinhas consultas são conduzidas com responsabilidade e propósito: cada orientação e prescrição é pensada de forma criteriosa, respeitando as particularidades de cada paciente, como se fosse único. Meu objetivo é promover saúde de forma consistente, acolhedora e baseada em evidências.",modalidades:[{id:'chat',valor_centavos:25000},{id:'video',valor_centavos:27000}]},
   {id:-3,especialidade:'psiquiatria',nome_exibicao:'Dr. Augusto Cézar de Carvalho Souza',crm:'5409',uf:'MA',rqe:'2351',foto_url:'https://consultaja24h.com.br/assets/especialistas/augusto.jpg',modalidades:[{id:'chat',valor_centavos:11990},{id:'video',valor_centavos:19990}]},
   {id:-4,especialidade:'ginecologia',nome_exibicao:'Dra. Margareth Menezes Siqueira',crm:'55650',uf:'SP',rqe:'138824',modalidades:[{id:'chat',valor_centavos:11990},{id:'video',valor_centavos:19990}]},
+  {id:-5,especialidade:'ortopedia',nome_exibicao:'Dr. Jetro da Silva Torquato Costa',crm:'42892',uf:'SC',rqe:'29148',modalidades:[{id:'chat',valor_centavos:11990},{id:'video',valor_centavos:19990}]},
 ];
 const nomeBase = (n: string) => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^dra?\.?\s+/,'').trim();
 
