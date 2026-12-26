@@ -8,7 +8,7 @@ export type Specialist = {
 };
 
 const API = 'https://triagem-api.onrender.com/api/especialistas/v4/catalogo';
-const SPECIALTIES: Specialty[] = ['endocrinologia', 'psiquiatria', 'ginecologia'];
+const SPECIALTIES: Specialty[] = ['endocrinologia', 'psiquiatria', 'ginecologia', 'ortopedia'];
 function boundedString(value: unknown, max: number): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
