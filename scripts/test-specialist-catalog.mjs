@@ -19,6 +19,14 @@ test('authoritative vitrine accepts new specialties and keeps distinct doctors i
  assert.equal(resolveCatalog(parsed,'ready',FIXOS),parsed);
  assert.throws(()=>parseCatalog({ok:false,especialistas:[doc]}));
 });
+test('non-bookable video-only profile retains explicit interest modality and no appointment id',()=>{
+ const raw={...cardio,modalidades:[{id:'video',valor_centavos:29990}],prices:{chat:'R$ 119,90',video:'R$ 299,90'}};
+ const [parsed]=parseCatalog({ok:true,especialistas:[raw]});
+ assert.equal(parsed.id,undefined);
+ assert.equal(parsed.agendavel,false);
+ assert.deepEqual(parsed.modalidades,[{id:'video',valor_centavos:29990}]);
+ assert.deepEqual(specialtyInterestOptions([parsed],'cardiologia'),[{id:'video',valor_centavos:29990}]);
+});
 test('fallback is exactly the five fixed doctors, only on errors; authoritative empty never restores them',()=>{
  assert.deepEqual(FIXOS.map(d=>d.nome_exibicao),['Dr. Jonathan Oliveira de Medeiros','Dra. Mariana J. Franco','Dr. Augusto Cézar de Carvalho Souza','Dra. Margareth Menezes Siqueira','Dr. Jetro da Silva Torquato Costa']);
  assert.deepEqual(resolveCatalog([], 'loading',FIXOS),[]);
