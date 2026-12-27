@@ -491,7 +491,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
   }
 
   function confirmarReabertura() {
-    Alert.alert('Solicitar reabertura?', 'Solicite apenas se houve falha de comunicação na consulta original. É permitido um pedido em até 30 minutos após o encerramento. O médico pode avaliá-lo em até 24 horas. Não é uma nova consulta nem um pedido de novos documentos. Para urgências, procure atendimento presencial.', [
+    Alert.alert('Solicitar reabertura?', 'Solicite apenas se houve falha de comunicação na consulta original. É permitido um pedido em até 2 horas após o encerramento. O médico pode avaliá-lo em até 24 horas. Não é uma nova consulta nem um pedido de novos documentos. Para urgências, procure atendimento presencial.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Confirmo e solicito', onPress: () => { void solicitarReabertura(); } },
     ]);
@@ -728,7 +728,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
           <View style={styles.reaberturaCard} accessibilityLiveRegion="polite">
             {reabertura?.pode_solicitar ? <>
               <Text style={styles.reaberturaTitle}>Houve falha de comunicação?</Text>
-              <Text style={styles.reaberturaText}>Você pode solicitar uma única reabertura em até 30 minutos após o encerramento, somente para falhas de comunicação na consulta original. Não inclui nova consulta ou documentos não emitidos.</Text>
+              <Text style={styles.reaberturaText}>Você pode solicitar uma única reabertura em até 2 horas após o encerramento, somente para falhas de comunicação na consulta original. Não inclui nova consulta ou documentos não emitidos.</Text>
               <Pressable
                 onPress={confirmarReabertura}
                 disabled={enviandoReabertura}
