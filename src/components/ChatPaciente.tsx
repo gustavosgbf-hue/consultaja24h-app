@@ -348,6 +348,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
   const [mensagens, setMensagens] = useState<MensagemChatV2[]>([]);
   const [jaEncerrado, setJaEncerrado] = useState(false);
   const [reabertura, setReabertura] = useState<ReaberturaPaciente | null>(null);
+  const [reaberturaConsultada, setReaberturaConsultada] = useState(false);
   const [erroReabertura, setErroReabertura] = useState('');
   const [enviandoReabertura, setEnviandoReabertura] = useState(false);
   const [medicoServidor, setMedicoServidor] = useState<string | null>(null);
@@ -413,6 +414,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
     versaoReaberturaRef.current += 1;
     setMedicoServidor(null);
     setReabertura(null);
+    setReaberturaConsultada(false);
     setErroReabertura('');
     setEnviandoReabertura(false);
     solicitandoRef.current = false;
@@ -436,6 +438,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
       } catch {
         if (ativo && !solicitandoRef.current && versao === versaoReaberturaRef.current) setReabertura(null);
       } finally {
+        if (ativo && versao === versaoReaberturaRef.current) setReaberturaConsultada(true);
         checando = false;
       }
     }
@@ -488,7 +491,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
   }
 
   function confirmarReabertura() {
-    Alert.alert('Solicitar reabertura?', 'O médico responsável avaliará o pedido. A conversa só será liberada após a aprovação. É permitido um pedido por atendimento. Para urgências, procure atendimento presencial.', [
+    Alert.alert('Solicitar reabertura?', 'Solicite apenas se houve falha de comunicação na consulta original. É permitido um pedido em até 30 minutos após o encerramento. O médico pode avaliá-lo em até 24 horas. Não é uma nova consulta nem um pedido de novos documentos. Para urgências, procure atendimento presencial.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Solicitar', onPress: () => { void solicitarReabertura(); } },
     ]);
@@ -680,7 +683,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
             <View style={styles.notice}>
               <Text style={styles.noticeText}>{leituraEfetiva ? 'Esta conversa foi encerrada e permanece disponível para consulta e acesso aos documentos.' : 'Você está falando diretamente com o profissional responsável pelo seu atendimento.'}</Text>
             </View>
-            {avaliavel && leituraEfetiva ? <AvaliacaoConsulta atendimentoId={atendimentoId} medicoNome={nomeMedico} /> : null}
+            {avaliavel && leituraEfetiva && reaberturaConsultada && reabertura?.status !== 'aceita' ? <AvaliacaoConsulta atendimentoId={atendimentoId} medicoNome={nomeMedico} /> : null}
             {mensagens.length === 0 ? (
               <View style={styles.empty}><Text style={styles.emptyTitle}>Conversa iniciada</Text><Text style={styles.emptyText}>Envie uma mensagem quando quiser complementar alguma informação.</Text></View>
             ) : mensagens.map((m) => {
@@ -724,8 +727,8 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
         {!loading && (reabertura?.pode_solicitar || reabertura?.status === 'pendente' || reabertura?.status === 'recusada' || reabertura?.status === 'expirada' || (reabertura?.status === 'aceita' && !reaberturaAtiva) || erroReabertura) ? (
           <View style={styles.reaberturaCard} accessibilityLiveRegion="polite">
             {reabertura?.pode_solicitar ? <>
-              <Text style={styles.reaberturaTitle}>Precisa complementar este atendimento?</Text>
-              <Text style={styles.reaberturaText}>Você pode solicitar uma reabertura ao médico responsável em até 48 horas após o encerramento.</Text>
+              <Text style={styles.reaberturaTitle}>Houve falha de comunicação?</Text>
+              <Text style={styles.reaberturaText}>Você pode solicitar uma única reabertura em até 30 minutos após o encerramento, somente para falhas de comunicação na consulta original. Não inclui nova consulta ou documentos não emitidos.</Text>
               <Pressable
                 onPress={confirmarReabertura}
                 disabled={enviandoReabertura}
@@ -738,7 +741,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
             </> : null}
             {reabertura?.status === 'pendente' ? <>
               <Text style={styles.reaberturaTitle}>Solicitação em análise</Text>
-              <Text style={styles.reaberturaText}>Aguarde a decisão do médico responsável. A conversa continua encerrada até a aprovação.</Text>
+              <Text style={styles.reaberturaText}>O médico responsável pode avaliar o pedido em até 24 horas. A conversa continua encerrada até a aprovação.</Text>
             </> : null}
             {reabertura?.status === 'recusada' ? <>
               <Text style={styles.reaberturaTitle}>Reabertura não autorizada</Text>
