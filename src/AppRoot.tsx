@@ -24,6 +24,8 @@ import AtendimentoAtual from './components/AtendimentoAtual';
 import AtendimentoEmAndamentoCard from './components/AtendimentoEmAndamentoCard';
 import { observarToquesEmPush, registrarPushDoPaciente } from './notifications/push';
 import { emitPushNavigation } from './navigation/pushNavigation';
+import { carregarReaberturaPaciente } from './api/chatV2';
+import { idPushReabertura } from './api/reaberturaState';
 import { initializeAndroidAttribution } from './attribution/installAttribution';
 import { trackIosEvent } from './attribution/iosTelemetry';
 import { tentarAvaliacaoAposEncerramento } from './storeReview';
@@ -183,6 +185,23 @@ export default function AppRoot() {
       const kind = String(data.kind || '');
       const atendimentoId = Number(data.atendimentoId || 0);
       if (!atendimentoId) return;
+
+      if (kind === 'reabertura') {
+        const id = idPushReabertura(data);
+        if (!id) return;
+        try {
+          // Um payload push jamais concede acesso. A API verifica a sessão e o atendimento.
+          const estado = await carregarReaberturaPaciente(id);
+          if (!ativo || estado?.status !== 'aceita') return;
+          setModoAtendimento(false);
+          setMostrarInicio(true);
+          setConclusaoAtendimentoId(null);
+          emitPushNavigation({ kind: 'reabertura', atendimentoId: id });
+        } catch {
+          // Sem acesso, o histórico autenticado continua sendo a entrada.
+        }
+        return;
+      }
 
       if (kind === 'renovacao') {
         setModoAtendimento(false);

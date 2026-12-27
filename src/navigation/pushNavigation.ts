@@ -1,5 +1,6 @@
 export type PushNavigationAction =
   | { kind: 'chat'; atendimentoId: number }
+  | { kind: 'reabertura'; atendimentoId: number }
   | { kind: 'renovacao'; atendimentoId: number; documentoUrl?: string | null };
 
 type Handler = (action: PushNavigationAction) => void;
