@@ -25,7 +25,7 @@ import AtendimentoEmAndamentoCard from './components/AtendimentoEmAndamentoCard'
 import { observarToquesEmPush, registrarPushDoPaciente } from './notifications/push';
 import { emitPushNavigation } from './navigation/pushNavigation';
 import { carregarReaberturaPaciente } from './api/chatV2';
-import { idPushReabertura } from './api/reaberturaState';
+import { classificarEncerramento, idPushReabertura } from './api/reaberturaState';
 import { initializeAndroidAttribution } from './attribution/installAttribution';
 import { trackIosEvent } from './attribution/iosTelemetry';
 import { tentarAvaliacaoAposEncerramento } from './storeReview';
@@ -116,8 +116,18 @@ export default function AppRoot() {
               const encerrado = await consultarStatusAtendimento(atendimentoIdRef.current);
               if (!ativo) return;
               if (String(encerrado.atendimento?.status || '').toLowerCase() === 'encerrado') {
-                setConclusaoAtendimentoId(atendimentoIdRef.current);
-                void tentarAvaliacaoAposEncerramento(atendimentoIdRef.current);
+                const idEncerrado = atendimentoIdRef.current;
+                const tipoEncerramento = await classificarEncerramento(idEncerrado, carregarReaberturaPaciente);
+                if (!ativo) return;
+                if (tipoEncerramento === 'original') {
+                  setConclusaoAtendimentoId(idEncerrado);
+                  void tentarAvaliacaoAposEncerramento(idEncerrado);
+                } else {
+                  // A reabertura usa o mesmo atendimento; não repetir finalização, nem avaliações.
+                  setConclusaoAtendimentoId((anterior) => anterior === idEncerrado ? null : anterior);
+                  setModoAtendimento(false);
+                  setMostrarInicio(true);
+                }
               } else if (etapaRef.current === 'chat' && !chatFechadoManualRef.current && !['cancelado', 'expirado'].includes(String(encerrado.atendimento?.status || '').toLowerCase())) {
                 return;
               }

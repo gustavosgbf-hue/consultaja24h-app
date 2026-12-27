@@ -34,3 +34,26 @@ export function idPushReabertura(data: Record<string, unknown>): number | null {
   const id = Number(raw);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
+
+// Canonical attendance status remains closed throughout an accepted reopening.
+// Explicit old API unsupported (null) retains original closure behavior.
+// A transient error is not proof of an original closure: do not repeat optional prompts.
+export async function classificarEncerramento(
+  atendimentoId: number,
+  carregar: (id: number) => Promise<ReaberturaPaciente | null>,
+  timeoutMs = 2500,
+): Promise<'original' | 'reabertura' | 'incerto'> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const estado = await Promise.race([
+      carregar(atendimentoId),
+      new Promise<undefined>((resolve) => { timer = setTimeout(() => resolve(undefined), timeoutMs); }),
+    ]);
+    if (estado === undefined) return 'incerto';
+    return estado?.status === 'aceita' ? 'reabertura' : 'original';
+  } catch {
+    return 'incerto';
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
