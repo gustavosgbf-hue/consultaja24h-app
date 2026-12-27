@@ -51,7 +51,9 @@ export async function carregarReaberturaPaciente(atendimentoId: number): Promise
   const response = await fetch(urlReabertura(atendimentoId), { headers: auth });
   // Compatível com a API anterior: não mostrar opção sem suporte explícito.
   if ([404, 405, 501].includes(response.status)) return null;
-  return parseReabertura(await parseJson<unknown>(response));
+  const estado = parseReabertura(await parseJson<unknown>(response));
+  if (!estado) throw new Error('Estado de reabertura inválido.');
+  return estado;
 }
 
 export async function solicitarReaberturaPaciente(atendimentoId: number): Promise<ReaberturaPaciente> {

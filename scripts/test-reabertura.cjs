@@ -14,7 +14,7 @@ function load(rel, modules = {}, globals = {}) {
   }, ...globals });
   return exports;
 }
-const state = load('src/api/reaberturaState.ts');
+const state = load('src/api/reaberturaState.ts', {}, {setTimeout,clearTimeout});
 const response = (status, open = false, eligible = false) => ({ok:true,reabertura:{status,chat_aberto:open,pode_solicitar:eligible}});
 test('unsupported, malformed and unknown capability fail closed', () => {
   for (const data of [undefined, {}, {ok:true}, {ok:true,reabertura:{status:'disponivel',pode_solicitar:true}}, response('inventada',true,true)]) {
@@ -77,6 +77,7 @@ test('old API is hidden; denial and malformed request never enable chat',async()
   await assert.rejects(denied.solicitarReaberturaPaciente(77),/Acesso negado/);
   const malformed=api('test',null,async()=>new Response('{}'));
   await assert.rejects(malformed.solicitarReaberturaPaciente(77),/confirmar/);
+  await assert.rejects(malformed.carregarReaberturaPaciente(77),/inválido/);
 });
 
 test('closure classification preserves original/old API and suppresses accepted active or reclosed', async()=>{
@@ -84,6 +85,7 @@ test('closure classification preserves original/old API and suppresses accepted 
   assert.equal(await state.classificarEncerramento(77,async()=>null),'original');
   for (const open of [true,false]) assert.equal(await state.classificarEncerramento(77,async()=>state.parseReabertura(response('aceita',open))),'reabertura');
   assert.equal(await state.classificarEncerramento(77,async()=>{throw Error('offline');}),'incerto');
+  assert.equal(await state.classificarEncerramento(77,()=>new Promise(()=>{}),5),'incerto');
   const root=fs.readFileSync(path.join(__dirname,'..','src/AppRoot.tsx'),'utf8');
   assert.match(root,/if \(tipoEncerramento === 'original'\) \{\s*setConclusaoAtendimentoId\(idEncerrado\);\s*void tentarAvaliacaoAposEncerramento\(idEncerrado\);\s*\} else/);
 });

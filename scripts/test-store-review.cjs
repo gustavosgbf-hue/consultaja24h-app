@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const code = ts.transpileModule(fs.readFileSync('src/storeReview.ts','utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }}).outputText;
 const stateCode = ts.transpileModule(fs.readFileSync('src/api/reaberturaState.ts','utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-const stateExports={}; vm.runInNewContext(stateCode,{exports:stateExports});
+const stateExports={}; vm.runInNewContext(stateCode,{exports:stateExports,setTimeout,clearTimeout});
 function setup({id=77,status='encerrado',payment='confirmado',available=true,backgroundDuringDelay=false,reabertura=null,reaberturaAtDelay=null,erroReabertura=false}={}) {
   const stored = new Map(), events=[], requests=[], links=[], appState={currentState:'active'};
   const modules={

@@ -41,11 +41,19 @@ export function idPushReabertura(data: Record<string, unknown>): number | null {
 export async function classificarEncerramento(
   atendimentoId: number,
   carregar: (id: number) => Promise<ReaberturaPaciente | null>,
+  timeoutMs = 2500,
 ): Promise<'original' | 'reabertura' | 'incerto'> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const estado = await carregar(atendimentoId);
+    const estado = await Promise.race([
+      carregar(atendimentoId),
+      new Promise<undefined>((resolve) => { timer = setTimeout(() => resolve(undefined), timeoutMs); }),
+    ]);
+    if (estado === undefined) return 'incerto';
     return estado?.status === 'aceita' ? 'reabertura' : 'original';
   } catch {
     return 'incerto';
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
