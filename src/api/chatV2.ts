@@ -1,6 +1,7 @@
 import { getSessionToken } from '../auth/session';
 import { chaveDoAtendimento } from '../auth/guestAccess';
 import * as FileSystem from 'expo-file-system/legacy';
+import { parseReabertura, type ReaberturaPaciente } from './reaberturaState';
 
 const API_BASE_URL = 'https://triagem-api.onrender.com';
 
@@ -39,6 +40,26 @@ async function parseJson<T>(response: Response): Promise<T> {
     throw new Error(typeof data?.error === 'string' ? data.error : 'Erro ao acessar o servidor');
   }
   return data as T;
+}
+
+function urlReabertura(atendimentoId: number) {
+  return API_BASE_URL + '/api/atendimento/' + encodeURIComponent(String(atendimentoId)) + '/reabertura';
+}
+
+export async function carregarReaberturaPaciente(atendimentoId: number): Promise<ReaberturaPaciente | null> {
+  const auth = await credenciais(atendimentoId);
+  const response = await fetch(urlReabertura(atendimentoId), { headers: auth });
+  // Compatível com a API anterior: não mostrar opção sem suporte explícito.
+  if ([404, 405, 501].includes(response.status)) return null;
+  return parseReabertura(await parseJson<unknown>(response));
+}
+
+export async function solicitarReaberturaPaciente(atendimentoId: number): Promise<ReaberturaPaciente> {
+  const auth = await credenciais(atendimentoId);
+  const response = await fetch(urlReabertura(atendimentoId), { method: 'POST', headers: auth });
+  const estado = parseReabertura(await parseJson<unknown>(response));
+  if (!estado) throw new Error('Não foi possível confirmar a solicitação. Atualize a conversa antes de tentar novamente.');
+  return estado;
 }
 
 export async function carregarChatPacienteV2(atendimentoId: number) {

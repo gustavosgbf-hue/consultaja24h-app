@@ -384,6 +384,10 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
 
   useEffect(() => {
     setPushNavigationHandler((action) => {
+      if (action.kind === 'reabertura') {
+        void abrirConversaEncerrada(action.atendimentoId);
+        return;
+      }
       if (action.kind !== 'renovacao') return;
       setTela('renovacao');
       setRenovacaoSelecionada(null);
@@ -396,6 +400,20 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     });
     return () => setPushNavigationHandler(null);
   }, []);
+
+  async function abrirConversaEncerrada(atendimentoId: number) {
+    try {
+      const data = await carregarHistoricoPaciente();
+      const item = data.atendimentos.find((atendimento) => Number(atendimento.id) === atendimentoId);
+      if (!item) throw new Error('Atendimento não encontrado');
+      onFecharConclusao?.();
+      setHistoricoOrigem('home');
+      setHistoricoSelecionado(item);
+      setTela('historico-chat');
+    } catch {
+      Alert.alert('Atendimento', 'Não foi possível abrir a conversa agora. Consulte seu histórico de atendimentos.');
+    }
+  }
 
   async function restaurarSessao() {
     try {
@@ -754,6 +772,9 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
             <Pressable onPress={() => { onFecharConclusao?.(); setTela('documentos'); void carregarHome(); }} style={{ backgroundColor: '#12a875', paddingVertical: 16, borderRadius: 14, alignItems: 'center', marginTop: 18 }} accessibilityRole="button">
               <Text style={{ color: '#ffffff', fontFamily: fw('700') }}>Ver meus documentos</Text>
             </Pressable>
+            {conclusaoAtendimentoId ? <Pressable onPress={() => { void abrirConversaEncerrada(conclusaoAtendimentoId); }} style={[styles.reviewButton, { marginTop: 0 }]} accessibilityRole="button">
+              <Text style={styles.reviewButtonText}>Ver conversa do atendimento</Text>
+            </Pressable> : null}
             <Pressable onPress={() => { void abrirAvaliacaoNaLoja('pos_encerramento', conclusaoAtendimentoId ?? undefined).catch(() => Alert.alert('Avaliar o app', 'Não foi possível abrir a loja agora.')); }} style={[styles.reviewButton, { marginTop: 0, backgroundColor: themeColor('#e8f6ee', '#0c2a20') }]} accessibilityRole="link">
               <Text style={[styles.reviewButtonText, { color: themeColor('#16714d', '#5fd4a4') }]}>Avaliar o aplicativo</Text>
             </Pressable>
@@ -832,6 +853,7 @@ export default function App({ resumeTriagem = null, conclusaoAtendimentoId = nul
     if (tela === 'historico-chat' && historicoSelecionado) {
       return (
         <HistoricoChatPage
+          key={historicoSelecionado.id}
           item={historicoSelecionado}
           onVoltar={() => { setTela(historicoOrigem === 'documentos' ? 'documentos' : historicoOrigem === 'consultas' ? 'consultas' : 'home'); setHistoricoSelecionado(null); }}
         />

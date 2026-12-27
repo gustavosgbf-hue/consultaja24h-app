@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  AppState,
   Alert,
   DynamicColorIOS,
   Linking,
@@ -30,12 +31,15 @@ import { WebView } from 'react-native-webview';
 import ThemeToggle from './ThemeToggle';
 import {
   carregarChatPacienteV2,
+  carregarReaberturaPaciente,
+  solicitarReaberturaPaciente,
   enviarAnexoChatPacienteV2,
   enviarMensagemChatPacienteV2,
   type MensagemChatV2,
   type UploadChatPaciente,
 } from '../api/chatV2';
 import { carregarAvaliacaoAtendimento, salvarAvaliacaoAtendimento } from '../api/avaliacao';
+import { chatSomenteLeitura, type ReaberturaPaciente } from '../api/reaberturaState';
 import { FONTE, fw } from '../theme/fontes';
 
 function themeColor(light: string, dark: string) {
@@ -342,6 +346,20 @@ function AvaliacaoConsulta({ atendimentoId, medicoNome }: { atendimentoId: numbe
 
 export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, somenteLeitura = false, avaliavel = false }: Props) {
   const [mensagens, setMensagens] = useState<MensagemChatV2[]>([]);
+  const [jaEncerrado, setJaEncerrado] = useState(false);
+  const [reabertura, setReabertura] = useState<ReaberturaPaciente | null>(null);
+  const [erroReabertura, setErroReabertura] = useState('');
+  const [enviandoReabertura, setEnviandoReabertura] = useState(false);
+  const [medicoServidor, setMedicoServidor] = useState<string | null>(null);
+  const solicitandoRef = useRef(false);
+  const versaoReaberturaRef = useRef(0);
+  const escopoRef = useRef(atendimentoId);
+  escopoRef.current = atendimentoId;
+  const historico = somenteLeitura || jaEncerrado;
+  const leituraEfetiva = chatSomenteLeitura(reabertura, historico);
+  const nomeMedico = medicoNome || medicoServidor;
+  const reaberturaAtiva = reabertura?.chat_aberto === true;
+
   const [texto, setTexto] = useState('');
   const [tecladoAberto, setTecladoAberto] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -371,6 +389,8 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
         const data = await carregarChatPacienteV2(atendimentoId);
         if (!ativo) return;
         setMensagens(data.mensagens || []);
+        if (['encerrado', 'finalizado', 'finalizada', 'concluido', 'concluído', 'arquivado', 'cancelado', 'reembolsado', 'expirado'].includes(String(data.atendimento?.status || '').trim().toLowerCase())) setJaEncerrado(true);
+        setMedicoServidor(data.atendimento?.medico_nome || null);
         setErro('');
       } catch (error) {
         if (!ativo) return;
@@ -381,12 +401,98 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
     }
 
     carregar();
-    if (!somenteLeitura) timer = setInterval(() => carregar(true), 2500);
+    if (!leituraEfetiva) timer = setInterval(() => carregar(true), 2500);
     return () => {
       ativo = false;
       if (timer) clearInterval(timer);
     };
-  }, [atendimentoId, somenteLeitura]);
+  }, [atendimentoId, leituraEfetiva]);
+
+  useEffect(() => {
+    setJaEncerrado(false);
+    versaoReaberturaRef.current += 1;
+    setMedicoServidor(null);
+    setReabertura(null);
+    setErroReabertura('');
+    setEnviandoReabertura(false);
+    solicitandoRef.current = false;
+  }, [atendimentoId]);
+
+  useEffect(() => {
+    if (!historico && !reaberturaAtiva) return;
+    let ativo = true;
+    let checando = false;
+    let suportado = true;
+    async function carregarEstado(forcar = false) {
+      if (!ativo || checando || solicitandoRef.current || (!forcar && !suportado)) return;
+      checando = true;
+      const versao = versaoReaberturaRef.current;
+      try {
+        const estado = await carregarReaberturaPaciente(atendimentoId);
+        if (!ativo || solicitandoRef.current || versao !== versaoReaberturaRef.current) return;
+        suportado = estado !== null;
+        setReabertura(estado);
+        if (estado && ['pendente', 'aceita', 'recusada'].includes(estado.status)) setErroReabertura('');
+      } catch {
+        if (ativo && !solicitandoRef.current && versao === versaoReaberturaRef.current) setReabertura(null);
+      } finally {
+        checando = false;
+      }
+    }
+    void carregarEstado(true);
+    const timer = setInterval(() => { void carregarEstado(); }, 5000);
+    const appSubscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void carregarEstado(true);
+    });
+    return () => {
+      ativo = false;
+      clearInterval(timer);
+      appSubscription.remove();
+    };
+  }, [atendimentoId, historico, reaberturaAtiva]);
+
+  useEffect(() => {
+    if (leituraEfetiva) {
+      setMenuAnexo(false);
+      setRespondendo(null);
+    }
+  }, [leituraEfetiva]);
+
+  async function solicitarReabertura() {
+    if (solicitandoRef.current || reabertura?.pode_solicitar !== true) return;
+    solicitandoRef.current = true;
+    versaoReaberturaRef.current += 1;
+    setEnviandoReabertura(true);
+    setErroReabertura('');
+    const id = atendimentoId;
+    try {
+      const estado = await solicitarReaberturaPaciente(id);
+      if (escopoRef.current === id) setReabertura(estado);
+    } catch (error) {
+      if (escopoRef.current !== id) return;
+      let confirmado = false;
+      try {
+        const atual = await carregarReaberturaPaciente(id);
+        if (escopoRef.current === id) setReabertura(atual);
+        confirmado = !!atual && ['pendente', 'aceita', 'recusada'].includes(atual.status);
+      } catch {
+        if (escopoRef.current === id) setReabertura(null);
+      }
+      if (escopoRef.current === id && !confirmado) setErroReabertura(error instanceof Error ? error.message : 'Não foi possível enviar agora.');
+    } finally {
+      if (escopoRef.current === id) {
+        solicitandoRef.current = false;
+        setEnviandoReabertura(false);
+      }
+    }
+  }
+
+  function confirmarReabertura() {
+    Alert.alert('Solicitar reabertura?', 'O médico responsável avaliará o pedido. A conversa só será liberada após a aprovação. É permitido um pedido por atendimento. Para urgências, procure atendimento presencial.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Solicitar', onPress: () => { void solicitarReabertura(); } },
+    ]);
+  }
 
   useEffect(() => {
     requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
@@ -423,7 +529,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
   }, [mensagens]);
 
   function selecionarResposta(mensagem: MensagemChatV2) {
-    if (somenteLeitura) return;
+    if (leituraEfetiva) return;
     setRespondendo(mensagem);
     setMenuAnexo(false);
     requestAnimationFrame(() => inputRef.current?.focus());
@@ -436,7 +542,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
 
   async function enviar() {
     const limpo = texto.trim();
-    if (!limpo || enviando) return;
+    if (!limpo || enviando || leituraEfetiva) return;
     const respostaAtual = respondendo;
     setEnviando(true);
     setTexto('');
@@ -455,6 +561,7 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
   }
 
   async function enviarArquivo(arquivo: UploadChatPaciente, tamanho?: number | null) {
+    if (leituraEfetiva || enviando) return;
     if (tamanho && tamanho > MAX_FILE_SIZE) {
       Alert.alert('Arquivo muito grande', 'O limite por anexo é de 15 MB.');
       return;
@@ -553,8 +660,8 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
         <View style={styles.header}>
           <Pressable onPress={onVoltar} style={styles.backButton} accessibilityLabel="Voltar"><Text style={styles.backText}>‹</Text></Pressable>
           <View style={styles.headerCenter}>
-            <View style={styles.statusRow}><View style={styles.dot} /><Text style={styles.status}>{somenteLeitura ? 'Histórico da consulta' : 'Em atendimento'}</Text></View>
-            <Text style={styles.doctor} numberOfLines={1} ellipsizeMode="tail">{medicoNome || 'Médico da ConsultaJá24h'}</Text>
+            <View style={styles.statusRow}><View style={styles.dot} /><Text style={styles.status}>{leituraEfetiva ? 'Histórico da consulta' : reaberturaAtiva ? 'Atendimento reaberto' : 'Em atendimento'}</Text></View>
+            <Text style={styles.doctor} numberOfLines={1} ellipsizeMode="tail">{nomeMedico || 'Médico da ConsultaJá24h'}</Text>
             <Text style={styles.id}>Atendimento #{atendimentoId}</Text>
           </View>
           <View style={styles.headerToggle}><ThemeToggle sobreVerde /></View>
@@ -571,16 +678,16 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
             onScrollBeginDrag={() => setMenuAnexo(false)}
           >
             <View style={styles.notice}>
-              <Text style={styles.noticeText}>{somenteLeitura ? 'Esta conversa foi encerrada e permanece disponível para consulta e acesso aos documentos.' : 'Você está falando diretamente com o profissional responsável pelo seu atendimento.'}</Text>
+              <Text style={styles.noticeText}>{leituraEfetiva ? 'Esta conversa foi encerrada e permanece disponível para consulta e acesso aos documentos.' : 'Você está falando diretamente com o profissional responsável pelo seu atendimento.'}</Text>
             </View>
-            {avaliavel ? <AvaliacaoConsulta atendimentoId={atendimentoId} medicoNome={medicoNome} /> : null}
+            {avaliavel && leituraEfetiva ? <AvaliacaoConsulta atendimentoId={atendimentoId} medicoNome={nomeMedico} /> : null}
             {mensagens.length === 0 ? (
               <View style={styles.empty}><Text style={styles.emptyTitle}>Conversa iniciada</Text><Text style={styles.emptyText}>Envie uma mensagem quando quiser complementar alguma informação.</Text></View>
             ) : mensagens.map((m) => {
               const respondida = m.reply_to_id ? mensagensPorId.get(m.reply_to_id) : null;
               const isAudio = m.arquivo_tipo === 'audio' && !!m.arquivo_url;
               return (
-                <SwipeMessage key={String(m.id)} mensagem={m} somenteLeitura={somenteLeitura} onReply={selecionarResposta}>
+                <SwipeMessage key={String(m.id)} mensagem={m} somenteLeitura={leituraEfetiva} onReply={selecionarResposta}>
                   <View style={[styles.messageRow, m.autor === 'paciente' ? styles.mineRow : styles.theirRow]}>
                     <View style={[styles.bubble, m.autor === 'paciente' ? styles.mineBubble : styles.theirBubble]}>
                       {respondida ? (
@@ -614,7 +721,35 @@ export default function ChatPaciente({ atendimentoId, medicoNome, onVoltar, some
           </ScrollView>
         )}
 
-        {!somenteLeitura ? (
+        {!loading && (reabertura?.pode_solicitar || reabertura?.status === 'pendente' || reabertura?.status === 'recusada' || reabertura?.status === 'expirada' || (reabertura?.status === 'aceita' && !reaberturaAtiva) || erroReabertura) ? (
+          <View style={styles.reaberturaCard} accessibilityLiveRegion="polite">
+            {reabertura?.pode_solicitar ? <>
+              <Text style={styles.reaberturaTitle}>Precisa complementar este atendimento?</Text>
+              <Text style={styles.reaberturaText}>Você pode solicitar uma reabertura ao médico responsável em até 48 horas após o encerramento.</Text>
+              <Pressable
+                onPress={confirmarReabertura}
+                disabled={enviandoReabertura}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: enviandoReabertura, busy: enviandoReabertura }}
+                style={[styles.reaberturaButton, enviandoReabertura && { opacity: 0.6 }]}
+              >
+                {enviandoReabertura ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.reaberturaButtonText}>Solicitar reabertura</Text>}
+              </Pressable>
+            </> : null}
+            {reabertura?.status === 'pendente' ? <>
+              <Text style={styles.reaberturaTitle}>Solicitação em análise</Text>
+              <Text style={styles.reaberturaText}>Aguarde a decisão do médico responsável. A conversa continua encerrada até a aprovação.</Text>
+            </> : null}
+            {reabertura?.status === 'recusada' ? <>
+              <Text style={styles.reaberturaTitle}>Reabertura não autorizada</Text>
+              <Text style={styles.reaberturaText}>Se precisar de nova avaliação, solicite uma nova consulta.</Text>
+            </> : null}
+            {reabertura?.status === 'expirada' ? <Text style={styles.reaberturaText}>O prazo para reabertura terminou.</Text> : null}
+            {reabertura?.status === 'aceita' && !reaberturaAtiva ? <Text style={styles.reaberturaText}>A conversa reaberta foi encerrada.</Text> : null}
+            {erroReabertura ? <Text style={styles.error}>{erroReabertura}</Text> : null}
+          </View>
+        ) : null}
+        {!leituraEfetiva ? (
           <View style={[styles.composerArea, Platform.OS === 'android' && { paddingBottom: tecladoAberto ? 8 : 84 }]}>
             {respondendo ? (
               <View style={styles.replyComposer}>
@@ -717,6 +852,11 @@ const styles = StyleSheet.create({
   messagesContent: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 20 },
   notice: { alignSelf: 'center', maxWidth: 310, backgroundColor: themeColor('#e8e7e6', '#141312'), borderRadius: 13, paddingVertical: 8, paddingHorizontal: 12, marginBottom: 16 },
   noticeText: { fontFamily: FONTE.r, textAlign: 'center', color: themeColor('#716e68', '#95928c'), fontSize: 11, lineHeight: 16 },
+  reaberturaCard: { padding: 14, marginHorizontal: 14, marginBottom: Platform.OS === 'android' ? 22 : 8, borderRadius: 16, backgroundColor: themeColor('#eef7f1', '#11251e'), borderWidth: 1, borderColor: themeColor('#c7e5d3', '#224637'), gap: 6 },
+  reaberturaTitle: { fontFamily: fw('700'), fontSize: 14, color: themeColor('#175d43', '#9ae5c3') },
+  reaberturaText: { fontFamily: FONTE.r, fontSize: 12, lineHeight: 18, color: themeColor('#396852', '#b3cfbf') },
+  reaberturaButton: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#12845d', marginTop: 5 },
+  reaberturaButtonText: { fontFamily: fw('700'), color: '#ffffff', fontSize: 14 },
   ratingCard: { marginBottom: 16, borderRadius: 18, padding: 16, backgroundColor: themeColor('#ffffff', '#161618'), borderWidth: 1, borderColor: 'rgba(128,140,134,0.28)' },
   ratingEyebrow: { color: themeColor('#0b7a56', '#5fd4a4'), fontSize: 9, fontFamily: fw('700'), letterSpacing: 1 },
   ratingTitle: { marginTop: 7, color: themeColor('#1b1a19', '#f4f4f4'), fontSize: 15, fontFamily: fw('700'), lineHeight: 20 },
