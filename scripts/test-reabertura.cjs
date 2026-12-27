@@ -78,3 +78,12 @@ test('old API is hidden; denial and malformed request never enable chat',async()
   const malformed=api('test',null,async()=>new Response('{}'));
   await assert.rejects(malformed.solicitarReaberturaPaciente(77),/confirmar/);
 });
+
+test('closure classification preserves original/old API and suppresses accepted active or reclosed', async()=>{
+  for (const status of ['disponivel','pendente','recusada','expirada','indisponivel']) assert.equal(await state.classificarEncerramento(77,async id=>{assert.equal(id,77);return state.parseReabertura(response(status));}),'original');
+  assert.equal(await state.classificarEncerramento(77,async()=>null),'original');
+  for (const open of [true,false]) assert.equal(await state.classificarEncerramento(77,async()=>state.parseReabertura(response('aceita',open))),'reabertura');
+  assert.equal(await state.classificarEncerramento(77,async()=>{throw Error('offline');}),'incerto');
+  const root=fs.readFileSync(path.join(__dirname,'..','src/AppRoot.tsx'),'utf8');
+  assert.match(root,/if \(tipoEncerramento === 'original'\) \{\s*setConclusaoAtendimentoId\(idEncerrado\);\s*void tentarAvaliacaoAposEncerramento\(idEncerrado\);\s*\} else/);
+});

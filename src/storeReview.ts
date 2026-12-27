@@ -8,6 +8,8 @@ import { AppState, Linking, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as StoreReview from 'expo-store-review';
 import { carregarPaciente, consultarStatusAtendimento } from './api/client';
+import { carregarReaberturaPaciente } from './api/chatV2';
+import { classificarEncerramento } from './api/reaberturaState';
 import { registrarEventoRetencao, type OrigemRetencao } from './retencao';
 import type { AtendimentoHistorico } from './types';
 
@@ -50,6 +52,10 @@ export async function tentarAvaliacaoAposEncerramento(atendimentoId: number, ori
     const resultado = await consultarStatusAtendimento(atendimentoId);
     if (!STATUS_CONCLUIDO.includes(String(resultado.atendimento?.status || '').trim().toLowerCase())) return false;
     if (resultado.atendimento?.pagamento_status !== 'confirmado' || resultado.atendimento.modo_teste) return false;
+    const tipoEncerramento = await classificarEncerramento(atendimentoId, carregarReaberturaPaciente);
+    // true means handled: do not retry this attendance from the historical entry point.
+    if (tipoEncerramento === 'reabertura') return true;
+    if (tipoEncerramento === 'incerto') return false;
     // O paciente autenticado determina a chave; não salvamos CPF nem conteúdo clínico.
     const { paciente } = await carregarPaciente();
     if (!Number.isInteger(paciente?.id) || paciente.id <= 0) return false;
@@ -69,6 +75,10 @@ export async function tentarAvaliacaoAposEncerramento(atendimentoId: number, ori
     if (AppState.currentState !== 'active') return false;
     if (bloqueadoPorIntervalo(await SecureStore.getItemAsync(CHAVE_DISPOSITIVO), Date.now())) return true;
     if (AppState.currentState !== 'active') return false;
+    // Recheck just before prompting, in case the physician accepted during the transition.
+    const tipoAtual = await classificarEncerramento(atendimentoId, carregarReaberturaPaciente);
+    if (tipoAtual === 'reabertura') return true;
+    if (tipoAtual === 'incerto' || AppState.currentState !== 'active') return false;
     // Só consumir o intervalo quando o pedido foi efetivamente chamado em primeiro plano.
     await StoreReview.requestReview();
     const instante = String(Date.now());
