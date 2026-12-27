@@ -46,11 +46,14 @@ function api(session, key, fetch) {
     'expo-file-system/legacy':{}, './reaberturaState':state
   }, {fetch});
 }
-test('signed-in patient sends bearer and no clinical/body data; existing status updated', async () => {
+test('signed-in patient sends bearer and fixed purpose only; existing status updated', async () => {
   const client = api('test-token',null,async(url,opts)=>{
     assert.match(url,/\/api\/atendimento\/77\/reabertura$/);
     assert.equal(opts.headers.Authorization,'Bearer test-token');
-    assert.equal(opts.body,undefined);
+    if (opts.method === 'POST') {
+      assert.equal(opts.headers['Content-Type'],'application/json');
+      assert.deepEqual(JSON.parse(opts.body),{motivo:'falha_comunicacao'});
+    } else assert.equal(opts.body,undefined);
     return new Response(JSON.stringify(response(opts.method==='POST'?'pendente':'disponivel',false,opts.method!=='POST')));
   });
   assert.equal((await client.carregarReaberturaPaciente(77)).pode_solicitar,true);

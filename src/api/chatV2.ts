@@ -56,7 +56,11 @@ export async function carregarReaberturaPaciente(atendimentoId: number): Promise
 
 export async function solicitarReaberturaPaciente(atendimentoId: number): Promise<ReaberturaPaciente> {
   const auth = await credenciais(atendimentoId);
-  const response = await fetch(urlReabertura(atendimentoId), { method: 'POST', headers: auth });
+  const response = await fetch(urlReabertura(atendimentoId), {
+    method: 'POST',
+    headers: { ...auth, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ motivo: 'falha_comunicacao' }),
+  });
   const estado = parseReabertura(await parseJson<unknown>(response));
   if (!estado) throw new Error('Não foi possível confirmar a solicitação. Atualize a conversa antes de tentar novamente.');
   return estado;
