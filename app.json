@@ -70,6 +70,9 @@
     },
     "updates": {
       "url": "https://u.expo.dev/a97b44ed-ec7f-45ce-adc5-0f7b87cf1bf9"
+    },
+    "autolinking": {
+      "nativeModulesDir": "./modules"
     }
   }
 }

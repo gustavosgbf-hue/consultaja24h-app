@@ -3,6 +3,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { getSessionToken } from '../auth/session';
 import { chaveDoAtendimento, registrarChaveVisitante } from '../auth/guestAccess';
 import { getAndroidAttributionPayload } from '../attribution/installAttribution';
+import { getAppleSearchAdsAttributionPayload } from '../attribution/appleSearchAds';
 import { trackIosEvent } from '../attribution/iosTelemetry';
 import type { Agendamento, AtendimentoHistorico, DocumentoPaciente, Paciente } from '../types';
 
@@ -266,7 +267,9 @@ export async function enviarMensagemChatPaciente(atendimentoId: number, texto: s
 }
 
 export async function iniciarAtendimento(input: IniciarAtendimentoInput) {
-  const attribution = await getAndroidAttributionPayload().catch(() => undefined);
+  const attribution = await (Platform.OS === 'ios'
+    ? getAppleSearchAdsAttributionPayload()
+    : getAndroidAttributionPayload()).catch(() => undefined);
   if (input.visitante) return iniciarAtendimentoVisitante(input, attribution);
   const result = await postJson<IniciarAtendimentoResponse>('/api/notify', {
     nome: input.nome,
