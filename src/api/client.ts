@@ -507,12 +507,23 @@ export async function encerrarTesteBeta() {
 export type DadosRenovacao = {
   nome: string; tel: string; cpf: string; data_nascimento: string; email?: string;
   medicamentos: string; questionario: Record<string, string>;
+  sourceId?: number; reuseDocument?: boolean; changed?: boolean; healthChanged?: boolean; agreeEvaluation?: boolean;
 };
 
-export async function criarRenovacao(dados: DadosRenovacao) {
-  return postJson<{ ok: boolean; atendimentoId: number; valorCentavos: number }>('/api/renovacao/criar-pre', {
+async function authRenovacao(){const token=await getSessionToken().catch(()=>null);return token?{Authorization: "Bearer "+token}:{} as Record<string,string>}
+export async function buscarRenovacoesInteligentes(){
+ const r=await fetch(API_BASE_URL+"/api/paciente/renovacao-inteligente",{headers:await authRenovacao()});
+ return parseJson<{ok:boolean; pedidos:{id:number;medicamentos:string;completed_at:string;data_nascimento:string}[]}>(r);
+}
+
+export async function criarRenovacao(dados: DadosRenovacao, vincular = false) {
+  return postJson<{ ok: boolean; atendimentoId: number; valorCentavos: number; enderecoToken?: string; documentReused?: boolean }>('/api/renovacao/criar-pre', {
     ...dados, tipo_renovacao: 'digital', ads: { utm_source: 'app', attribution_stage: 'touch' },
-  });
+  }, false, vincular ? await authRenovacao() : {});
+}
+
+export async function salvarEnderecoRenovacao(id: number, token: string, endereco: Record<string, string>) {
+  return postJson<{ok: boolean}>('/api/renovacao/'+id+'/endereco-residencial', {endereco}, false, {Authorization: 'Bearer '+token});
 }
 
 export async function enviarReceitaAnterior(atendimentoId: number, arquivo: { uri: string; nome: string; tipo: string }) {
@@ -533,6 +544,7 @@ export async function enviarReceitaAnterior(atendimentoId: number, arquivo: { ur
     fieldName: 'arquivo',
     mimeType: arquivo.tipo || (ext === 'pdf' ? 'application/pdf' : 'image/jpeg'),
     parameters: { atendimentoId: String(atendimentoId), tipo_anexo: 'receita_anterior' },
+    headers: await authRenovacao(),
   });
   let data: any = {};
   try { data = result.body ? JSON.parse(result.body) : {}; } catch { data = {}; }
@@ -541,11 +553,11 @@ export async function enviarReceitaAnterior(atendimentoId: number, arquivo: { ur
 }
 
 export async function gerarPixRenovacao(atendimentoId: number, nome: string, cpf: string, email?: string) {
-  return postJson<{ ok: boolean; order_id: string; qr_code_text: string; valor: number }>('/api/renovacao/pagbank/order', { atendimentoId, nome, cpf, email });
+  return postJson<{ ok: boolean; order_id: string; qr_code_text: string; valor: number }>('/api/renovacao/pagbank/order', { atendimentoId, nome, cpf, email },false,await authRenovacao());
 }
 
 export async function criarCartaoRenovacao(atendimentoId: number) {
-  return postJson<{ ok: boolean; sessionId: string; clientSecret: string; already_paid?: boolean }>('/api/renovacao/stripe/checkout-session', { atendimentoId, app: true });
+  return postJson<{ ok: boolean; sessionId: string; clientSecret: string; already_paid?: boolean }>('/api/renovacao/stripe/checkout-session', { atendimentoId, app: true },false,await authRenovacao());
 }
 
 export async function verificarCartaoRenovacao(sessionId: string) {
@@ -554,6 +566,6 @@ export async function verificarCartaoRenovacao(sessionId: string) {
 }
 
 export async function statusRenovacao(atendimentoId: number) {
-  const response = await fetch(`${API_BASE_URL}/api/renovacao/${atendimentoId}/status`);
+  const response = await fetch(`${API_BASE_URL}/api/renovacao/${atendimentoId}/status`,{headers:await authRenovacao()});
   return parseJson<{ ok: boolean; status: string; pagamento_status: string }>(response);
 }

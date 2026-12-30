@@ -12,7 +12,7 @@ import QRCode from 'react-native-qrcode-svg';
 import Svg, { Path } from 'react-native-svg';
 import {
   buscarConfigStripe, criarCartaoRenovacao, criarRenovacao, enviarReceitaAnterior, gerarPixRenovacao,
-  statusRenovacao, verificarCartaoRenovacao, type RenovacaoPaciente,
+  statusRenovacao, verificarCartaoRenovacao, salvarEnderecoRenovacao, buscarRenovacoesInteligentes, type RenovacaoPaciente,
 } from '../api/client';
 import type { Paciente } from '../types';
 import StripeCardForm from './StripeCardForm';
@@ -121,6 +121,19 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
   const [email, setEmail] = useState(paciente.email || '');
   const [editarDados, setEditarDados] = useState(false);
   const [atendimentoId, setAtendimentoId] = useState<number | null>(null);
+  const [enderecoToken, setEnderecoToken] = useState<string|null>(null);
+  const [endereco, setEndereco] = useState<Record<string,string>>({});
+  const [enderecoSalvo, setEnderecoSalvo] = useState(false);
+  const [enderecoErro, setEnderecoErro] = useState('');
+  const [historicoSeguro,setHistoricoSeguro]=useState<{id:number;medicamentos:string;completed_at:string;data_nascimento:string}[]>([]);
+  const [smartHabilitado,setSmartHabilitado]=useState(false);
+  const [anterior,setAnterior]=useState<{id:number;medicamentos:string}|null>(null);
+  const [reutilizar,setReutilizar]=useState(false);
+  useEffect(()=>{let ativo=true;buscarRenovacoesInteligentes().then(x=>{if(ativo){setHistoricoSeguro(x.pedidos);setSmartHabilitado(true)}}).catch(()=>{});return()=>{ativo=false}},[paciente.cpf,paciente.tel]);
+  const mesmoPaciente=digitos(cpf)===digitos(paciente.cpf||'')&&digitos(tel).slice(-11)===digitos(paciente.tel||'').slice(-11);
+  const podeReusar=!!(mesmoPaciente&&anterior&&reutilizar&&!arquivo&&remedio.trim()===anterior.medicamentos.trim()&&!efeitos.trim());
+
+
   const [anexoEnviado, setAnexoEnviado] = useState(false);
   const [valor, setValor] = useState(5990);
   const [meio, setMeio] = useState<'pix' | 'cartao'>('pix');
@@ -207,10 +220,12 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
         tipo_receita: tipo, tempo_uso: tempo, medico_original: medico.trim(), acompanhamento: acomp,
         efeitos_colaterais: efeitos.trim(), laudo_diagnostico: laudo, origem_pedido: 'app',
       }).filter(([, v]) => !!v));
-      const r = await criarRenovacao({ nome: nome.trim(), tel: digitos(tel), cpf: digitos(cpf), data_nascimento: nasc, email: email.trim() || undefined, medicamentos: remedio.trim(), questionario });
+      const r = await criarRenovacao({ nome: nome.trim(), tel: digitos(tel), cpf: digitos(cpf), data_nascimento: nasc, email: email.trim() || undefined, medicamentos: remedio.trim(), questionario, ...(podeReusar&&anterior?{sourceId:anterior.id,reuseDocument:true,changed:false,healthChanged:false,agreeEvaluation:true}:{}) },smartHabilitado&&mesmoPaciente);
+      if(podeReusar&&!r.documentReused)throw new Error('Não foi possível utilizar o PDF anterior. Anexe uma receita atualizada.');
       if (!r.ok || !r.atendimentoId) throw new Error('Não foi possível criar o pedido.');
       id = r.atendimentoId;
       setAtendimentoId(id);
+      setEnderecoToken(r.enderecoToken || null);
       if (r.valorCentavos) setValor(r.valorCentavos);
     }
     if (arquivo && !anexoEnviado) {
@@ -222,6 +237,7 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
   }
 
   async function irParaPagamento() {
+    if (!arquivo&&!podeReusar) {setErro('Anexe a receita anterior ou confirme a reutilização.');setEtapa('remedio');return;}
     if (!dadosOk) { setEditarDados(true); setErro('Confira nome completo, CPF, data de nascimento e WhatsApp.'); return; }
     setOcupado(true); setErro('');
     try { await prepararPedido(); setEtapa('pagamento'); }
@@ -294,6 +310,7 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
                   <Text style={[j.rotulo, { marginTop: 18 }]}>Ou escolha o tipo de receita</Text>
                 </View>
               ) : null}
+              {historicoSeguro.map(x=><Pressable key={x.id} style={r.repetir} onPress={()=>{setAnterior(x);setReutilizar(false);setRemedio(x.medicamentos);setTipo('nao_sei');if(x.data_nascimento)setNasc(dataParaBr(x.data_nascimento));setEtapa('remedio')}}><Text style={r.repetirT}>Renovação de {new Date(x.completed_at).toLocaleDateString('pt-BR')}</Text></Pressable>)}
               <ListaTipos tipo={tipo} onEscolher={setTipo} />
               {tipo === 'azul' || tipo === 'amarela' ? <Text style={j.dica}>Para receitas azul e amarela, o médico pode pedir informações adicionais. A forma de emissão segue as regras vigentes.</Text> : null}
               <BotaoPrincipal seta texto="Continuar" desativado={!tipo} onPress={() => setEtapa('remedio')} />
@@ -304,6 +321,7 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
             <>
               <Campo rotulo="Remédio, dose e como toma" value={remedio} onChangeText={setRemedio} placeholder="Ex: Losartana 50 mg, 1 comprimido por dia" multiline style={r.multi} />
               <Text style={[j.rotulo, { marginTop: 20 }]}>Receita anterior</Text>
+              {anterior&&!arquivo?<><Text style={j.dica}>Se nada mudou no tratamento ou na sua saúde, você pode usar o PDF disponibilizado anteriormente. Há nova avaliação médica.</Text><Escolha texto={reutilizar?"PDF anterior selecionado":"Usar PDF anterior"} ativo={reutilizar} onPress={()=>setReutilizar(!reutilizar)}/></>:null}
               {arquivo ? (
                 <View style={r.anexo}>
                   {arquivo.imagem ? <Image source={{ uri: arquivo.uri }} style={r.anexoImg} /> : <View style={r.anexoPdf}><Text style={r.anexoPdfT}>PDF</Text></View>}
@@ -325,7 +343,7 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
                 </View>
               )}
               <Text style={j.dica}>O médico confere o remédio e a dose pela receita que você enviar.</Text>
-              <BotaoPrincipal seta texto="Continuar" desativado={remedio.trim().length < 3 || !arquivo} onPress={() => setEtapa('tratamento')} />
+              <BotaoPrincipal seta texto="Continuar" desativado={remedio.trim().length < 3 || (!arquivo&&!podeReusar)} onPress={() => setEtapa('tratamento')} />
             </>
           )}
 
@@ -402,6 +420,19 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
                 <Pulso tamanho={11} />
                 <Text style={r.prontoT}>Pagamento confirmado. Você recebe a receita aqui no app e no WhatsApp quando o médico concluir.</Text>
               </View>
+              {enderecoToken && !enderecoSalvo ? <View style={{marginVertical:16}}>
+                <Text style={j.dica}>Se necessário para o documento, complete seu endereço residencial. Isso não altera o pagamento.</Text>
+                {([['cep','CEP'],['rua','Rua / logradouro'],['numero','Número'],['complemento','Complemento (opcional)'],['bairro','Bairro'],['cidade','Cidade'],['uf','UF']] as const).map(([k,label])=><Campo key={k} rotulo={label} value={endereco[k]||''} onChangeText={v=>setEndereco(prev=>({...prev,[k]:v}))} maxLength={k==='uf'?2:k==='cep'?9:100} keyboardType={k==='cep'?'numeric':'default'}/>)}
+                {enderecoErro ? <Text style={j.erro}>{enderecoErro}</Text> : null}
+                <BotaoPrincipal texto="Salvar endereço" carregando={ocupado} onPress={()=>{
+                  if(!atendimentoId||ocupado)return;
+                  setOcupado(true);setEnderecoErro('');
+                  void salvarEnderecoRenovacao(atendimentoId,enderecoToken,endereco)
+                    .then(()=>{setEnderecoSalvo(true);setEnderecoToken(null);setEndereco({})})
+                    .catch(e=>setEnderecoErro(e instanceof Error?e.message:'Não foi possível salvar o endereço.'))
+                    .finally(()=>setOcupado(false));
+                }} />
+              </View> : enderecoSalvo ? <Text style={j.dica}>Endereço salvo.</Text> : null}
               <BotaoPrincipal seta texto="Acompanhar pedido" onPress={() => atendimentoId ? onConcluida(atendimentoId) : onFechar()} />
             </>
           )}
