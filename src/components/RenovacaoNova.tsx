@@ -125,13 +125,13 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
   const [endereco, setEndereco] = useState<Record<string,string>>({});
   const [enderecoSalvo, setEnderecoSalvo] = useState(false);
   const [enderecoErro, setEnderecoErro] = useState('');
-  const [historicoSeguro,setHistoricoSeguro]=useState<{id:number;medicamentos:string;completed_at:string;data_nascimento:string}[]>([]);
+  const [historicoSeguro,setHistoricoSeguro]=useState<{id:number;medicamentos:string;completed_at:string;data_nascimento:string;tipo_receita?:string|null}[]>([]);
   const [smartHabilitado,setSmartHabilitado]=useState(false);
-  const [anterior,setAnterior]=useState<{id:number;medicamentos:string}|null>(null);
+  const [anterior,setAnterior]=useState<{id:number;medicamentos:string;tipo_receita?:string|null}|null>(null);
   const [reutilizar,setReutilizar]=useState(false);
-  useEffect(()=>{let ativo=true;buscarRenovacoesInteligentes().then(x=>{if(ativo){setHistoricoSeguro(x.pedidos);setSmartHabilitado(true)}}).catch(()=>{});return()=>{ativo=false}},[paciente.cpf,paciente.tel]);
+  useEffect(()=>{let ativo=true;setHistoricoSeguro([]);setAnterior(null);setReutilizar(false);buscarRenovacoesInteligentes().then(x=>{if(ativo){setHistoricoSeguro(x.pedidos);setSmartHabilitado(true)}}).catch(()=>{});return()=>{ativo=false}},[paciente.cpf,paciente.tel]);
   const mesmoPaciente=digitos(cpf)===digitos(paciente.cpf||'')&&digitos(tel).slice(-11)===digitos(paciente.tel||'').slice(-11);
-  const podeReusar=!!(mesmoPaciente&&anterior&&reutilizar&&!arquivo&&remedio.trim()===anterior.medicamentos.trim()&&!efeitos.trim());
+  const podeReusar=!!(mesmoPaciente&&anterior&&(tipo==='nao_sei'||tipo===anterior.tipo_receita)&&reutilizar&&!arquivo&&remedio.trim()===anterior.medicamentos.trim()&&!efeitos.trim());
 
 
   const [anexoEnviado, setAnexoEnviado] = useState(false);
@@ -310,8 +310,8 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
                   <Text style={[j.rotulo, { marginTop: 18 }]}>Ou escolha o tipo de receita</Text>
                 </View>
               ) : null}
-              {historicoSeguro.map(x=><Pressable key={x.id} style={r.repetir} onPress={()=>{setAnterior(x);setReutilizar(false);setRemedio(x.medicamentos);setTipo('nao_sei');if(x.data_nascimento)setNasc(dataParaBr(x.data_nascimento));setEtapa('remedio')}}><Text style={r.repetirT}>Renovação de {new Date(x.completed_at).toLocaleDateString('pt-BR')}</Text></Pressable>)}
-              <ListaTipos tipo={tipo} onEscolher={setTipo} />
+              {historicoSeguro.map(x=><Pressable key={x.id} style={r.repetir} onPress={()=>{setAnterior(x);setReutilizar(false);setRemedio(x.medicamentos);setTipo(TIPOS.some(t=>t.id===x.tipo_receita)?x.tipo_receita!:'nao_sei');if(x.data_nascimento)setNasc(dataParaBr(x.data_nascimento));setEtapa('remedio')}}><Text style={r.repetirT}>Renovação de {new Date(x.completed_at).toLocaleDateString('pt-BR')} · {x.medicamentos}</Text></Pressable>)}
+              <ListaTipos tipo={tipo} onEscolher={v=>{setTipo(v);setAnterior(null);setReutilizar(false);if(anterior)setRemedio('')}} />
               {tipo === 'azul' || tipo === 'amarela' ? <Text style={j.dica}>Para receitas azul e amarela, o médico pode pedir informações adicionais. A forma de emissão segue as regras vigentes.</Text> : null}
               <BotaoPrincipal seta texto="Continuar" desativado={!tipo} onPress={() => setEtapa('remedio')} />
             </>
@@ -321,7 +321,7 @@ export default function RenovacaoNova({ paciente, renovacoes, onFechar, onConclu
             <>
               <Campo rotulo="Remédio, dose e como toma" value={remedio} onChangeText={setRemedio} placeholder="Ex: Losartana 50 mg, 1 comprimido por dia" multiline style={r.multi} />
               <Text style={[j.rotulo, { marginTop: 20 }]}>Receita anterior</Text>
-              {anterior&&!arquivo?<><Text style={j.dica}>Se nada mudou no tratamento ou na sua saúde, você pode usar o PDF disponibilizado anteriormente. Há nova avaliação médica.</Text><Escolha texto={reutilizar?"PDF anterior selecionado":"Usar PDF anterior"} ativo={reutilizar} onPress={()=>setReutilizar(!reutilizar)}/></>:null}
+              {anterior&&!arquivo?<><Escolha texto="Enviar outra receita" ativo={false} onPress={()=>{setAnterior(null);setReutilizar(false);setRemedio('')}}/><Text style={j.dica}>Se nada mudou no tratamento ou na sua saúde, você pode usar o PDF disponibilizado anteriormente. Há nova avaliação médica.</Text><Escolha texto={reutilizar?"PDF anterior selecionado":"Usar PDF anterior"} ativo={reutilizar} onPress={()=>setReutilizar(!reutilizar)}/></>:null}
               {arquivo ? (
                 <View style={r.anexo}>
                   {arquivo.imagem ? <Image source={{ uri: arquivo.uri }} style={r.anexoImg} /> : <View style={r.anexoPdf}><Text style={r.anexoPdfT}>PDF</Text></View>}

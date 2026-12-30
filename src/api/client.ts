@@ -513,7 +513,7 @@ export type DadosRenovacao = {
 async function authRenovacao(){const token=await getSessionToken().catch(()=>null);return token?{Authorization: "Bearer "+token}:{} as Record<string,string>}
 export async function buscarRenovacoesInteligentes(){
  const r=await fetch(API_BASE_URL+"/api/paciente/renovacao-inteligente",{headers:await authRenovacao()});
- return parseJson<{ok:boolean; pedidos:{id:number;medicamentos:string;completed_at:string;data_nascimento:string}[]}>(r);
+ return parseJson<{ok:boolean; pedidos:{id:number;medicamentos:string;completed_at:string;data_nascimento:string;tipo_receita?:string|null}[]}>(r);
 }
 
 export async function criarRenovacao(dados: DadosRenovacao, vincular = false) {
