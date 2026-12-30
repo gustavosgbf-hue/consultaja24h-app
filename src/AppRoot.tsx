@@ -27,7 +27,7 @@ import { emitPushNavigation } from './navigation/pushNavigation';
 import { carregarReaberturaPaciente } from './api/chatV2';
 import { classificarEncerramento, idPushReabertura } from './api/reaberturaState';
 import { initializeAndroidAttribution } from './attribution/installAttribution';
-import { trackIosEvent } from './attribution/iosTelemetry';
+import { reportAppleAdsAttribution, trackIosEvent } from './attribution/iosTelemetry';
 import { tentarAvaliacaoAposEncerramento } from './storeReview';
 import { FONTE, fw } from './theme/fontes';
 
@@ -76,6 +76,7 @@ export default function AppRoot() {
       // O tracking nunca pode impedir a abertura nem o atendimento no app.
     });
     void trackIosEvent('ios_first_open');
+    void reportAppleAdsAttribution();
   }, []);
 
   useEffect(() => {
