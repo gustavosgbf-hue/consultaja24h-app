@@ -5,6 +5,8 @@ export type Specialist = {
   key: string; especialidade: Specialty; specialtyLabel: string; specialtyDescription?: string; nome_exibicao: string;
   credentials: string; initials: string; bio?: string; foto_url?: string; micro?: string;
   id?: number; agendavel: boolean; modalidades: CatalogModality[];
+  /** Horários reais abertos pelo profissional (ISO, UTC), quando a vitrine informa. */
+  horarios?: string[];
 };
 export type InterestModality = { id: Modality; valor_centavos?: number };
 const API = 'https://triagem-api.onrender.com/api/especialistas/vitrine';
@@ -58,10 +60,11 @@ export function parseCatalog(data: unknown): Specialist[] {
         if (cents !== undefined) modalidades.push({id:mode,valor_centavos:cents});
       }
     }
+    const horarios = Array.isArray(d.horarios) ? d.horarios.filter((h): h is string => typeof h === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/.test(h) && Number.isFinite(Date.parse(h))).slice(0, 12) : [];
     out.push({key, especialidade, specialtyLabel, specialtyDescription, nome_exibicao, credentials,
       initials:boundedString(d.initials, 4)||professionalInitials(nome_exibicao),
       bio:boundedString(d.bio, 2400)||undefined, micro:boundedString(d.micro, 300)||undefined,
-      foto_url:validPhoto(d.photo), id, agendavel:d.agendavel===true && id!==undefined, modalidades});
+      foto_url:validPhoto(d.photo), id, agendavel:d.agendavel===true && id!==undefined, modalidades, ...(horarios.length ? {horarios} : {})});
     seen.add(key);
   }
   return out;
@@ -92,4 +95,27 @@ export async function fetchSpecialistCatalog(): Promise<Specialist[]> {
 }
 export function formatCentavos(value: number): string {
   return 'R$ ' + (value / 100).toFixed(2).replace('.', ',');
+}
+
+const ANTECEDENCIA_MS = 40 * 60000;
+/** Próximo horário real com pelo menos 40 minutos de antecedência (igual ao site). */
+export function proximoHorario(d: Specialist, agora = Date.now()): string | undefined {
+  return (d.horarios ?? []).filter(h => Date.parse(h) > agora + ANTECEDENCIA_MS).sort()[0];
+}
+// Horário de Brasília (sem horário de verão desde 2019): UTC-3 fixo, sem depender do Intl do aparelho.
+const brasilia = (iso: string) => new Date(Date.parse(iso) - 3 * 3600000);
+export function rotuloDia(iso: string, agora = Date.now()): string {
+  const d = brasilia(iso), h = new Date(agora - 3 * 3600000), a = new Date(agora + 21 * 3600000);
+  const mesmo = (x: Date, y: Date) => x.getUTCFullYear() === y.getUTCFullYear() && x.getUTCMonth() === y.getUTCMonth() && x.getUTCDate() === y.getUTCDate();
+  if (mesmo(d, h)) return 'hoje';
+  if (mesmo(d, a)) return 'amanhã';
+  return ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getUTCDay()] + ', ' + String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0');
+}
+export function rotuloHora(iso: string): string {
+  const d = brasilia(iso), m = d.getUTCMinutes();
+  return String(d.getUTCHours()).padStart(2, '0') + 'h' + (m ? String(m).padStart(2, '0') : '');
+}
+export function menorPreco(d: Specialist): number | undefined {
+  const v = d.modalidades.map(m => m.valor_centavos);
+  return v.length ? Math.min(...v) : undefined;
 }

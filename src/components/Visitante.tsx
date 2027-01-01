@@ -10,7 +10,7 @@
 //    dessa consulta, nunca o histórico; histórico e documentos exigem login.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert, Animated, Easing, KeyboardAvoidingView, Linking, Platform, Pressable, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text,
+  Animated, Easing, KeyboardAvoidingView, Linking, Platform, Pressable, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text,
   TextInput, View,
 } from 'react-native';
 import TypingText from './TypingText';
@@ -149,9 +149,25 @@ export default function Visitante({ onEntrar, onConsulta, onRenovar }: {
   }, []);
 
   const queixaOk = queixa.trim().length >= 5;
+  const campoQueixa = useRef<TextInput>(null);
+  const [dicaQueixa, setDicaQueixa] = useState(false);
+  const tremor = useRef(new Animated.Value(0)).current;
 
   function consultar() {
-    if (!queixaOk) { Alert.alert('Conte um pouco mais', 'Escreva em poucas palavras o que você está sentindo.'); return; }
+    if (!queixaOk) {
+      // Sem alerta por cima da tela: o campo já abre com o teclado e uma dica curta logo abaixo.
+      setDicaQueixa(true);
+      campoQueixa.current?.focus();
+      tremor.setValue(0);
+      Animated.sequence([
+        Animated.timing(tremor, { toValue: 1, duration: 60, useNativeDriver: true }),
+        Animated.timing(tremor, { toValue: -1, duration: 90, useNativeDriver: true }),
+        Animated.timing(tremor, { toValue: 0.6, duration: 80, useNativeDriver: true }),
+        Animated.timing(tremor, { toValue: 0, duration: 90, useNativeDriver: true }),
+      ]).start();
+      void trackIosEvent('ios_guest_complaint_empty_tap');
+      return;
+    }
     void trackIosEvent('ios_guest_complaint_submitted');
     setEtapa('dados');
   }
@@ -355,13 +371,14 @@ export default function Visitante({ onEntrar, onConsulta, onRenovar }: {
                   <TypingText style={v.bolhaText} text="Oi! Um médico pode te atender agora, por chat. Me conta o que você está sentindo." />
                 </View>
               </View>
-              <View style={v.composer}>
-                <TextInput value={queixa} onChangeText={setQueixa} placeholder="Descreva seus sintomas" placeholderTextColor="#5E6B65" multiline numberOfLines={1} maxLength={1200} style={v.composerInput} />
+              <Animated.View style={[v.composer, dicaQueixa && !queixaOk && v.composerAviso, { transform: [{ translateX: tremor.interpolate({ inputRange: [-1, 1], outputRange: [-6, 6] }) }] }]}>
+                <TextInput ref={campoQueixa} value={queixa} onChangeText={setQueixa} placeholder="Descreva seus sintomas" placeholderTextColor="#5E6B65" multiline numberOfLines={1} maxLength={1200} style={v.composerInput} accessibilityHint="Escreva em poucas palavras o que você está sentindo" />
                 <Pressable onPress={consultar} style={({ pressed }) => [v.pill, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel="Consultar">
                   <Text style={v.pillText}>Consultar</Text>
                   <SetaChamativa ativa={!queixa} color={COR.ctaTexto} />
                 </Pressable>
-              </View>
+              </Animated.View>
+              {dicaQueixa && !queixaOk ? <Text style={v.dicaQueixa} accessibilityLiveRegion="polite">Escreva em poucas palavras o que você está sentindo.</Text> : null}
               <View style={v.precoRow}>
                 <Text style={v.preco}>R$ 49,90</Text>
                 <Text style={v.precoSub}>Pagamento único,{'\n'}sem mensalidade</Text>
@@ -432,6 +449,8 @@ const v = StyleSheet.create({
   bolha: { flexShrink: 1, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 18, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 11 },
   bolhaText: { color: '#fff', fontSize: 16, lineHeight: 22, fontFamily: fw('500'), letterSpacing: -0.2 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 58, borderRadius: 24, backgroundColor: '#F3F5F1', paddingLeft: 18, paddingRight: 7, paddingBottom: 7, marginTop: 20 },
+  composerAviso: { borderWidth: 1.5, borderColor: '#F2B27A' },
+  dicaQueixa: { fontFamily: FONTE.m, color: '#F6C79C', fontSize: 13.5, marginTop: 8, marginLeft: 6 },
   composerInput: { fontFamily: FONTE.r, flex: 1, minWidth: 0, color: '#10231B', fontSize: 16, minHeight: 44, maxHeight: 96, paddingTop: 12, paddingBottom: 10 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, borderRadius: 14, paddingHorizontal: 16, backgroundColor: COR.cta },
   pillText: { color: COR.ctaTexto, fontSize: 15, fontFamily: fw('800') },

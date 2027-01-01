@@ -1,39 +1,70 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, LayoutAnimation, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { validContact, submitRequest, type Specialty, type Modality, type Period, type RequestBody } from '../api/specialistRequest';
-import { fetchSpecialistCatalog, formatCentavos, resolveCatalog, specialtyOptions, specialtyInterestOptions, type Specialist, type InterestModality } from '../api/specialistCatalog';
+import { fetchSpecialistCatalog, formatCentavos, menorPreco, proximoHorario, resolveCatalog, rotuloDia, rotuloHora, specialtyOptions, specialtyInterestOptions, type Specialist, type InterestModality } from '../api/specialistCatalog';
 import { FIXOS } from '../api/specialistFallback';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { COR, themeColor } from './Jornada';
 import { fw } from '../theme/fontes';
 
-type Icone = 'endocrino' | 'psiquiatria' | 'gineco' | 'ortopedia' | 'generico';
+type Icone = 'endocrino' | 'psiquiatria' | 'gineco' | 'ortopedia' | 'cirurgia' | 'generico';
 
-/** Ícones de traço fino, no mesmo estilo visual da home. */
+/** Ícones cheios sobre azulejo menta, no mesmo desenho da lista de especialidades do site. */
+// Mesma regra de tema do themeColor: no Android o app usa a paleta escura.
+function useEscuro() { const esquema = useColorScheme(); return Platform.OS === 'android' || esquema === 'dark'; }
 function EspecialidadeIcone({ tipo }: { tipo: Icone }) {
-  const cor = themeColor('#2E6A4F', '#9AD88C');
-  const traco = { stroke: cor, strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
+  const escuro = useEscuro();
+  const cor = escuro ? '#A7E0B4' : '#1F5A40';
   return (
     <View style={s.icone} accessible={false}>
-      <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={'az-' + tipo} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={escuro ? '#21402F' : '#EEF7EB'} />
+            <Stop offset="1" stopColor={escuro ? '#18321F' : '#D5EAD0'} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" rx={14} fill={'url(#az-' + tipo + ')'} />
+        <Rect x="0.5" y="0.5" width="98%" height="50%" rx={13.5} fill="#ffffff" fillOpacity={escuro ? 0.04 : 0.35} />
+      </Svg>
+      <Svg width={21} height={21} viewBox="0 0 24 24" fill={cor}>
         {tipo === 'endocrino' ? (
-          <><Path {...traco} d="M10 2v7.31L4.5 19.2A1.9 1.9 0 0 0 6.16 22h11.68a1.9 1.9 0 0 0 1.66-2.8L14 9.31V2" /><Path {...traco} d="M8.5 2h7M7 16h10" /></>
+          <Path d="M12 7.6c-1.3-2.6-5-3.3-6.6-1.1-1.8 2.4-1 6.6 1.1 9.1 1.5 1.8 3.6 2.2 4.6 1 .5-.6.9-1.5.9-2.6 0 1.1.4 2 .9 2.6 1 1.2 3.1.8 4.6-1 2.1-2.5 2.9-6.7 1.1-9.1-1.6-2.2-5.3-1.5-6.6 1.1Z" />
         ) : tipo === 'psiquiatria' ? (
-          <><Path {...traco} d="M12 5a3 3 0 1 0-6 .13 4 4 0 0 0-2.52 5.77 4 4 0 0 0 .55 6.59A4 4 0 1 0 12 18Z" /><Path {...traco} d="M12 5a3 3 0 1 1 6 .13 4 4 0 0 1 2.52 5.77 4 4 0 0 1-.55 6.59A4 4 0 1 1 12 18Z" /><Path {...traco} d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4M12 5v13" /></>
-        ) : tipo === 'ortopedia' ? (
-          <Path {...traco} d="M7 7a2.6 2.6 0 1 1 3-3l10 10a2.6 2.6 0 1 1-3 3 2.6 2.6 0 1 1-3 3L4 10a2.6 2.6 0 1 1 3-3Z" />
+          <Path fillRule="evenodd" d="M12.6 3.5c4.1 0 7.1 3 7.1 6.9 0 2.5-1.3 4.6-3.4 5.8V20a.8.8 0 0 1-.8.8H9.2a.8.8 0 0 1-.8-.8v-1.5H6.8a1.4 1.4 0 0 1-1.4-1.4v-2.4l-1.1-.6a.7.7 0 0 1-.3-.9l1.2-2.6C5.3 6.6 8.4 3.5 12.6 3.5Zm-.3 4.6c-.7-1-2.6-.8-2.6.8 0 1.5 2.6 3.1 2.6 3.1s2.6-1.6 2.6-3.1c0-1.6-1.9-1.8-2.6-.8Z" />
         ) : tipo === 'gineco' ? (
-          <><Circle {...traco} cx={12} cy={9} r={5} /><Path {...traco} d="M12 14v7M9 18h6" /></>
+          <Path d="M12 7.4c-2.4 0-4-.8-5.4-2.1-.8-.7-2.6-.3-2.6 1.2 0 1.3 1 2.3 2.4 2.7.8 3 2.4 5 4.5 5.7v4.6a1.1 1.1 0 0 0 2.2 0v-4.6c2.1-.7 3.7-2.7 4.5-5.7 1.4-.4 2.4-1.4 2.4-2.7 0-1.5-1.8-1.9-2.6-1.2-1.4 1.3-3 2.1-5.4 2.1Z" />
+        ) : tipo === 'ortopedia' ? (
+          <G rotation={-45} origin="12, 12"><Circle cx={5.6} cy={10} r={2.4} /><Circle cx={5.6} cy={14} r={2.4} /><Circle cx={18.4} cy={10} r={2.4} /><Circle cx={18.4} cy={14} r={2.4} /><Rect x={6} y={10.4} width={12} height={3.2} rx={1} /></G>
+        ) : tipo === 'cirurgia' ? (
+          <Path fill="none" stroke={cor} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" d="m4 19 2 1 12-12-3-3L3 17l1 2ZM15 5l2-2c1.1-1.1 2.9-1.1 4 0s1.1 2.9 0 4l-2 2M6 14l4 4" />
         ) : (
-          <><Circle {...traco} cx={12} cy={12} r={9} /><Path {...traco} d="M12 8v8M8 12h8" /></>
+          <Path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5Z" />
         )}
       </Svg>
     </View>
   );
 }
 
-const specialtyIcons: Record<string,Icone> = {endocrinologia:'endocrino',psiquiatria:'psiquiatria',ginecologia:'gineco',ortopedia:'ortopedia'};
+/** Linha de preço e disponibilidade, a mesma do site. */
+function Disponibilidade({ d, compacto }: { d: Specialist; compacto?: boolean }) {
+  const p = proximoHorario(d);
+  return p ? (
+    <View style={s.dispo}><View style={s.ponto} /><Text style={s.dispoTexto} numberOfLines={1}>{(compacto ? '' : 'Próximo: ') + rotuloDia(p) + ', ' + rotuloHora(p)}</Text></View>
+  ) : <Text style={s.dispoPedir} numberOfLines={1}>Solicitar disponibilidade</Text>;
+}
+
+function ordenar(lista: Specialist[]): Specialist[] {
+  return lista.map((d, i) => ({ d, i, p: proximoHorario(d) })).sort((a, b) => {
+    const ra = a.p ? 0 : a.d.agendavel ? 1 : 2, rb = b.p ? 0 : b.d.agendavel ? 1 : 2;
+    if (ra !== rb) return ra - rb;
+    if (a.p && b.p && a.p !== b.p) return a.p < b.p ? -1 : 1;
+    return a.i - b.i;
+  }).map(x => x.d);
+}
+
+const specialtyIcons: Record<string,Icone> = {endocrinologia:'endocrino',psiquiatria:'psiquiatria',ginecologia:'gineco',ortopedia:'ortopedia','cirurgia-geral':'cirurgia'};
 const periods: { id: Period; label: string }[] = [{id:'manha',label:'Manhã'}, {id:'tarde',label:'Tarde'}, {id:'noite',label:'Noite'}, {id:'qualquer',label:'Qualquer'}];
 const labels: Record<Modality,string> = {chat:'Chat',video:'Videochamada + chat'};
 
@@ -66,6 +97,31 @@ export default function EspecialidadesEmBreve() {
   const [locked,setLocked] = useState(false);
   const pending = useRef<Record<string,RequestBody>>({});
   const inFlight = useRef(false);
+  const { height: alturaTela } = useWindowDimensions();
+  const [montado, setMontado] = useState(false);
+  const sobe = useRef(new Animated.Value(0)).current; // 0 = fechado, 1 = aberto
+  const arrasto = useRef(new Animated.Value(0)).current;
+  const calma = useRef(false);
+  useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then(v => { calma.current = v; }).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!listOpen) return;
+    setMontado(true);arrasto.setValue(0);sobe.setValue(0);
+    const anim = calma.current
+      ? Animated.timing(sobe, { toValue: 1, duration: 180, useNativeDriver: true })
+      : Animated.spring(sobe, { toValue: 1, damping: 24, stiffness: 240, mass: 0.9, useNativeDriver: true });
+    requestAnimationFrame(() => anim.start());
+  }, [listOpen, sobe, arrasto]);
+  const mudar = () => { if (Platform.OS === 'ios' && !calma.current) LayoutAnimation.configureNext(LayoutAnimation.create(240, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity)); };
+  const fecharRef = useRef<() => void>(() => {});
+  const arrastar = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_e, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+    onPanResponderMove: (_e, g) => { arrasto.setValue(Math.max(0, g.dy)); },
+    onPanResponderRelease: (_e, g) => {
+      if (g.dy > 110 || g.vy > 1.1) fecharRef.current();
+      else Animated.spring(arrasto, { toValue: 0, damping: 20, stiffness: 260, useNativeDriver: true }).start();
+    },
+    onPanResponderTerminate: () => { Animated.spring(arrasto, { toValue: 0, useNativeDriver: true }).start(); },
+  })).current;
 
   useEffect(() => { let mounted = true;
     fetchSpecialistCatalog().then(data => {
@@ -91,7 +147,7 @@ export default function EspecialidadesEmBreve() {
   function choose(specialty: Specialty, professional: Specialist|null) {
     const prior = pending.current[`${specialty}:${professional?.key ?? 'general'}`];
     if(todos) setSelected(specialty);
-    setDoctor(professional);setPage(prior ? 'form':'profile');
+    mudar();setDoctor(professional);setPage(prior ? 'form':'profile');
     setModality(prior?.modalidade ?? professional?.modalidades[0]?.id ?? optionsFor(specialty)[0]?.id ?? 'chat');
     setName(prior?.nome ?? '');setContact(prior?.contato ?? '');
     setPeriod(prior?.preferencia ?? 'qualquer');setConsent(!!prior);setLocked(!!prior);
@@ -99,9 +155,15 @@ export default function EspecialidadesEmBreve() {
   }
   function close() {
     if (inFlight.current) return;
-    setSelected(null);setListOpen(false);setTodos(false);setDoctor(null);setPage('list');setName('');setContact('');setConsent(false);setError('');
-    setLocked(false);
+    const limpar = () => {
+      setMontado(false);setSelected(null);setListOpen(false);setTodos(false);setDoctor(null);setPage('list');setName('');setContact('');setConsent(false);setError('');
+      setLocked(false);
+    };
+    Animated.parallel([
+      Animated.timing(sobe, { toValue: 0, duration: calma.current ? 120 : 230, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+    ]).start(limpar);
   }
+  fecharRef.current = close;
   async function send() {
     if (!selected || inFlight.current) return;
     const cleanName = name.trim().replace(/\s+/g,' ');
@@ -123,7 +185,7 @@ export default function EspecialidadesEmBreve() {
     const result = await submitRequest(body);
     inFlight.current = false;setBusy(false);
     if (result === 'ok') {
-      delete pending.current[key];setName('');setContact('');setConsent(false);setLocked(false);setPage('done');
+      delete pending.current[key];setName('');setContact('');setConsent(false);setLocked(false);mudar();setPage('done');
     } else if (result === 'unavailable') {
       delete pending.current[key];setLocked(false);setDoctor(null);setPage('list');setError('Este especialista não está disponível para novas solicitações. Escolha outro profissional ou solicite por especialidade.');
       void refreshCatalog();
@@ -142,7 +204,13 @@ export default function EspecialidadesEmBreve() {
     return specialtyInterestOptions(todosProf,area);
   }
   const activeFiltro = areaNames.has(filtro) ? filtro : 'todos';
-  const professionals = todos ? todosProf.filter(d=>activeFiltro==='todos'||d.especialidade===activeFiltro) : todosProf.filter(d=>d.especialidade===selected);
+  const professionals = ordenar(todos ? todosProf.filter(d=>activeFiltro==='todos'||d.especialidade===activeFiltro) : todosProf.filter(d=>d.especialidade===selected));
+  function resumoArea(area: Specialty) {
+    const gente = todosProf.filter(d=>d.especialidade===area);
+    const precos = gente.map(menorPreco).filter((v): v is number => v!==undefined);
+    const proximos = gente.map(d=>proximoHorario(d)).filter((v): v is string => !!v).sort();
+    return { preco: precos.length ? Math.min(...precos) : undefined, hoje: proximos[0] && rotuloDia(proximos[0])==='hoje' ? proximos[0] : undefined };
+  }
   const modes = doctor ? doctor.modalidades : optionsFor(selected);
   return (
     <View style={s.cartao} testID="especialidades-em-breve">
@@ -157,7 +225,14 @@ export default function EspecialidadesEmBreve() {
         {specialties.map(({id:key,name:area},i)=>(
           <Pressable key={key} accessibilityRole="button" accessibilityLabel={area} onPress={()=>open(key)} style={({pressed})=>[s.item,i>0&&s.itemDivisor,pressed&&s.pressed]}>
             <EspecialidadeIcone tipo={specialtyIcons[key] ?? 'generico'}/>
-            <Text style={s.nome}>{area}</Text>
+            {(()=>{const r=resumoArea(key);return(
+              <View style={s.flex}>
+                <Text style={s.nome}>{area}</Text>
+                {(r.preco!==undefined||r.hoje) && <View style={s.linhaSub}>
+                  {r.preco!==undefined && <Text style={s.subPreco}>a partir de {formatCentavos(r.preco)}</Text>}
+                  {!!r.hoje && <View style={s.pilulaHoje}><View style={s.ponto}/><Text style={s.pilulaHojeTexto}>Hoje, {rotuloHora(r.hoje)}</Text></View>}
+                </View>}
+              </View>);})()}
             <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" accessible={false}><Path d="m9 5 7 7-7 7" stroke={COR.apagado as string} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"/></Svg>
           </Pressable>
         ))}
@@ -167,10 +242,14 @@ export default function EspecialidadesEmBreve() {
         <Text style={[s.nome,s.flex]}>Ver todos os especialistas</Text>
         <View style={s.contador}><Text style={s.contadorTexto}>{todosProf.length}</Text></View>
       </Pressable>}
-      <Modal visible={listOpen} transparent={false} animationType="slide" onRequestClose={close}>
-        <SafeAreaView style={s.safe}>
-          <KeyboardAvoidingView style={s.flex} behavior={Platform.OS==='ios'?'padding':undefined}>
-            <ScrollView contentContainerStyle={s.sheet} keyboardShouldPersistTaps="handled">
+      <Modal visible={montado} transparent animationType="none" statusBarTranslucent onRequestClose={close}>
+        <Animated.View style={[StyleSheet.absoluteFill, s.veu, { opacity: sobe }]}>
+          <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Fechar" disabled={busy} onPress={close}/>
+        </Animated.View>
+        <KeyboardAvoidingView style={s.base} behavior={Platform.OS==='ios'?'padding':undefined} pointerEvents="box-none">
+          <Animated.View style={[s.folha,{maxHeight:alturaTela*0.92,transform:[{translateY:Animated.add(sobe.interpolate({inputRange:[0,1],outputRange:[alturaTela,0]}),arrasto)}]}]}>
+            <View {...arrastar.panHandlers} style={s.puxador} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><View style={s.alca}/></View>
+            <ScrollView contentContainerStyle={s.sheet} keyboardShouldPersistTaps="handled" bounces={false}>
               <View style={s.top}>
                 <Text accessibilityRole="header" style={s.titulo}>{todos && page==='list' ? 'Especialistas' : (selected && areaNames.get(selected)) || 'Especialistas'}</Text>
                 <Pressable accessibilityRole="button" accessibilityLabel="Fechar" disabled={busy} onPress={close} style={s.close}>
@@ -189,12 +268,20 @@ export default function EspecialidadesEmBreve() {
                   {catalogState!=='loading' && professionals.map(professional=>(
                     <Pressable key={professional.key} accessibilityRole="button" accessibilityLabel={professional.nome_exibicao} onPress={()=>choose(professional.especialidade,professional)} style={({pressed})=>[s.profile,pressed&&s.pressed]}>
                       <ProfilePhoto doctor={professional}/>
-                      <View style={s.flex}><Text style={s.professionalName}>{professional.nome_exibicao}</Text><Text style={s.body}>{professional.specialtyDescription || professional.specialtyLabel}</Text>{!!professional.micro && <Text style={s.micro}>{professional.micro}</Text>}<Text style={s.verified}>Ver perfil e modalidades</Text></View>
+                      <View style={s.flex}>
+                        <Text style={s.professionalName}>{professional.nome_exibicao}</Text>
+                        <Text style={s.body}>{professional.specialtyDescription || professional.specialtyLabel}</Text>
+                        {!!professional.micro && <Text style={s.micro} numberOfLines={2}>{professional.micro}</Text>}
+                        <View style={s.pe}>
+                          <Text style={s.peco}>{menorPreco(professional)!==undefined ? formatCentavos(menorPreco(professional)!) : 'Valor no contato'}</Text>
+                          <Disponibilidade d={professional}/>
+                        </View>
+                      </View>
                       <Svg width={17} height={17} viewBox="0 0 24 24" fill="none" accessible={false}><Path d="m9 5 7 7-7 7" stroke="#238258" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"/></Svg>
                     </Pressable>
                   ))}
                   {catalogState==='ready' && !professionals.length && <Text style={s.body}>Não há profissionais publicados nesta seleção.</Text>}
-                  {catalogState!=='loading' && !todos && selected && optionsFor(selected).length>0 && <Pressable accessibilityRole="button" onPress={()=>selected&&choose(selected,null)} style={s.cta}><Text style={s.ctaText}>Solicitar consulta por especialidade</Text></Pressable>}
+                  {catalogState!=='loading' && !todos && selected && optionsFor(selected).length>0 && <Pressable accessibilityRole="button" onPress={()=>selected&&choose(selected,null)} style={s.linkArea}><Text style={s.linkAreaTexto}>Não sabe quem escolher? <Text style={s.linkAreaForte}>Peça por especialidade</Text></Text></Pressable>}
                 </>
               ):page==='done'?(
                 <View style={s.success}>
@@ -204,7 +291,7 @@ export default function EspecialidadesEmBreve() {
                 </View>
               ):(
                 <>
-                  {page==='profile' && <Pressable accessibilityRole="button" onPress={()=>setPage('list')} style={s.retry}><Text style={s.link}>Escolher outro profissional</Text></Pressable>}
+                  {page==='profile' && <Pressable accessibilityRole="button" onPress={()=>{mudar();setPage('list');}} style={s.retry}><Text style={s.link}>Escolher outro profissional</Text></Pressable>}
                   {doctor ? (
                     <View style={s.profile}>
                       <ProfilePhoto key={doctor.key} doctor={doctor}/>
@@ -226,7 +313,7 @@ export default function EspecialidadesEmBreve() {
                   ))}
                   <Text style={s.body}>Solicite um horário. Nossa equipe entrará em contato para confirmar a consulta. Sem cobrança agora.</Text>
                   {page==='profile'?(
-                    <Pressable accessibilityRole="button" disabled={!modes.length} onPress={()=>setPage('form')} style={[s.cta,!modes.length&&s.disabled]}><Text style={s.ctaText}>Quero me consultar</Text></Pressable>
+                    <Pressable accessibilityRole="button" disabled={!modes.length} onPress={()=>{mudar();setPage('form');}} style={[s.cta,!modes.length&&s.disabled]}><Text style={s.ctaText}>Quero me consultar</Text></Pressable>
                   ):(
                     <>
                       <Text style={s.label}>Seu nome</Text>
@@ -251,8 +338,8 @@ export default function EspecialidadesEmBreve() {
                 </>
               )}
             </ScrollView>
-          </KeyboardAvoidingView>
-        </SafeAreaView>
+          </Animated.View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -282,15 +369,32 @@ const s = StyleSheet.create({
   lista:{flexDirection:'column',gap:0},
   item:{width:'100%',minHeight:68,flexDirection:'row',alignItems:'center',gap:14,paddingVertical:10},
   itemDivisor:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:COR.linha},
-  icone:{width:46,height:46,borderRadius:14,backgroundColor:themeColor('#E1EEDD','#1A3327'),alignItems:'center',justifyContent:'center'},
+  icone:{width:46,height:46,borderRadius:14,alignItems:'center',justifyContent:'center',shadowColor:'#0d3222',shadowOpacity:.12,shadowRadius:6,shadowOffset:{width:0,height:3},elevation:2,backgroundColor:'transparent'},
   nome:{flex:1,color:COR.tinta,fontFamily:fw('700'),fontSize:17,letterSpacing:-.3},
   pressed:{opacity:.68},
-  safe:{flex:1,backgroundColor:COR.papel},
+  veu:{backgroundColor:'rgba(5,18,12,0.46)'},
+  base:{flex:1,justifyContent:'flex-end'},
+  folha:{backgroundColor:COR.papel,borderTopLeftRadius:28,borderTopRightRadius:28,overflow:'hidden',shadowColor:'#03140c',shadowOpacity:.22,shadowRadius:24,shadowOffset:{width:0,height:-6},elevation:18},
+  puxador:{alignItems:'center',paddingTop:10,paddingBottom:4},
+  alca:{width:40,height:5,borderRadius:3,backgroundColor:themeColor('rgba(16,35,27,0.18)','rgba(230,239,233,0.22)')},
+  linhaSub:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:8,marginTop:3},
+  subPreco:{color:COR.apagado,fontFamily:fw('600'),fontSize:13.5},
+  pilulaHoje:{flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:8,paddingVertical:3,borderRadius:99,backgroundColor:themeColor('#E3F3E6','#1c3a2a')},
+  pilulaHojeTexto:{color:themeColor('#1d7a4f','#a7e0b4'),fontFamily:fw('700'),fontSize:12},
+  ponto:{width:7,height:7,borderRadius:4,backgroundColor:'#22b573'},
+  pe:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10,marginTop:10,paddingTop:10,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:COR.linha},
+  peco:{color:COR.tinta,fontFamily:fw('700'),fontSize:15.5},
+  dispo:{flexDirection:'row',alignItems:'center',gap:6,flexShrink:1},
+  dispoTexto:{color:themeColor('#1d7a4f','#a7e0b4'),fontFamily:fw('600'),fontSize:13,flexShrink:1},
+  dispoPedir:{color:COR.apagado,fontFamily:fw('500'),fontSize:13,flexShrink:1},
+  linkArea:{alignSelf:'center',paddingVertical:12,paddingHorizontal:8,marginTop:2},
+  linkAreaTexto:{color:COR.apagado,fontFamily:fw('500'),fontSize:14,textAlign:'center'},
+  linkAreaForte:{color:COR.destaque,fontFamily:fw('700'),textDecorationLine:'underline'},
   flex:{flex:1},
-  sheet:{padding:20,paddingBottom:44,gap:12},
+  sheet:{paddingHorizontal:20,paddingTop:4,paddingBottom:Platform.OS==='ios'?40:24,gap:12},
   top:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:10},
   close:{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:22,backgroundColor:COR.suave},
-  profile:{flexDirection:'row',alignItems:'center',gap:14,padding:17,borderRadius:18,borderColor:COR.linha,borderWidth:1,backgroundColor:COR.campo},
+  profile:{flexDirection:'row',alignItems:'flex-start',gap:14,padding:17,borderRadius:18,borderColor:COR.linha,borderWidth:1,backgroundColor:COR.campo},
   avatar:{width:58,height:58,borderRadius:15,backgroundColor:COR.suave,justifyContent:'center',alignItems:'center'},
   initials:{fontSize:19,fontFamily:fw('700'),color:COR.destaque},
   professionalName:{fontSize:15,lineHeight:19,fontFamily:fw('700'),color:COR.tinta},
