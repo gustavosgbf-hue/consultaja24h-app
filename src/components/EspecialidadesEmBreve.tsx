@@ -238,7 +238,7 @@ export default function EspecialidadesEmBreve() {
         ))}
       </View>
       {catalogState!=='loading' && <Pressable accessibilityRole="button" accessibilityLabel="Ver todos os especialistas" onPress={abrirTodos} style={({pressed})=>[s.verTodos,pressed&&s.pressed]}>
-        <View style={s.pilha}>{todosProf.slice(0,5).map((d,i)=><View key={d.key} style={[s.mini,i>0&&{marginLeft:-9}]}>{d.foto_url?<Image source={{uri:d.foto_url}} style={s.miniFoto}/>:<Text style={s.miniTexto}>{d.initials}</Text>}</View>)}</View>
+        <View style={s.pilha}>{[...todosProf.filter(d=>!!d.foto_url),...todosProf.filter(d=>!d.foto_url)].slice(0,5).map((d,i)=><View key={d.key} style={[s.mini,i>0&&{marginLeft:-9}]}>{d.foto_url?<Image source={{uri:d.foto_url}} style={s.miniFoto}/>:<Text style={s.miniTexto}>{d.initials}</Text>}</View>)}</View>
         <Text style={[s.nome,s.flex]}>Ver todos os especialistas</Text>
         <View style={s.contador}><Text style={s.contadorTexto}>{todosProf.length}</Text></View>
       </Pressable>}
